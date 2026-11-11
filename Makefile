@@ -2,7 +2,7 @@ PY      := .venv/bin/python
 SEED_SQL := data/setuhaul_schema_and_seed.sql
 SEED_DB  := data/setuhaul.sqlite
 
-.PHONY: setup db test test-llm integrity scenarios demo lint
+.PHONY: setup db test test-llm integrity scenarios demo lint profile
 
 setup:
 	@test -x $(PY) || { echo "error: $(PY) not found; create the .venv in the repo root first"; exit 1; }
@@ -20,6 +20,11 @@ test:
 # Exit code 5 = no tests collected; acceptable until LLM tests exist.
 test-llm:
 	$(PY) -m pytest -m llm; rc=$$?; [ $$rc -eq 0 ] || [ $$rc -eq 5 ]
+
+# Read-only profile of every table (row counts, nulls, enum values, time ranges).
+profile:
+	@test -f $(SEED_DB) || { echo "error: $(SEED_DB) not found; run 'make db' first"; exit 1; }
+	$(PY) scripts/profile_db.py --db $(SEED_DB) --out audit/profile.md
 
 lint:
 	$(PY) -m ruff check . && $(PY) -m ruff format --check .
