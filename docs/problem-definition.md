@@ -1,7 +1,6 @@
 # Problem Definition Sheet: SetuHaul driver exceptions
 
-**Evidence used:** the project brief (`docs/brief.pdf`) and the data audit (`audit/findings.md`). One
-fact is read straight from the seed and is marked [F seed].
+**Evidence used:** the project brief (`docs/brief.pdf`) and the data audit (`audit/findings.md`).
 **There was no stakeholder interview.** Every fear, priority and agenda below is an assumption to test
 with `docs/discovery-script.md`.
 
@@ -11,7 +10,6 @@ with `docs/discovery-script.md`.
 |---|---|
 | **[F]** | Fact. A query in `audit/` returns it directly (findings.md basis: *fact*), or the brief states it |
 | **[F\*]** | Fact with one stated judgement. The query's rows are exact, but the claim also depends on one judgement that findings.md records as *interpretation*. Usually that judgement is that "now" is 10:15 on 4 Aug (A01). With a different judgement the count can change. The rows themselves do not |
-| **[F seed]** | Fact read from the seed tables but not in findings.md. The query is given in the evidence register |
 | **[E]** | Estimate. Its derivation is in the evidence register |
 | **[A]** | Assumption. AS-ids are listed with how to validate each |
 | **[U]** | Unknown. U-ids are listed with the question to ask |
@@ -29,7 +27,7 @@ a few docks that fit their load [F brief p.1, p.4; F L4: five trucks, two noon s
 view shows unusable slots as available [F\* A14: 17 slots]. Promises are already breaking: nine live
 bookings can no longer be met [F\* A27], and one slot was confirmed to two trucks for almost three days
 [F\* A26]. When nothing can be done, no one is told: the evening reefer case was escalated to an address that
-does not exist, and there is no after-hours owner at Jaipur [F A22; F seed]. In operational terms, on the
+does not exist, and there is no after-hours owner at Jaipur [F A22; F, A30]. In operational terms, on the
 snapshot day this ties up about 9 dock-hours, roughly 11% of Jaipur's dock time [E2]. It also means 9
 appointments missed, plus 3 trucks arriving with no booking [F\* A27, F A24]. Detention hours can't be
 measured from the snapshot [U7], and the money cost is deferred to U1.
@@ -104,7 +102,7 @@ the slots they want go to other trucks [F brief p.4].
 | Last new unloading start | **21:00**, after which manual approval is needed (RULE005). 5 slots start at or run past it | [F\* A17], meaning [U5] |
 | Evening reefer case | 16:24 message → D5 maintenance from 18:00 → no reefer slot after 18:30 | [F L3, L6] |
 | Detention | grows every hour the truck waits. SetuHaul's hours and rate are unknown. ATRI's US figures are context only | [U7], [U1], [F brief p.1] |
-| No after-hours owner at Jaipur (A22) | **fix before the next evening shift**. It needs no code | [F A22], [F seed], [U3] |
+| No after-hours owner at Jaipur (A22) | **fix before the next evening shift**. It needs no code | [F A22], [F, A30], [U3] |
 
 ### Boundaries / Constraints [I + RAPID]
 
@@ -146,7 +144,7 @@ the slots they want go to other trucks [F brief p.4].
 | F4 | 9 confirmed or pending bookings can't be finished inside their slot. 3 trucks still coming have no booking | A27 [F\*], A24 |
 | F5 | D1 10:00 was confirmed to two trucks for almost three days. Today both unique rules hold | A26 [F\*], C08 |
 | F6 | The evening reefer escalation (OM004) FAILED to an unknown address. The only night-shift contact on file is vacant | A22 |
-| F6a | That vacant night post (CON005) belongs to Gurugram. Jaipur, where SHP1015 is headed, has no contact with a night or after-hours role at all: only a warehouse coordinator, gate supervisor and shift manager (CON001–CON003). Whether the shift manager covers evenings is U3 | [F seed]: `SELECT contact_id, facility_id, contact_role FROM facility_contacts;` |
+| F6a | That vacant night post (CON005) belongs to Gurugram. Jaipur, where SHP1015 is headed, has no contact with a night, after-hours or on-call role at all: only a warehouse coordinator, gate supervisor and shift manager (CON001–CON003). Whether the shift manager covers evenings is U3 | [F, A30] |
 | F7 | 2 loads booked over the dock weight limit, including the agent-proposed APT1014A. Facility rules miss this | A15, A16 |
 | F8 | A confirmed booking sits on D3 during its breakdown, and D3 is still ACTIVE in `docks` | A10, A12 [F\*] |
 | F9 | 2 guessed or range ETAs are stored as exact. The ETA view mislabels changed ETAs. 3 ETAs had lapsed by 10:15 | A08, A07, A09 [F\*] |

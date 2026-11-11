@@ -65,7 +65,7 @@ contact, so Jaipur has one?"
 
 **Answer:** The claim is deliberately narrow: no after-hours owner **at Jaipur**. The vacant night post
 (CON005) belongs to Gurugram. Jaipur has no contact with a night or after-hours role on file at all, only a
-warehouse coordinator, a gate supervisor and a shift manager (F6a, from `facility_contacts`). The failed
+warehouse coordinator, a gate supervisor and a shift manager (A30). The failed
 email (OM004) went to an address that doesn't exist. We don't claim *all* escalations fail. One daytime
 escalation (OM003) was delivered. Whether Jaipur's shift manager covers evenings is U3.
 

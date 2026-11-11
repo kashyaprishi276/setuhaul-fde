@@ -39,9 +39,9 @@ All settings come from `SETUHAUL_*` environment variables with safe defaults. Se
 
 ### 1. Problem Definition Sheet and data audit
 Audit: done. Start with [audit/findings.md](audit/findings.md): a top-5 summary in plain
-language, then 29 findings, each proved by a read-only query.
+language, then 30 findings, each proved by a read-only query.
 
-- `audit/A01_*.sql` … `A29_*.sql`: one issue each. A comment header gives the issue, why it
+- `audit/A01_*.sql` … `A30_*.sql`: one issue each. A comment header gives the issue, why it
   matters, the brief decisions it affects, the seed IDs, severity, impact, basis and the exact
   rows the query returns.
 - `audit/C01_*.sql` … `C13_*.sql`: clean checks that return no rows today.

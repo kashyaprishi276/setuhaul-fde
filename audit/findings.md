@@ -14,9 +14,10 @@ Ranked by operational risk: what could go wrong for a driver, a dock or a custom
 
 1. **When nothing can be done, nobody is told.** The one evening case where a refrigerated
    truck had no usable dock was "escalated" by email to an address that does not exist. The
-   email failed, and the only night-shift contact on file is a vacant post. The record still
-   says *escalated*, so it looks handled. A driver carrying chilled dairy has no answer and no
-   human owner. ([A22](A22_escalation_undeliverable.sql), ladder L6)
+   email failed. Jaipur, where the truck was headed, has no night or after-hours contact on file
+   at all; the only night-shift post on file (Gurugram) is vacant. The record still says
+   *escalated*, so it looks handled. A driver carrying chilled dairy has no answer and no human
+   owner. ([A22](A22_escalation_undeliverable.sql), [A30](A30_no_after_hours_owner.sql), ladder L6)
 2. **Trucks are booked onto docks that cannot take them.** Two loads are booked on docks rated
    for less than the load weighs. One of them is the slot the previous chat assistant offered
    and asked the warehouse to confirm. A third truck is still booked on dock D3 for 09:00,
@@ -55,8 +56,8 @@ Ranked by operational risk: what could go wrong for a driver, a dock or a custom
   claim also needs a judgement, which is stated in one line.
 - **Decisions** refer to the 13 decisions in the brief (p. 8).
 
-Totals: 29 findings. Severity: 3 blocks booking, 1 unsafe failure, 18 wrong promise, 7 cosmetic.
-Impact: 21 handle in code, 7 flag to client, 1 seed artifact. Basis: 18 fact, 11 interpretation.
+Totals: 30 findings. Severity: 3 blocks booking, 2 unsafe failure, 18 wrong promise, 7 cosmetic.
+Impact: 21 handle in code, 8 flag to client, 1 seed artifact. Basis: 19 fact, 11 interpretation.
 
 ## Findings
 
@@ -91,6 +92,7 @@ Impact: 21 handle in code, 7 flag to client, 1 seed artifact. Basis: 18 fact, 11
 | A27 | Live appointments the truck can no longer complete inside the slot | [A27_live_appointment_unmakeable.sql](A27_live_appointment_unmakeable.sql) | 9 | wrong promise | handle in code: re-check every shown or held option against arrival + unload at commit time. | interpretation: judged at 10:15 (A01) using effective ETAs; APT1015A's ETA (18:30) is from the later 16:24 cluster. | 4, 9 |
 | A28 | Status fields that contradict the underlying records | [A28_status_contradictions.sql](A28_status_contradictions.sql) | 4 | wrong promise | handle in code: derive waiting states from the underlying records instead of trusting the field. | interpretation: status meanings are inferred from their names and sibling rows; CHK1003 is judged at 10:15 (A01). | 6 |
 | A29 | Live shipment that has never had an appointment | [A29_shipment_without_appointment.sql](A29_shipment_without_appointment.sql) | 1 | cosmetic | handle in code: treat "no appointment yet" as a normal state with its own path. | fact | 2 |
+| A30 | No after-hours owner on file at Jaipur: no active night, after-hours or on-call contact | [A30_no_after_hours_owner.sql](A30_no_after_hours_owner.sql) | 1 | unsafe failure | flag to client: the client must name an after-hours owner for Jaipur; until then code can only route evening no-slot cases to a fallback contact and keep the record open. | fact | 10, 12 |
 
 ## Snapshot time
 
@@ -191,6 +193,7 @@ decision.
   timestamps, so holds, re-confirmations and status changes cannot be replayed (A25, A26).
 - When a slot was blocked, or what a capacity reduction means in slots (A04, A11).
 - Whether the warehouse ever answers: no message has a reply (A23).
+- Which hours Jaipur's shift manager (CON003) covers, so whether anyone owns the evening (A30).
 - How an ETA without a chat message was received, e.g. by phone (A06).
 - Whether `max_vehicle_weight_kg` limits the load or the loaded truck; only load weight is
   stored (A15 holds either way).
@@ -202,5 +205,5 @@ decision.
    or range ETA is shown to the driver. (A06, A07, A08)
 3. Does "no new unloading after 21:00" apply to the slot start or to the actual start? (A17)
 4. What does a CAPACITY_REDUCTION event remove from the schedule? (A11)
-5. Who owns an escalation after hours at each facility, and how do we know it was received? (A22)
+5. Who owns an escalation after hours at each facility, and how do we know it was received? (A22, A30)
 6. Hold time-to-live, and what happens to a pending request the warehouse never answers. (A23)

@@ -158,6 +158,19 @@ def test_time_dependent_queries_use_the_derived_asof(path: Path):
     assert literals == {ASOF}, f"{path.name}: as-of literal {literals}"
 
 
+def test_a30_counts_only_an_active_after_hours_contact(working_db: sqlite3.Connection):
+    """A30 is defined by an absence, so prove it on a working copy: an inactive night contact
+    for Jaipur (CON901) does not clear it; an active one (CON900) does."""
+    sql = (AUDIT / "A30_no_after_hours_owner.sql").read_text(encoding="utf-8")
+    insert = "INSERT INTO facility_contacts VALUES (?, 'FAC-JAI-01', ?, 'Test Person', ?, ?, ?)"
+
+    assert [r[0] for r in working_db.execute(sql)] == ["FAC-JAI-01"]
+    working_db.execute(insert, ("CON901", "NIGHT_SHIFT_COORDINATOR", None, "+91-0", 0))
+    assert [r[0] for r in working_db.execute(sql)] == ["FAC-JAI-01"]
+    working_db.execute(insert, ("CON900", "AFTER_HOURS_MANAGER", "ah@test.example", "+91-1", 1))
+    assert working_db.execute(sql).fetchall() == []
+
+
 def test_query_only_guard_rejects_writes(ro_db: sqlite3.Connection):
     with pytest.raises(sqlite3.OperationalError):
         ro_db.execute("DELETE FROM appointments")
