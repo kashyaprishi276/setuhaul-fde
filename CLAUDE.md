@@ -44,9 +44,11 @@ eval/        metrics harness, one function per rubric measure
 ```
 
 ## Commands
-- `make setup`: create venv, install pinned deps
+- `make setup`: install pinned deps into the existing `.venv`
 - `make db`: rebuild `data/setuhaul.sqlite` from `data/setuhaul_schema_and_seed.sql`
-- `make test`: all tests. `make integrity` runs the concurrency proof only
+- `make test`: all tests except `llm`-marked ones. `make test-llm` runs only those.
+  `make integrity` runs the concurrency proof only
+- `make lint`: `ruff check` + `ruff format --check`
 - `make scenarios`: replay every scripted scenario and write transcripts plus metrics to `eval/out/`
 - `make demo`: the end-to-end scenario run shown to mentors
 
@@ -58,5 +60,10 @@ eval/        metrics harness, one function per rubric measure
 - When you make a design choice, add or update its entry in `docs/decision-register.md`
   with the decision, the reason and the evidence (query, test or transcript).
 - Cite seed IDs (SHP1015, THR005, APT1008 …) in tests and scenarios so every claim can be traced.
-- Python 3.11+, type hints, `sqlite3` stdlib, `pytest`. Pin every library version in
+- Time comes only from `setuhaul.clock` (inject a `Clock`). Never call `datetime.now()`/`utcnow()`
+  outside `clock.py`; tests use the `clock` fixture (`FixedClock` at the snapshot time).
+- Config comes only from `setuhaul.config.Settings.from_env()`. New settings get a default and an
+  entry in `.env.example`. No secrets in code. Log via `setuhaul.log.get_logger` and wrap
+  per-message work in `bind(thread_id=…, shipment_id=…, request_id=…)`; no `print` in `src/`.
+- Python 3.12, type hints, `sqlite3` stdlib, `pytest`. Pin every library version in
   `requirements.txt` and list them in the README.

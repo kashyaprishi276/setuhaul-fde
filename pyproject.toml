@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "setuhaul"
+version = "0.1.0"
+description = "SetuHaul driver exception service (FDE challenge)"
+readme = "README.md"
+requires-python = ">=3.12"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "DTZ", "T20"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["T20"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+markers = [
+    "unit: pure domain or helper tests, no I/O beyond tmp files",
+    "integration: tests against a working copy of the SQLite database",
+    "concurrency: integrity proof, competing requests for the same capacity",
+    "scenario: scripted driver conversations from the ladder (L1-L6)",
+    "llm: tests that call a real LLM; excluded from `make test`, run with `make test-llm`",
+]

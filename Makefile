@@ -1,0 +1,34 @@
+PY      := .venv/bin/python
+SEED_SQL := data/setuhaul_schema_and_seed.sql
+SEED_DB  := data/setuhaul.sqlite
+
+.PHONY: setup db test test-llm integrity scenarios demo lint
+
+setup:
+	@test -x $(PY) || { echo "error: $(PY) not found; create the .venv in the repo root first"; exit 1; }
+	$(PY) -m pip install -r requirements.txt
+
+db:
+	rm -f $(SEED_DB).tmp
+	sqlite3 -bail $(SEED_DB).tmp < $(SEED_SQL)
+	mv $(SEED_DB).tmp $(SEED_DB)
+	@sqlite3 $(SEED_DB) "SELECT type, COUNT(*) FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' GROUP BY type ORDER BY type;"
+
+test:
+	$(PY) -m pytest -m "not llm"
+
+# Exit code 5 = no tests collected; acceptable until LLM tests exist.
+test-llm:
+	$(PY) -m pytest -m llm; rc=$$?; [ $$rc -eq 0 ] || [ $$rc -eq 5 ]
+
+lint:
+	$(PY) -m ruff check . && $(PY) -m ruff format --check .
+
+integrity:
+	@echo "not implemented yet"
+
+scenarios:
+	@echo "not implemented yet"
+
+demo:
+	@echo "not implemented yet"
