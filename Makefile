@@ -2,7 +2,7 @@ PY      := .venv/bin/python
 SEED_SQL := data/setuhaul_schema_and_seed.sql
 SEED_DB  := data/setuhaul.sqlite
 
-.PHONY: setup db test test-llm integrity scenarios demo lint profile
+.PHONY: setup db test test-llm integrity scenarios demo lint profile audit
 
 setup:
 	@test -x $(PY) || { echo "error: $(PY) not found; create the .venv in the repo root first"; exit 1; }
@@ -25,6 +25,20 @@ test-llm:
 profile:
 	@test -f $(SEED_DB) || { echo "error: $(SEED_DB) not found; run 'make db' first"; exit 1; }
 	$(PY) scripts/profile_db.py --db $(SEED_DB) --out audit/profile.md
+
+# Run every audit query against the seed DB opened read-only (sqlite3 -readonly).
+# Results go to audit/out/ (git-ignored), one CSV per query, mirroring audit/'s layout.
+# Stale CSVs (e.g. from a renamed query) are cleared before each run.
+audit: profile
+	@mkdir -p audit/out
+	@find audit/out -name '*.csv' -delete
+	@for f in audit/[AC][0-9][0-9]_*.sql audit/ladder/*.sql; do \
+	  [ -f "$$f" ] || continue; \
+	  out="audit/out/$${f#audit/}"; out="$${out%.sql}.csv"; mkdir -p "$$(dirname "$$out")"; \
+	  sqlite3 -readonly -bail -header -csv $(SEED_DB) < "$$f" > "$$out" \
+	    || { echo "FAILED: $$f"; exit 1; }; \
+	  printf '%5s rows  %s\n' "$$(tail -n +2 "$$out" | wc -l | tr -d ' ')" "$$f"; \
+	done
 
 lint:
 	$(PY) -m ruff check . && $(PY) -m ruff format --check .

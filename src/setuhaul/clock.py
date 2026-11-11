@@ -8,8 +8,12 @@ from zoneinfo import ZoneInfo
 
 DEFAULT_TZ = ZoneInfo("Asia/Kolkata")
 
-# TODO(audit): seed has no metadata table; only the SQL header comment gives the date
-# ("Operational snapshot: 2026-08-04, Asia/Kolkata"). Derive the time-of-day in the audit.
+# TODO(decision-register): pick the scenario clock. The audit found no single snapshot time
+# (audit/A01_snapshot_time_clusters.sql). Observed events on 4 Aug form a main cluster
+# 04:00-10:15 (131 events, last: THR012 closed 10:15) plus two later clusters: 12:20-12:35
+# (SHP1015 departs, APT1018 NO_SHOW) and 16:24-16:30 (THR005 reefer case). Any one "now" makes
+# part of the data wrong, so this stays at midnight until the decision is registered. The
+# audit judges staleness at 10:15; the L6 ladder walk uses 16:30.
 SNAPSHOT_TS = datetime(2026, 8, 4, 0, 0, tzinfo=DEFAULT_TZ)
 
 
