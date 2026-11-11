@@ -161,3 +161,87 @@ def test_time_dependent_queries_use_the_derived_asof(path: Path):
 def test_query_only_guard_rejects_writes(ro_db: sqlite3.Connection):
     with pytest.raises(sqlite3.OperationalError):
         ro_db.execute("DELETE FROM appointments")
+
+
+# --- findings.md agrees with the query headers ---------------------------------------------
+
+FINDINGS = AUDIT / "findings.md"
+FINDING_ROW = re.compile(r"^\| (A\d\d) \| ")
+
+
+def findings_rows() -> dict[str, list[str]]:
+    """Map finding ID -> its table cells (ID, Issue, Evidence, Rows, Severity, Impact, Basis,
+    Decisions)."""
+    rows: dict[str, list[str]] = {}
+    for line in FINDINGS.read_text(encoding="utf-8").splitlines():
+        if m := FINDING_ROW.match(line):
+            cells = [c.strip() for c in line.strip().strip("|").split(" | ")]
+            assert len(cells) == 8, f"findings.md row {m.group(1)} has {len(cells)} cells"
+            assert m.group(1) not in rows, f"findings.md lists {m.group(1)} twice"
+            rows[m.group(1)] = cells
+    return rows
+
+
+def test_findings_lists_every_issue_file_once():
+    assert set(findings_rows()) == {p.name[:3] for p in ISSUE_FILES}
+
+
+@pytest.mark.parametrize("path", ISSUE_FILES, ids=ids(ISSUE_FILES))
+def test_findings_row_matches_header(path: Path):
+    h = parse_header(path)
+    _id, issue, evidence, nrows, severity, impact, basis, decisions = findings_rows()[path.name[:3]]
+    assert issue
+    assert f"({path.name})" in evidence
+    assert int(nrows) == len(split_list(h["Expect"]))
+    assert severity == h["Severity"]
+    assert impact == f"{h['Impact']}: {h['Impact reason']}"
+    expected_basis = h["Basis"]
+    if h["Basis"] == "interpretation":
+        expected_basis += f": {h['Basis note']}"
+    assert basis == expected_basis
+    assert split_list(decisions) == split_list(h["Decisions"])
+
+
+def test_findings_has_a_top_5_summary():
+    text = FINDINGS.read_text(encoding="utf-8")
+    assert text.index("## Top 5 findings") < text.index("## Findings")
+    section = text.split("## Top 5 findings", 1)[1].split("\n## ", 1)[0]
+    items = re.findall(r"^(\d)\. \*\*", section, flags=re.MULTILINE)
+    assert items == ["1", "2", "3", "4", "5"]
+    cited = set(re.findall(r"\((A\d\d)_", section))
+    assert cited and cited <= {p.name[:3] for p in ISSUE_FILES}
+
+
+def test_findings_mentions_every_check_and_ladder_file():
+    text = FINDINGS.read_text(encoding="utf-8")
+    for p in CHECK_FILES + LADDER_FILES:
+        assert p.name in text, p.name
+
+
+# --- ladder walk -----------------------------------------------------------------------------
+
+LADDER_FILES = sorted((AUDIT / "ladder").glob("L[0-9]_*.sql"))
+
+
+def test_ladder_has_seven_levels():
+    assert [p.name[:2] for p in LADDER_FILES] == [f"L{i}" for i in range(1, 8)]
+
+
+@pytest.mark.parametrize("path", LADDER_FILES, ids=ids(LADDER_FILES))
+def test_ladder_walk_covers_its_seed_ids(path: Path, ro_db: sqlite3.Connection):
+    h = parse_header(path)
+    for field in ("Level", "Situation", "Seed IDs", "As of", "What it proves", "Related findings"):
+        assert h.get(field), f"{path.name}: missing {field}"
+    level = h["Level"].split()[0]
+    assert level == path.name[:2]
+
+    cur = ro_db.execute(path.read_text(encoding="utf-8"))
+    assert [d[0] for d in cur.description] == ["level", "seed_id", "fact", "value"]
+    rows = cur.fetchall()
+    assert rows and {r["level"] for r in rows} == {level}
+    assert all(r["value"] is not None for r in rows), "a fact with no value hides missing data"
+    missing = set(split_list(h["Seed IDs"])) - {r["seed_id"] for r in rows}
+    assert not missing, f"{path.name}: no rows for {missing}"
+
+    related = set(split_list(h["Related findings"]))
+    assert related <= {p.name[:3] for p in ISSUE_FILES}

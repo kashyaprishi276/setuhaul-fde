@@ -16,7 +16,7 @@ make test    # all tests except those marked `llm`
 make lint    # ruff check + ruff format --check
 ```
 
-Other targets: `make test-llm`, `make integrity`, `make scenarios`, `make demo`.
+Other targets: `make audit`, `make profile`, `make test-llm`, `make integrity`, `make scenarios`, `make demo`.
 
 ## Library versions
 
@@ -38,7 +38,27 @@ All settings come from `SETUHAUL_*` environment variables with safe defaults. Se
 ## Deliverables
 
 ### 1. Problem Definition Sheet and data audit
-TBD: `docs/problem-definition.md`, `audit/` (numbered SQL queries + `findings.md`).
+Audit: done. Start with [audit/findings.md](audit/findings.md): a top-5 summary in plain
+language, then 29 findings, each proved by a read-only query.
+
+- `audit/A01_*.sql` … `A29_*.sql`: one issue each. A comment header gives the issue, why it
+  matters, the brief decisions it affects, the seed IDs, severity, impact, basis and the exact
+  rows the query returns.
+- `audit/C01_*.sql` … `C13_*.sql`: clean checks that return no rows today.
+- `audit/ladder/L1_*.sql` … `L7_*.sql`: the brief's ladder of situations, one query per level.
+- `audit/profile.md`: row counts, nulls, enum values and time ranges for all 18 tables.
+
+```sh
+make audit   # regenerate profile.md and run every query read-only into audit/out/*.csv
+```
+
+Audit SQL is `SELECT`/`WITH` only, enforced by `tests/unit/test_audit_readonly.py`.
+`tests/integration/test_audit.py` checks that each query returns the documented rows on a
+working copy, and that `findings.md` agrees with the query headers.
+`tests/integration/test_index_gaps.py` shows what the two partial unique indexes do not
+prevent.
+
+Problem Definition Sheet: TBD (`docs/problem-definition.md`).
 
 ### 2. Decision register
 TBD: `docs/decision-register.md`.
