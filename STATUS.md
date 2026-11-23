@@ -144,6 +144,12 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 Newest first. One entry per working session: what you did, what's left half-done, and
 anything the next person must know.
 
+### 2026-11-24 · Claude (orchestrator) · scheduler spec
+- `docs/scheduler-spec.md`: the full P11 work order for a fresh agent (after Track A merges).
+  It covers the job model, the plain-words objective and weights (waiting + 60×missed +
+  30×changed + 240×unassigned), FCFS vs SCORED_DISPATCH, the Jaipur 10:15 / L7 / L4 comparisons,
+  tests, tool wiring.
+
 ### 2026-11-24 · Claude (orchestrator) · metrics harness + baseline
 - `src/setuhaul/evaluation/metrics.py`: the brief's measures, computed from the DB after any
   run: allocation integrity, escalation quality, conversation turns/time/clarifications/automation

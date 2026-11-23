@@ -80,7 +80,7 @@ Don't touch: `tools/`, `agent/`, `escalation.py`, `scenarios/`, `web/`.
    `eval/results/integrity.json` (runs, conflicts = 0, outcomes).
 7. **Decision register:** evidence for decisions 3, 4, 5, 6, 7 and 13 and D3, D4, D9, D10, D11.
 
-**Fri:** P11 `scheduling/propose_sequence`:
+**Fri:** P11 scheduler. The full work order is [scheduler-spec.md](scheduler-spec.md). In short:
 - FCFS vs a scored greedy dispatch
 - the objective: less waiting, fewer missed appointments, fewer changed promises
 - in-progress trucks fixed (SHP1002)
