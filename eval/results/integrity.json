@@ -1,0 +1,72 @@
+{
+  "generated_at": "2026-11-24T02:38:09+05:30",
+  "runs_per_race": 100,
+  "total_runs": 335,
+  "total_conflicts": 0,
+  "invariants": [
+    "at most one ACTIVE claim per slot",
+    "every ACTIVE booking claim has a live appointment",
+    "every live appointment claims its slot",
+    "at most one live appointment per slot (seed index)",
+    "at most one current live appointment per shipment (seed index)",
+    "at most one ACTIVE hold per shipment",
+    "no ACTIVE hold claim under a non-ACTIVE hold"
+  ],
+  "races": {
+    "expiry_during_confirm": {
+      "note": "A confirms at TTL-1s while B holds the same slot at TTL",
+      "threads": 2,
+      "runs": 100,
+      "conflicts": 0,
+      "outcomes": {
+        "A:CONFIRMED/B:TAKEN_BY_OTHER": 16,
+        "A:EXPIRED/B:HELD": 84
+      },
+      "seconds": 0.66
+    },
+    "multi_slot_vs_single_slots": {
+      "note": "75-min truck on D4 13:00+14:00 vs 45-min trucks on 13:00 and on 14:00",
+      "threads": 3,
+      "runs": 100,
+      "conflicts": 0,
+      "outcomes": {
+        "multi_won": 10,
+        "singles_won": 90
+      },
+      "seconds": 1.44
+    },
+    "one_slot_10_drivers": {
+      "note": "10 look-alike trucks confirm D4 13:00 at once",
+      "threads": 10,
+      "runs": 100,
+      "conflicts": 0,
+      "outcomes": {
+        "confirm:CONFIRMED": 100,
+        "hold:TAKEN_BY_OTHER": 900
+      },
+      "seconds": 23.76
+    },
+    "one_slot_50_drivers": {
+      "note": "50 look-alike trucks confirm D4 13:00 at once",
+      "threads": 50,
+      "runs": 10,
+      "conflicts": 0,
+      "outcomes": {
+        "confirm:CONFIRMED": 10,
+        "hold:TAKEN_BY_OTHER": 490
+      },
+      "seconds": 29.32
+    },
+    "retries_and_duplicates": {
+      "note": "20x same hold key + 1 resend with a new key, then 20x same confirm key",
+      "threads": 21,
+      "runs": 25,
+      "conflicts": 0,
+      "outcomes": {
+        "bookings_created:1": 25,
+        "holds_created:1": 25
+      },
+      "seconds": 18.82
+    }
+  }
+}

@@ -43,8 +43,10 @@ audit: profile
 lint:
 	$(PY) -m ruff check . && $(PY) -m ruff format --check .
 
+# Integrity proof (decision 13): concurrent races, 100 runs per race type (50 drivers: 10 runs;
+# retries: 25), invariants checked after every run, results in eval/results/integrity.json.
 integrity:
-	@echo "not implemented yet"
+	SETUHAUL_INTEGRITY_RUNS=100 SETUHAUL_WRITE_INTEGRITY=1 $(PY) -m pytest -m concurrency -q
 
 # Replay scenarios/L1–L6 offline (scripted FakeLLM, real domain + DB). Writes
 # eval/out/transcripts/*.md and eval/out/scenarios.json; exits non-zero if any scenario fails.
