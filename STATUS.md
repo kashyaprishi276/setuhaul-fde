@@ -29,7 +29,7 @@ We work in shifts: Rishi's Claude until his usage limit resets, then Aakash, and
    [docs/track-specs.md](docs/track-specs.md). It's the exact work order for each track. Carry on
    from the first item not done. Tell your Claude: *"Read CLAUDE.md, STATUS.md and
    docs/track-specs.md, then continue Track A from where the branch stops."*
-4. When **both** tracks are done, the next step is **integration** (build-plan §3, Thu evening):
+4. When **both** tracks are done, follow **[docs/runbook.md](docs/runbook.md)**: integration → real-model checks → Render deploy → demo day. In short, integration (build-plan §3, Thu evening) is:
    - merge both into `main`
    - remove the fakes from Track B's tests, and make the scenario tests stop skipping
    - add `eval/` metrics and `make scenarios`
