@@ -3,7 +3,7 @@
 The shared progress log for this repo. Read it before you start, and update it before you push.
 
 **Last updated:** 2026-11-24 by Rishi
-**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 296 passed · **Lint:** run `make lint` before pushing
+**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 339 passed · **Lint:** run `make lint` before pushing
 
 ---
 
@@ -13,9 +13,9 @@ The shared progress log for this repo. Read it before you start, and update it b
 |---|---|---|---|
 | 1a | Data audit | ✅ Done | [audit/findings.md](audit/findings.md): 30 findings (A01–A30), 13 clean checks (C01–C13), ladder L1–L7 |
 | 1b | Problem Definition Sheet | ✅ Done | [docs/problem-definition.md](docs/problem-definition.md), plus [discovery-script.md](docs/discovery-script.md) and [mentor-qa.md](docs/mentor-qa.md) |
-| 2 | Decision register | ⬜ Not started | `docs/decision-register.md` |
-| — | State model doc | ⬜ Not started | `docs/state-model.md` (CLAUDE.md says to keep it in sync with the slot lifecycle) |
-| 3 | Working prototype | 🟡 Scaffold only | `src/setuhaul/`: `clock`, `config`, `log`, `db` work. Every file in `domain/`, `agent/` and `tools/`, plus `escalation.py`, is a one-line stub |
+| 2 | Decision register | 🟡 Answers written, evidence landing per phase | [docs/decision-register.md](docs/decision-register.md): 13 brief decisions + D0–D12 |
+| — | State model doc | ✅ Done | [docs/state-model.md](docs/state-model.md): claims, holds, thread states, what the driver sees |
+| 3 | Working prototype | 🟡 Foundations done | Migrations, `transaction()`, settings, `SimulatedClock`, frozen `contracts.py` + signature stubs, FakeLLM. Tracks A/B next |
 | 4 | Scenario run | ⬜ Not started | `scenarios/`, `make scenarios` → `eval/out/` |
 | 5 | Integrity proof | ⬜ Not started | `tests/concurrency/`, `make integrity` |
 | 6 | Client readout | ⬜ Not started | `docs/client-readout.md` |
@@ -24,29 +24,18 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔒 blocked
 
 ## In progress right now
 
-Nothing is claimed. Before you start a task, put your name next to it here and push, so we
-don't both build the same thing.
+The plan and schedule: [docs/build-plan.md](docs/build-plan.md) (approved; deadline Sat 28 Nov evening).
+Claude orchestrates, running parallel agents in git worktrees, one per track.
 
 | Task | Who | Started | Notes |
 |---|---|---|---|
-| | | | |
+| Track A: repo, eta, feasibility, priority, capacity, integrity proof | Claude agent A | 2026-11-24 | branch `track-a-capacity` |
+| Track B: escalation, tools, agent loop, scenarios L1–L6 | Claude agent B | 2026-11-24 | branch `track-b-conversation` |
 
-## Next up (in order)
+## Next up
 
-1. **`docs/state-model.md`**: slot lifecycle `available → held (TTL) → confirmed`,
-   `held → expired | released`, `confirmed → cancelled`, plus **I5 per-slot claims** (one booking
-   can cover N consecutive slots). **Aakash must agree on I5 before this is written** (CLAUDE.md:
-   approval required for anything touching the state model).
-2. **`docs/decision-register.md`**: the 13 brief decisions (brief p. 8), with I2, I4–I7 recorded
-   as our answers to decisions 3, 4, 6, 10, 11 and 12.
-3. **`domain/feasibility.py` + `domain/eta.py`**, test first: the timing rule below, dock type,
-   weight (A15), outages (A10). Pure functions, no I/O.
-4. **`domain/holds.py` + `domain/booking.py`**: `BEGIN IMMEDIATE`, per-slot claim rows,
-   conditional writes, re-check at commit, idempotency keys.
-5. **`tests/concurrency/`**: the integrity proof (L4: five trucks, two noon slots), **including
-   multi-slot claims** that overlap single-slot ones.
-6. `escalation.py` (I6 hand-off), `priority.py`, the tools, the agent loop, scenarios plus metrics, the readout.
-7. Layer 2, only after 1–6 are green: I8 (Hindi/Hinglish test set and extraction accuracy).
+Fri: integrate, `eval/` metrics, P11 scheduling tool, web app and Render deploy. Sat: P9
+Hindi/Hinglish, demo recordings, readout, deck. See build-plan §3.
 
 ## Open questions (we can't decide these from the data)
 
@@ -99,6 +88,18 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 
 Newest first. One entry per working session: what you did, what's left half-done, and
 anything the next person must know.
+
+### 2026-11-24 · Claude (orchestrator) · P0 + P1
+- Plan approved: full MVP plus a hosted web app (driver chat + live dock board) plus the scheduling
+  tool, by **Sat 28 Nov evening**. Decisions: our own loop (D1), `claude-opus-5-5` (D2), turnover 0
+  (D4), hold TTL 5 min (D6), I5 per-slot claims (D3). **Aakash:** please review D3 and the state
+  model. If anything changes, it changes in `contracts.py` and `001_capacity.sql`.
+- Built: pinned `anthropic`, `fastapi` and `uvicorn`; new settings; `migrations/001_capacity.sql`
+  (claims, holds, idempotency, thread_state, handoffs, plus a backfill of 14 seed bookings);
+  `db.transaction()` (BEGIN IMMEDIATE), WAL, busy timeout; scenario clock at 10:15 (D0);
+  `SimulatedClock`; `contracts.py`; signature stubs; FakeLLM.
+- Layering change from the plan: `domain/` stays pure (CLAUDE.md). The transactional writer is
+  `capacity.py`, and reads are in `repo.py`.
 
 ### 2026-11-24 · Rishi (latest)
 - Decided I1–I9 (see *Ideas: agreed scope*). Cut from the build: I1 check-in and I3 voice (both go

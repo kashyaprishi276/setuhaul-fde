@@ -25,7 +25,10 @@ Other targets: `make audit`, `make profile`, `make test-llm`, `make integrity`, 
 |---|---|---|
 | pytest | 9.2.0 | test runner |
 | ruff | 0.17.4 | lint and format |
-| pydantic | 2.14.3 | typed tool inputs/outputs (not used yet) |
+| pydantic | 2.14.3 | typed contracts for domain functions and tools |
+| anthropic | 2.13.0 | Claude Messages API client (extraction, tool choice, reply wording) |
+| fastapi | 0.165.0 | hosted web app: driver chat and live dock board |
+| uvicorn | 0.54.0 | ASGI server for the web app |
 
 Transitive pins are in [requirements.txt](requirements.txt). The DB layer uses the stdlib `sqlite3`.
 

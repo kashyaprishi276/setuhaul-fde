@@ -13,11 +13,26 @@ EXPECTED_VIEWS = {
 }
 
 
-def test_working_db_has_18_tables(working_db):
-    (n,) = working_db.execute(
-        "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
-    ).fetchone()
-    assert n == 18
+# Tables the service adds to the working copy (src/setuhaul/migrations/); the seed has 18 others.
+SERVICE_TABLES = {
+    "schema_migrations",
+    "slot_claims",
+    "holds",
+    "idempotency",
+    "thread_state",
+    "handoffs",
+}
+
+
+def test_working_db_has_18_seed_tables(working_db):
+    names = {
+        r["name"]
+        for r in working_db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+        )
+    }
+    assert len(names - SERVICE_TABLES) == 18
+    assert SERVICE_TABLES <= names
 
 
 def test_working_db_has_the_4_views(working_db):

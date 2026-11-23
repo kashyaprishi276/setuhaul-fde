@@ -13,14 +13,35 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SEED_DB = "data/setuhaul.sqlite"
 DEFAULT_WORKING_DB = "var/working.sqlite"
 DEFAULT_TIMEZONE = "Asia/Kolkata"
-# PLACEHOLDER: hold TTL is a state-model decision; register it before relying on this value.
+# Decision register D6 / U4: a hold lasts 5 minutes, long enough to read and reply, short enough
+# not to block capacity during a spike.
 DEFAULT_HOLD_TTL_SECONDS = 300
-DEFAULT_LLM_MODEL = "claude-sonnet-5-5"
+DEFAULT_LLM_MODEL = "claude-opus-5-5"
+DEFAULT_LLM_EFFORT = "medium"
+LLM_EFFORTS = ("low", "medium", "high", "xhigh", "max")
+# Assumed operational timings (STATUS.md I2, I4, I7; open questions U14). All are per-run settings.
+DEFAULT_GATE_TO_DOCK_MIN = 10
+DEFAULT_DOCK_TURNOVER_MIN = 0
+DEFAULT_ETA_BUFFER_HIGH_MIN = 0
+DEFAULT_ETA_BUFFER_MEDIUM_MIN = 15
+DEFAULT_ETA_BUFFER_LOW_MIN = 30
+DEFAULT_MAX_TURNS_PER_SESSION = 30
 
 
 def _path(raw: str) -> Path:
     p = Path(raw).expanduser()
     return p if p.is_absolute() else REPO_ROOT / p
+
+
+def _int(env: Mapping[str, str], name: str, default: int, *, minimum: int) -> int:
+    raw = env.get(name, str(default))
+    try:
+        value = int(raw)
+    except ValueError:
+        raise ValueError(f"{name} must be an integer, got {raw!r}") from None
+    if value < minimum:
+        raise ValueError(f"{name} must be >= {minimum}, got {value}")
+    return value
 
 
 @dataclass(frozen=True)
@@ -30,20 +51,18 @@ class Settings:
     timezone: str
     hold_ttl_seconds: int
     llm_model: str
+    llm_effort: str
+    gate_to_dock_min: int
+    dock_turnover_min: int
+    eta_buffer_high_min: int
+    eta_buffer_medium_min: int
+    eta_buffer_low_min: int
+    max_turns_per_session: int
+    demo_passcode: str | None
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
         env = os.environ if env is None else env
-
-        raw_ttl = env.get("SETUHAUL_HOLD_TTL_SECONDS", str(DEFAULT_HOLD_TTL_SECONDS))
-        try:
-            ttl = int(raw_ttl)
-        except ValueError:
-            raise ValueError(
-                f"SETUHAUL_HOLD_TTL_SECONDS must be an integer, got {raw_ttl!r}"
-            ) from None
-        if ttl <= 0:
-            raise ValueError(f"SETUHAUL_HOLD_TTL_SECONDS must be positive, got {ttl}")
 
         tz = env.get("SETUHAUL_TIMEZONE", DEFAULT_TIMEZONE)
         try:
@@ -51,10 +70,36 @@ class Settings:
         except (ZoneInfoNotFoundError, ValueError):
             raise ValueError(f"SETUHAUL_TIMEZONE is not a valid IANA zone: {tz!r}") from None
 
+        effort = env.get("SETUHAUL_LLM_EFFORT", DEFAULT_LLM_EFFORT)
+        if effort not in LLM_EFFORTS:
+            raise ValueError(f"SETUHAUL_LLM_EFFORT must be one of {LLM_EFFORTS}, got {effort!r}")
+
         return cls(
             seed_db=_path(env.get("SETUHAUL_SEED_DB", DEFAULT_SEED_DB)),
             working_db=_path(env.get("SETUHAUL_WORKING_DB", DEFAULT_WORKING_DB)),
             timezone=tz,
-            hold_ttl_seconds=ttl,
+            hold_ttl_seconds=_int(
+                env, "SETUHAUL_HOLD_TTL_SECONDS", DEFAULT_HOLD_TTL_SECONDS, minimum=1
+            ),
             llm_model=env.get("SETUHAUL_LLM_MODEL", DEFAULT_LLM_MODEL),
+            llm_effort=effort,
+            gate_to_dock_min=_int(
+                env, "SETUHAUL_GATE_TO_DOCK_MIN", DEFAULT_GATE_TO_DOCK_MIN, minimum=0
+            ),
+            dock_turnover_min=_int(
+                env, "SETUHAUL_DOCK_TURNOVER_MIN", DEFAULT_DOCK_TURNOVER_MIN, minimum=0
+            ),
+            eta_buffer_high_min=_int(
+                env, "SETUHAUL_ETA_BUFFER_HIGH_MIN", DEFAULT_ETA_BUFFER_HIGH_MIN, minimum=0
+            ),
+            eta_buffer_medium_min=_int(
+                env, "SETUHAUL_ETA_BUFFER_MEDIUM_MIN", DEFAULT_ETA_BUFFER_MEDIUM_MIN, minimum=0
+            ),
+            eta_buffer_low_min=_int(
+                env, "SETUHAUL_ETA_BUFFER_LOW_MIN", DEFAULT_ETA_BUFFER_LOW_MIN, minimum=0
+            ),
+            max_turns_per_session=_int(
+                env, "SETUHAUL_MAX_TURNS_PER_SESSION", DEFAULT_MAX_TURNS_PER_SESSION, minimum=1
+            ),
+            demo_passcode=env.get("SETUHAUL_DEMO_PASSCODE") or None,
         )
