@@ -35,6 +35,14 @@ We work in shifts: Rishi's Claude until his usage limit resets, then Aakash, and
    - add `eval/` metrics and `make scenarios`
 5. End of your shift: `make test && make lint`, push, then update this hand-off and the session log.
 
+**If a usage limit runs out mid-task (no Claude needed)**
+1. On the laptop whose limit ran out: `scripts/rescue_worktrees.sh` shows what the agents left
+   unpushed, and `scripts/rescue_worktrees.sh --push` commits it and pushes it to
+   `wip/<branch>` (it never overwrites the agent's own branch).
+2. Note it in the session log below: which `wip/` branches exist.
+3. The next shift: `git fetch --all`, start from the agent's branch (the last green checkpoint),
+   then look at `wip/<branch>` for the unfinished part. That part may not pass tests yet.
+
 **How we use agents (decided 2026-11-24)**
 - Delegated build tasks go to **fresh agents on Opus** (`claude-opus-5-5`), not forks. Each one gets
   a written spec in the repo (files it owns, files it must not touch, seed IDs), checkable done
