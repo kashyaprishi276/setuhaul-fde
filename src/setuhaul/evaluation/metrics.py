@@ -1,8 +1,8 @@
 """Brief measures (p. 9), computed from the database after a run: one function per measure.
 
 They read the DB only, so they score any run the same way: scenario replay, the live demo, or
-the untouched seed (the baseline). Measures that need the domain rules (options later found
-infeasible, priority-policy violations) are added at integration, when feasibility is merged.
+the untouched seed (the baseline). Two measures re-use the domain rules after the fact:
+bookings that break a hard rule, and priority-policy violations.
 
     python -m setuhaul.evaluation.metrics --baseline   # seed snapshot at 10:15 → eval/results/
 """
@@ -17,7 +17,10 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from setuhaul import repo
 from setuhaul.config import REPO_ROOT, Settings
+from setuhaul.contracts import Confidence, EtaEstimate, EtaSource, ShipmentContext, Verdict
+from setuhaul.domain import feasibility
 
 LIVE = ("PENDING_CONFIRMATION", "CONFIRMED", "IN_PROGRESS")
 OUTCOME_STATES = ("CONFIRMED", "OPTIONS_SHOWN", "ESCALATED", "CLOSED")
@@ -163,6 +166,126 @@ def conversations(conn: sqlite3.Connection, thread_ids: list[str] | None = None)
     }
 
 
+# --- options later found infeasible · priority-policy violations
+
+
+def _chat_bookings(conn: sqlite3.Connection, *, seed: bool = False) -> list[sqlite3.Row]:
+    """Live DRIVER_CHAT appointments made by this service (seed=False), or the two left by the
+    previous chat assistant in the seed (seed=True: APT1013, APT1014A, still pending)."""
+    ours = "c.claim_id NOT LIKE 'CLM-SEED-%'"
+    return conn.execute(
+        f"""
+        SELECT a.appointment_id, a.shipment_id, a.slot_id,
+               COALESCE(a.confirmed_at, a.booked_at) AS confirmed_at, sl.dock_id, sl.slot_start_ts
+        FROM appointments a JOIN appointment_slots sl USING (slot_id)
+        WHERE a.booking_source = 'DRIVER_CHAT' AND a.appointment_status IN {LIVE}
+          AND {"NOT " if seed else ""}EXISTS (
+                SELECT 1 FROM slot_claims c WHERE c.appointment_id = a.appointment_id
+                  AND c.claim_status = 'ACTIVE' AND {ours})
+        ORDER BY confirmed_at, a.appointment_id
+        """
+    ).fetchall()
+
+
+def _options_at(
+    conn: sqlite3.Connection,
+    ctx: ShipmentContext,
+    arrival: datetime,
+    now: datetime,
+    settings: Settings,
+):
+    eta = EtaEstimate(
+        shipment_id=ctx.shipment_id,
+        earliest=arrival,
+        latest=arrival,
+        confidence=Confidence.HIGH,
+        source=EtaSource.MESSAGE,
+        basis="post-hoc audit",
+    )
+    snap = repo.load_facility_snapshot(conn, ctx.facility_id, now)
+    return snap, feasibility.evaluate_options(ctx, eta, snap, now, settings)
+
+
+def booking_rule_breaks(
+    conn: sqlite3.Connection, settings: Settings, *, seed: bool = False
+) -> dict[str, Any]:
+    """Every booking the service confirmed, re-checked after the run against every hard rule
+    (dock type, reefer, weight, blocked or outage slots, hours, 21:00, overrun slots claimed).
+    The truck is assumed to arrive just in time for its slot, so only rule breaks can fail it.
+    Must be 0 (brief measure "options later found infeasible"; decision 9, rule 3)."""
+    gate = timedelta(minutes=settings.gate_to_dock_min)
+    breaks: list[dict[str, Any]] = []
+    rows = _chat_bookings(conn, seed=seed)
+    for r in rows:
+        ctx = repo.load_shipment_context(conn, r["shipment_id"])
+        confirmed = _ts(r["confirmed_at"])
+        start = _ts(r["slot_start_ts"])
+        assert ctx is not None and confirmed is not None and start is not None
+        _, options = _options_at(conn, ctx, start - gate, confirmed, settings)
+        opt = next((o for o in options if o.slot_ids[0] == r["slot_id"]), None)
+        claimed = {
+            row[0]
+            for row in conn.execute(
+                "SELECT slot_id FROM slot_claims WHERE appointment_id = ? "
+                "AND claim_status = 'ACTIVE' AND claim_kind = 'BOOKING'",
+                (r["appointment_id"],),
+            )
+        }
+        if opt is None or opt.verdict != Verdict.FEASIBLE:
+            breaks.append(
+                {
+                    "appointment_id": r["appointment_id"],
+                    "shipment_id": r["shipment_id"],
+                    "reasons": [] if opt is None else [x.value for x in opt.reasons],
+                }
+            )
+        elif set(opt.slot_ids) != claimed:
+            breaks.append(
+                {
+                    "appointment_id": r["appointment_id"],
+                    "shipment_id": r["shipment_id"],
+                    "reasons": [f"claims {sorted(claimed)} != needed {list(opt.slot_ids)}"],
+                }
+            )
+    return {"chat_bookings": len(rows), "rule_breaks": len(breaks), "details": breaks}
+
+
+def priority_violations(conn: sqlite3.Connection, settings: Settings) -> dict[str, Any]:
+    """Bookings on a reefer or heavy dock the truck did not need, while a standard dock was
+    feasible for it at the same time or earlier (decision 7, U2 working policy). Must be 0.
+    Re-checked on the end-of-run state, so a standard slot taken later is not counted: the
+    count can only err low, and every scarce booking is listed for review."""
+    gate = timedelta(minutes=settings.gate_to_dock_min)
+    scarce: list[dict[str, Any]] = []
+    violations: list[dict[str, Any]] = []
+    for r in _chat_bookings(conn):
+        ctx = repo.load_shipment_context(conn, r["shipment_id"])
+        confirmed = _ts(r["confirmed_at"])
+        start = _ts(r["slot_start_ts"])
+        assert ctx is not None and confirmed is not None and start is not None
+        snap, options = _options_at(conn, ctx, start - gate, confirmed, settings)
+        dock = next(d for d in snap.docks if d.dock_id == r["dock_id"])
+        if not feasibility.is_scarce_for(ctx, dock):
+            continue
+        entry = {
+            "appointment_id": r["appointment_id"],
+            "shipment_id": r["shipment_id"],
+            "dock_id": r["dock_id"],
+        }
+        scarce.append(entry)
+        by_dock = {d.dock_id: d for d in snap.docks}
+        better = [
+            o
+            for o in options
+            if o.verdict == Verdict.FEASIBLE
+            and not feasibility.is_scarce_for(ctx, by_dock[o.dock_id])
+            and o.slot_start <= start
+        ]
+        if better:
+            violations.append({**entry, "standard_alternative": better[0].option_id})
+    return {"scarce_bookings": scarce, "violations": len(violations), "details": violations}
+
+
 # --- driver waiting after rescheduling
 
 
@@ -261,6 +384,9 @@ def report(
         "conversations": conversations(conn),
         "yard_waiting": yard_waiting(conn, now, settings.gate_to_dock_min),
         "slot_utilisation": slot_utilisation(conn, facility_id, now, until),
+        "booking_rule_breaks": booking_rule_breaks(conn, settings),
+        "previous_assistant_rule_breaks": booking_rule_breaks(conn, settings, seed=True),
+        "priority_violations": priority_violations(conn, settings),
     }
 
 

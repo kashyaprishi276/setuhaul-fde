@@ -28,12 +28,14 @@ from setuhaul.clock import EVENING_TS, SNAPSHOT_TS, FixedClock
 from setuhaul.config import REPO_ROOT, Settings
 from setuhaul.contracts import DriverFacts, SlotOption, ThreadState, ToolChoice
 from setuhaul.db import connect, prepare_working_db, transaction
+from setuhaul.evaluation import metrics
 from setuhaul.log import get_logger
 
 log = get_logger(__name__)
 
 SCENARIO_DIR = REPO_ROOT / "scenarios"
 OUT_DIR = REPO_ROOT / "eval" / "out"
+RESULTS_PATH = REPO_ROOT / "eval" / "results" / "metrics.json"
 
 
 class _M(BaseModel):
@@ -348,17 +350,21 @@ def run_all(
     scenario_dir: Path = SCENARIO_DIR,
     out_dir: Path = OUT_DIR,
     settings: Settings | None = None,
+    results_path: Path | None = RESULTS_PATH,
 ) -> list[ScenarioResult]:
     settings = settings or Settings.from_env()
     out = out_dir / "transcripts"
     out.mkdir(parents=True, exist_ok=True)
     results = []
+    per_scenario: dict[str, dict[str, Any]] = {}
     for path in sorted(scenario_dir.glob("L*/*.yaml")):
         sc = load(path)
         db_path = prepare_working_db(settings, REPO_ROOT / "var" / "scenarios" / f"{sc.id}.sqlite")
         conn = connect(db_path)
         try:
-            res = run_scenario(sc, conn, replace(settings, working_db=db_path))
+            s = replace(settings, working_db=db_path)
+            res = run_scenario(sc, conn, s)
+            per_scenario[sc.id] = metrics.report(conn, _start(sc.clock), s)
         finally:
             conn.close()
         (out / f"{sc.id}.md").write_text(transcript(sc, res))
@@ -366,7 +372,57 @@ def run_all(
     (out_dir / "scenarios.json").write_text(
         json.dumps([r.model_dump() for r in results], indent=2, default=str)
     )
+    if results_path is not None:
+        results_path.parent.mkdir(parents=True, exist_ok=True)
+        results_path.write_text(
+            json.dumps(summarise(results, per_scenario), indent=1, default=str) + "\n"
+        )
     return results
+
+
+def summarise(
+    results: list[ScenarioResult], per_scenario: dict[str, dict[str, Any]]
+) -> dict[str, Any]:
+    """The scenario run's measures (brief p. 9), totalled across scenarios. Each scenario runs
+    on its own copy of the seed, so counts add up and turns pool across threads."""
+    threads = [t for r in per_scenario.values() for t in r["conversations"]["per_thread"]]
+    usable = [t for t in threads if t["usable_outcome"]]
+
+    def median(xs: list[Any]) -> float | None:
+        vals = sorted(x for x in xs if x is not None)
+        if not vals:
+            return None
+        mid = len(vals) // 2
+        return vals[mid] if len(vals) % 2 else (vals[mid - 1] + vals[mid]) / 2
+
+    esc = [r["escalations"] for r in per_scenario.values()]
+    return {
+        "scenarios": len(results),
+        "passed": sum(r.passed for r in results),
+        "totals": {
+            "allocation_conflicts": sum(
+                sum(r["allocation_integrity"].values()) for r in per_scenario.values()
+            ),
+            "confirmed_bookings": sum(
+                r["booking_rule_breaks"]["chat_bookings"] for r in per_scenario.values()
+            ),
+            "bookings_breaking_a_rule": sum(
+                r["booking_rule_breaks"]["rule_breaks"] for r in per_scenario.values()
+            ),
+            "priority_policy_violations": sum(
+                r["priority_violations"]["violations"] for r in per_scenario.values()
+            ),
+            "escalations": sum(e["handoffs"] for e in esc),
+            "escalations_handled_correctly": sum(e["handled_correctly"] for e in esc),
+            "threads": len(threads),
+            "threads_with_usable_outcome": len(usable),
+            "median_driver_turns_to_outcome": median([t["driver_turns"] for t in usable]),
+            "median_clarifications": median([t["clarifications"] for t in threads]),
+            "max_clarifications": max((t["clarifications"] for t in threads), default=None),
+            "resolved_without_takeover": sum(t["final_state"] != "ESCALATED" for t in usable),
+        },
+        "per_scenario": per_scenario,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:

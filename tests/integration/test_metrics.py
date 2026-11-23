@@ -125,4 +125,18 @@ def test_report_has_every_measure(working_db):
         "conversations",
         "yard_waiting",
         "slot_utilisation",
+        "booking_rule_breaks",
+        "previous_assistant_rule_breaks",
+        "priority_violations",
     }
+    assert r["booking_rule_breaks"]["chat_bookings"] == 0  # the service hasn't booked yet
+
+
+def test_previous_assistant_proposals_break_rules(working_db):
+    # The seed's two DRIVER_CHAT proposals (APT1013, APT1014A). A15: APT1014A puts the 21 t
+    # SHP1014 on D1, rated below that, and its 75-min unload overruns into SHP1017's 12:00 (A13).
+    r = metrics.booking_rule_breaks(working_db, Settings.from_env({}), seed=True)
+    assert r["chat_bookings"] == 2 and r["rule_breaks"] == 1
+    (only,) = r["details"]
+    assert only["appointment_id"] == "APT1014A"
+    assert {"OVERWEIGHT", "NEXT_SLOT_UNAVAILABLE"} <= set(only["reasons"])
