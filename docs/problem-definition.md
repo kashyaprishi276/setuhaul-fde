@@ -198,3 +198,6 @@ measured, because the snapshot has no dock-in times for trucks waiting in the ya
 | U10 | Dock weight limit (A15) | "Is a dock's weight limit for the load or for the loaded truck?" |
 | U11 | Planner veto | "Which booking changes must a planner approve, and which can go through on agreed rules?" |
 | U12 | Whether anyone trusts the broken view (A14) | "Do planners book from `v_slot_availability`?" |
+| U13 | How drivers reach us: phone type, channel, language, text literacy. The seed has only English messages and no language field | "Do your drivers message by WhatsApp, SMS or a call? In which languages, and do they send voice notes instead of text?" |
+| U14 | Dock turnover and gate-to-dock time. The slot grid has no gap between trucks, and the heavy dock's 90-min slots equal the 90-min heavy unload | "After one truck leaves a dock, how long before the next can back in? And how long from the gate to the dock?" |
+| U15 | Loads longer than one slot. SHP1005, SHP1009 and SHP1014 need 75 min on 60-min slots (A13) | "When a load needs 75 minutes and the slot is an hour, do you keep the next slot free, or let it run over?" |

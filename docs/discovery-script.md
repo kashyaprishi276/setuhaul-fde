@@ -53,7 +53,7 @@ how your team actually handles a late truck. Can I start there?"
 
 | ID | Question | Resolves |
 |---|---|---|
-| HO-S1 | "Walk me through one late-driver case today, from the first message to a new confirmed slot. Who touches it, and roughly how long does each step take?" *Probe:* "And when a driver phones instead of messaging, who records the new ETA?" | AS1, AS5, U7, U9 |
+| HO-S1 | "Walk me through one late-driver case today, from the first message to a new confirmed slot. Who touches it, and roughly how long does each step take?" *Probe:* "And when a driver phones instead of messaging, who records the new ETA?" *Probe:* "Do drivers use WhatsApp, SMS or calls, in which languages, and do they send voice notes?" | AS1, AS5, U7, U9, U13 |
 | HO-S2 | "Compare a normal day with a rain day. How many of these come in, and what else are your five coordinators doing at the same time?" | AS2, AS3, KF3 |
 | HO-S3 | "When two late trucks want the same slot, who decides who gets it, and is that written down anywhere?" | U2, AS5, KF16 |
 
@@ -113,7 +113,7 @@ how it looks in the system. Can you show me how you'd handle a late truck?"
 | ID | Question | Resolves |
 |---|---|---|
 | PL-S1 | "When a slot changes, which screen do you book from? How do you know a slot is really free?" | U12, KF6 |
-| PL-S2 | "Before you put a truck on a dock, what do you check: type, reefer, weight? Is a dock's weight limit for the load or for the loaded truck?" | U10, KF6 |
+| PL-S2 | "Before you put a truck on a dock, what do you check: type, reefer, weight? Is a dock's weight limit for the load or for the loaded truck?" *Probe:* "How long from the gate to the dock, and before the next truck can back in? When a load needs 75 minutes on an hour slot, what happens to the next slot?" | U10, U14, U15, KF6 |
 | PL-S3 | "When a coordinator or the chat assistant asks you to confirm a slot, how does the request reach you, and how fast do you usually answer?" | U4, KF17 |
 
 ### P: Problem (4)
@@ -176,6 +176,9 @@ Ask: "Would you review the rule set before anything goes live?" This tests the p
 | U10 dock weight limit | PL-S2 | |
 | U11 planner veto | PL-N1, HO-N3 | |
 | U12 booking from `v_slot_availability` | PL-S1, PL-P1 | |
+| U13 driver channel, language, literacy | HO-S1 probe | **Second-hand.** Confirm with 3–5 driver calls (same as KF10) |
+| U14 dock turnover, gate-to-dock time | PL-S2 probe | Ask per facility; Gurugram is a cross-dock |
+| U15 loads longer than one slot | PL-S2 probe | SHP1005, SHP1009, SHP1014 |
 | AS1 handling time | HO-S1, HO-P1, HO-I3, PL-I4 | Confirm with coordinator logs |
 | AS2 coordinator availability | HO-S2, HO-P1, HO-I3 | Confirm by shadowing a shift |
 | AS3 one message ≈ one exception | HO-S2 | Confirm with chat logs |
