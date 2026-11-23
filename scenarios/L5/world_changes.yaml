@@ -1,0 +1,62 @@
+# L5: the world changes mid-conversation. Recover and handle retries safely.
+# Brief p. 5 item 5 (the driver sees what happens when an option changes or disappears).
+# - THR009 is the same driver text resent under a new message id in a new thread (A20): the
+#   earlier reply is replayed, nothing runs twice.
+# - A dock breaks down between showing and holding (like D3 at 09:15, DEVT001 / SHP1005 /
+#   APT1008): the hold re-checks feasibility and refuses; the driver gets fresh options.
+# - The driver waits past the 5-minute hold before saying yes: the hold has expired.
+id: L5-world-changes
+level: L5
+title: The world changes mid-conversation
+brief_items: [5]
+seed_ids: [THR001, THR009, SHP1006, DRV006, SHP1005, APT1008, DEVT001]
+clock: snapshot
+turns:
+  - thread: THR001
+    driver: DRV006
+    ext: wa-9001
+    text: Traffic after Shahpura. Reaching around 11:20. Any slot after 12?
+    facts: {shipment_hint: Jaipur, eta_time: "11:20", vague_time: true, delay_reason: TRAFFIC,
+            earliest_wanted: "12:00", intent: ASK_OPTIONS}
+    choices:
+      - {action: identify_shipment}
+      - {action: search_options}
+    expect: {state: OPTIONS_SHOWN, min_options: 2}
+  - thread: THR009
+    driver: DRV006
+    ext: wa-9009
+    text: Traffic after Shahpura. Reaching around 11:20. Any slot after 12?
+    expect: {same_reply_as_turn: 1}
+  - thread: THR001
+    driver: DRV006
+    text: "1"
+    before:
+      - {kind: outage, thread: THR001, option: 1}
+    facts: {intent: CHOOSE_OPTION, chosen_option: 1}
+    choices:
+      - {action: hold_option, arguments: {option: 1}}
+      - {action: search_options}
+    expect:
+      state: [OPTIONS_SHOWN, ESCALATED]
+      hold: false
+      reply_contains: ["no longer"]
+  - thread: THR001
+    driver: DRV006
+    text: OK, the first one then.
+    facts: {intent: CHOOSE_OPTION, chosen_option: 1}
+    choices:
+      - {action: hold_option, arguments: {option: 1}}
+    expect: {state: HELD, hold: true}
+  - thread: THR001
+    driver: DRV006
+    text: Yes book it.
+    before:
+      - {kind: advance, minutes: 6}
+    facts: {intent: CONFIRM}
+    choices:
+      - {action: confirm_hold}
+      - {action: reply}
+    expect:
+      state: IDENTIFIED
+      booked: false
+      reply_contains: ["ran out"]

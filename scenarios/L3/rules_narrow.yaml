@@ -1,0 +1,33 @@
+# L3: rules and compatibility narrow the choices. Feasibility is more than an empty row.
+# SHP1010 is a frozen load: reefer dock D5 only (RULE003). SHP1016 is a 31,000 kg heavy trailer:
+# heavy dock D6 only (RULE004, A15). DRV007 also drives SHP1007 (A18): "heavy trailer" resolves it.
+id: L3-rules-narrow
+level: L3
+title: Rules and compatibility narrow the choices
+brief_items: [1]
+seed_ids: [SHP1010, DRV010, SHP1016, THR006, DRV007, RULE003, RULE004]
+clock: snapshot
+turns:
+  - thread: SCN-L3-DRV010
+    driver: DRV010
+    text: Frozen load, reaching 11:30. Which dock can take me?
+    facts: {eta_time: "11:30", intent: ASK_OPTIONS}
+    choices:
+      - {action: identify_shipment}
+      - {action: search_options}
+    expect:
+      state: OPTIONS_SHOWN
+      min_options: 1
+      reply_contains: [D5]
+      reply_not_contains: [D1, D2, D3, D4, D6]
+  - thread: THR006
+    driver: DRV007
+    ext: wa-9006
+    text: Heavy trailer ETA 12:00. Original heavy-bay slot will be missed. What is next?
+    facts: {shipment_hint: heavy trailer, eta_time: "12:00", intent: REPORT_DELAY}
+    choices:
+      - {action: identify_shipment}
+      - {action: search_options}
+    expect:
+      state: [OPTIONS_SHOWN, ESCALATED]
+      reply_not_contains: [D1, D2, D3, D4, D5]

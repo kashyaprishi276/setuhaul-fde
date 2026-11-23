@@ -1,0 +1,62 @@
+# L2: the message misses key facts. Ask before calling a tool; never ask for what the DB holds.
+# Brief p. 5 item 1 (a driver reports a delay and answers clarification questions).
+# THR003: "late by one hour" is vague (LOW). THR010: DRV004 has two live shipments (A18) and the
+# thread has no shipment (A19), so the agent asks which one.
+id: L2-missing-facts
+level: L2
+title: The message misses key facts
+brief_items: [1]
+seed_ids: [THR003, SHP1013, DRV013, THR010, DRV004, SHP1004, SHP1020]
+clock: snapshot
+turns:
+  - thread: THR003
+    driver: DRV013
+    ext: wa-9003
+    text: I am late by one hour.
+    facts: {delay_minutes: 60, vague_time: true, intent: REPORT_DELAY}
+    choices:
+      - {action: identify_shipment}
+      - {action: reply}
+    words: ["Thanks for telling us. What time do you expect to reach the warehouse gate?"]
+    expect: {state: IDENTIFIED, hold: false, reply_contains: ["?"]}
+  - thread: THR003
+    driver: DRV013
+    text: I will reach the gate by 11:00.
+    facts: {eta_time: "11:00", intent: REPORT_DELAY}
+    choices:
+      - {action: search_options}
+    expect: {state: OPTIONS_SHOWN, min_options: 1}
+  - thread: THR003
+    driver: DRV013
+    text: "1"
+    facts: {intent: CHOOSE_OPTION, chosen_option: 1}
+    choices:
+      - {action: hold_option, arguments: {option: 1}}
+    expect: {state: HELD, hold: true, booked: false}
+  - thread: THR003
+    driver: DRV013
+    text: Yes, book it.
+    facts: {intent: CONFIRM}
+    choices:
+      - {action: confirm_hold}
+    expect:
+      state: CONFIRMED
+      hold: false
+      booked: true
+      reply_contains: ["Reach the gate by"]
+  - thread: THR010
+    driver: DRV004
+    ext: wa-9010
+    text: I will be late by 45 minutes.
+    facts: {delay_minutes: 45, vague_time: true, intent: REPORT_DELAY}
+    choices:
+      - {action: identify_shipment}
+    expect: {state: NEW, reply_contains: [SHP1004, SHP1020]}
+  - thread: THR010
+    driver: DRV004
+    text: The first one, I'm already in the yard.
+    facts: {chosen_option: 1, intent: OTHER}
+    choices:
+      - {action: identify_shipment}
+      - {action: reply}
+    expect: {state: IDENTIFIED, hold: false}

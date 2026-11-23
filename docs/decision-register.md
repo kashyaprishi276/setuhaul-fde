@@ -26,8 +26,13 @@ From the driver, only what the DB can't know:
 - whether they want to see options or book one
 
 **Reason.** Rule 2: never ask the driver for a fact the backend holds (brief p. 3).
-**Evidence.** `DriverFacts` (`contracts.py`); three example chats in `scenarios/L2/` *(pending evidence)*.
-**Status:** pending evidence.
+**Evidence.** `DriverFacts` (`contracts.py`) and the extraction schema (`agent/extraction.py`).
+Code guards in `agent/loop.py` (`_guard`): no search while a breakdown is unfixed
+(`test_unfixed_breakdown_blocks_search`). Ask before searching when the time is missing: THR003
+(`test_l2_missing_fact_is_asked_before_search_thr003`). Example chats: `scenarios/L2/missing_facts.yaml`
+(THR003, THR010), `scenarios/L1/options_only.yaml` (THR011) and `scenarios/L3/rules_narrow.yaml`
+(SHP1010, THR006). Transcripts are in `eval/out/transcripts/` once Track A lands.
+**Status:** decided (code and tests). The transcripts are pending the Track A merge.
 
 ### 2. How does a conversation link to the right driver, shipment and appointment?
 **Answer.** Thread → driver → the driver's *live* shipments (not COMPLETED or CANCELLED):
@@ -37,8 +42,12 @@ From the driver, only what the DB can't know:
 
 Then shipment → current live appointment (`is_current = 1` and a live status).
 **Reason.** A18, A19, A20 show that a message doesn't reliably say which delivery it means.
-**Evidence.** `repo.live_shipments_for_driver`; scenario L2 (THR010/DRV004) *(pending evidence)*.
-**Status:** pending evidence.
+**Evidence.** `tools.identify_shipment`: AMBIGUOUS with two live shipments
+(`test_identify_two_live_shipments_asks_a18`). A hint narrows them by id, product, city or load
+type, e.g. THR006 "heavy trailer" → SHP1016 (`test_identify_hint_by_load_type_thr006`). The
+thread's own shipment is never used: THR010 → DRV004 → SHP1004/SHP1020
+(`test_l2_two_live_shipments_asks_which_thr010`, `scenarios/L2/missing_facts.yaml`).
+**Status:** decided.
 
 ### 3. How do you set the revised ETA and show how sure it is?
 **Answer.** An ETA is a **range with a confidence level**, set by code (I2).
@@ -137,8 +146,18 @@ priority policy is unknown (U2).
   10 min counts as a duplicate.
 - **Expired holds:** reported, then the driver gets a fresh search.
 
-**Evidence.** Scenario L5 (SHP1005, APT1008, THR001, THR009) and concurrency tests *(pending evidence)*.
-**Status:** pending evidence.
+**Evidence.** For duplicates and retries:
+- `agent/loop.py`: inbound key `msg:<external_message_id>`, plus a driver + normalised-text
+  fingerprint within 10 min, across threads.
+- Tests: `test_same_external_id_replays_without_llm`,
+  `test_a20_resend_under_new_id_in_new_thread_is_a_duplicate` (THR001 → THR009, marked
+  `is_duplicate`), `test_duplicate_window_expires`.
+- Tool calls are stored under `tool:<name>:<key>` (`test_tool_calls_are_idempotent_by_key`).
+- Stale options and expired holds: scenario L5 (`scenarios/L5/world_changes.yaml`: an outage
+  between showing and holding, then a confirm after 6 min), plus `test_hold_taken_by_other_shows_fresh_options`
+  and `test_expired_hold_on_confirm_is_explained`. The capacity re-check side is Track A's
+  concurrency tests *(pending evidence)*.
+**Status:** decided for duplicates and retries. Re-check at commit is pending Track A.
 
 ### 10. What happens when no feasible slot exists?
 **Answer.** Escalate with a complete hand-off record (state-model §5):
@@ -150,16 +169,29 @@ priority policy is unknown (U2).
 The record goes to an active facility contact who can be reached. If there isn't one (A30: none
 after hours at Jaipur), it goes to the ops queue, flagged. **We don't book the next day
 automatically:** the snapshot has no slots for 5 Aug, and inventing capacity breaks rule 6.
-**Evidence.** Scenario L6 (SHP1015, THR005, OM004) and escalation tests *(pending evidence)*.
-**Status:** pending evidence.
+**Evidence.** `escalation.escalate()`, with records in `handoffs`, idempotent by key. Routing
+goes to an on-duty named contact with a phone or email: day roles before 18:00, night roles
+after (assumed, U3). Otherwise the case goes to the ops queue, flagged. Tests in
+`tests/conversation/test_escalation.py`:
+- the L6 record at 16:30 is URGENT and goes to a Jaipur contact, never OM004's `night.shift@`
+- at 19:00 it goes to the ops queue with A30 named
+- the vacant Gurugram night post is unreachable
+- idempotent by key
+
+Scenario: `scenarios/L6/no_feasible_slot.yaml`.
+**Status:** decided. The end-to-end transcript is pending the Track A merge.
 
 ### 11. What do you say when the preferred slot is not granted?
 **Answer.** The reason in plain words, then the next options. For example:
 - "D4 12:00 was just booked by another truck. Next free: 1) D1 13:00 …"
 - "D5 at 18:00 is closed for refrigeration maintenance, so your reefer load can't unload there tonight."
 
-**Evidence.** Two refusal messages in the scenario transcripts *(pending evidence)*.
-**Status:** pending evidence.
+**Evidence.** `agent/replies.py` template `taken`:
+- "Sorry, Dock D4 at 12:00 is no longer available: another truck just took it. Next free: …"
+- the same with "your hold ran out" or "it no longer works for your truck"
+
+Scenarios: L4 (THR001 loses THR003's slot) and L5 (outage, expired hold).
+**Status:** decided. The transcripts are pending the Track A merge.
 
 ### 12. Which decisions need human approval or takeover?
 **Answer.** Each trigger, with how it's handled:
@@ -176,8 +208,18 @@ automatically:** the snapshot has no slots for 5 Aug, and inventing capacity bre
 | The LLM fails after one retry | coordinator |
 | Penalties, compensation, customer commitments | out of scope, always a person (brief p. 9) |
 
-**Evidence.** `EscalationReason` (`contracts.py`) and escalation tests *(pending evidence)*.
-**Status:** pending evidence.
+**Evidence.** Code-owned triggers in `agent/loop.py` (`handle_message`, `_execute`):
+- safety (`test_safety_escalates_urgently`)
+- talk to a person (`test_talk_to_person_escalates`)
+- only needs-approval options (`test_only_approval_options_escalates_needs_approval`)
+- perishable with no slot (`test_l6_reefer_with_no_slot_is_perishable_urgent`)
+- LLM failure after one retry (`test_llm_failure_escalates`,
+  `test_refusal_is_retried_once_then_llm_failure`)
+- a third unanswered question (`test_third_unanswered_question_escalates`): SHIPMENT_UNRESOLVED
+  when no shipment is known, otherwise LLM_FAILURE
+- the turn cap (`test_turn_cap`)
+
+**Status:** decided.
 
 ### 13. How will you prove the system did not double-book capacity?
 **Answer.** `make integrity` runs concurrent races on a working copy, each 100 times:
@@ -199,14 +241,14 @@ booking has its appointment, and the seed's own indexes hold.
 | # | Decision | Reason | Evidence |
 |---|---|---|---|
 | D0 | Scenario "now" is **10:15 on 4 Aug**. The L6 evening case runs at **16:30** | The audit found no single snapshot time (A01). 10:15 ends the main cluster and is where the audit judges staleness | `clock.SNAPSHOT_TS`, `EVENING_TS`; `tests/unit/test_clock.py` |
-| D1 | Our own conversation loop on the Messages API, not Managed Agents | Tools need local SQLite transactions. The state machine must guard every call. Tests need a fake LLM for deterministic replay | `agent/llm.py`, `contracts.LLMClient` |
+| D1 | Our own conversation loop on the Messages API, not Managed Agents | Tools need local SQLite transactions. The state machine must guard every call. Tests need a fake LLM for deterministic replay | `agent/llm.py` (FakeLLM), `agent/anthropic_llm.py`: `claude-opus-5-5` through `beta.messages`, server-side refusal fallback, structured outputs for extraction, strict tools with `tool_choice` auto (`tests/conversation/test_anthropic_llm.py`) |
 | D2 | Default model `claude-opus-5-5`, effort `medium` (a setting) | The most capable model for extracting messy text and choosing tools. Cost is the user's call | `config.py`, `tests/unit/test_config.py` |
 | D3 | Per-slot claims with a partial unique index (I5) | One guard covers single-slot, multi-slot, holds and seed bookings. SHP1005, SHP1009 and SHP1014 need 75 min on 60-min slots | `001_capacity.sql`, `test_migrations.py` |
 | D4 | Dock turnover **0 min** by default (I4, U14) | D6 has 90-min slots for 90-min heavy unloads. At +10 min, every heavy load and 13 of 21 shipments stop fitting. We ask the planner for the real value | `.env.example`, a readout question |
 | D5 | Gate-to-dock **10 min**, and every confirmation says "reach the gate by" (I7) | Drivers need a gate time, not just a slot time. No data contradicts 10 min | `config.py` |
 | D6 | Hold TTL **5 min** | Long enough to read and reply. Short enough not to block capacity during a spike | `config.DEFAULT_HOLD_TTL_SECONDS` |
-| D7 | Code owns the thread state machine. The LLM picks a tool only from the set allowed in the current state | Brief p. 3: workflow vs agent, choose the simplest that works. The LLM can't skip a step | state-model §3 |
-| D8 | Code supplies every time and dock in a reply, and a check rejects any that code didn't supply | The LLM's worst failure becomes bad wording, never a wrong promise | agent reply check *(pending evidence)* |
+| D7 | Code owns the thread state machine. The LLM picks a tool only from the set allowed in the current state | Brief p. 3: workflow vs agent, choose the simplest that works. The LLM can't skip a step | state-model §3; `agent/state.py`; `test_state_table_matches_state_model`, `test_disallowed_tool_is_refused`, `test_l1_model_cannot_hold_without_a_pick`, `test_no_booking_without_a_clear_yes` |
+| D8 | Code supplies every time and dock in a reply, and a check rejects any that code didn't supply | The LLM's worst failure becomes bad wording, never a wrong promise | `agent/replies.py` `check()`: missing fact, or a dock or time code didn't supply (12h forms allowed). One re-word, then the template. `test_reply_check_*`, `test_reply_check_falls_back_to_template` |
 | D9 | We never read availability from `v_slot_availability`, and never read ETAs from `v_latest_eta` | A14 (17 unusable slots shown as available), A07 (misreports) | `repo.py` docstrings |
 | D10 | CAPACITY_REDUCTION events don't block a slot | What a reduction removes is unknown (U6, A11). Blocking would hide capacity the warehouse may have | state-model §1 |
 | D11 | Seed bookings claim only their booked slot | Claiming overrun slots would collide with other seed bookings (A13). We report the conflict instead | `test_backfill_does_not_claim_overrun_slots` |
