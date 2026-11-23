@@ -35,6 +35,14 @@ We work in shifts: Rishi's Claude until his usage limit resets, then Aakash, and
    - add `eval/` metrics and `make scenarios`
 5. End of your shift: `make test && make lint`, push, then update this hand-off and the session log.
 
+**How we use agents (decided 2026-11-24)**
+- Delegated build tasks go to **fresh agents on Opus** (`claude-opus-5-5`), not forks. Each one gets
+  a written spec in the repo (files it owns, files it must not touch, seed IDs), checkable done
+  criteria (tests, `make test && make lint`, the evidence file), and it never merges to `main`.
+  The orchestrator, or whoever is on shift, reviews and merges.
+- Integration, review, merges, small fixes and STATUS updates are done directly, without an agent.
+- The test for a good spec: if a fresh agent can't work from it, a person taking over the shift can't either.
+
 **Things to know**
 - `contracts.py` and `migrations/001_capacity.sql` are **frozen**. Change them only if both tracks agree.
 - Agent worktrees live in `.claude/worktrees/` (git-ignored, excluded from ruff). Don't commit them.
