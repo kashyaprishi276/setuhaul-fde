@@ -2,7 +2,7 @@ PY      := .venv/bin/python
 SEED_SQL := data/setuhaul_schema_and_seed.sql
 SEED_DB  := data/setuhaul.sqlite
 
-.PHONY: setup db test test-llm integrity scenarios demo lint profile audit
+.PHONY: setup db test test-llm integrity scenarios demo lint profile audit web
 
 setup:
 	@test -x $(PY) || { echo "error: $(PY) not found; create the .venv in the repo root first"; exit 1; }
@@ -51,3 +51,8 @@ scenarios:
 
 demo:
 	@echo "not implemented yet"
+
+# Hosted demo locally: driver chat at /chat, live dock board at /board.
+web:
+	@test -f $(SEED_DB) || { echo "error: $(SEED_DB) not found; run 'make db' first"; exit 1; }
+	PYTHONPATH=src $(PY) -m setuhaul.web

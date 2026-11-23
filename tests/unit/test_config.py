@@ -103,3 +103,10 @@ def test_bad_effort_rejected():
 
 def test_empty_passcode_means_none():
     assert Settings.from_env({"SETUHAUL_DEMO_PASSCODE": ""}).demo_passcode is None
+
+
+def test_web_port_from_host_env():
+    assert Settings.from_env({}).web_port == 8000
+    assert Settings.from_env({"PORT": "10000"}).web_port == 10000
+    with pytest.raises(ValueError):
+        Settings.from_env({"PORT": "0"})

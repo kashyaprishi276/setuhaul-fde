@@ -1,0 +1,18 @@
+# Render blueprint for the hosted demo. Secrets are set in the Render dashboard (sync: false),
+# never committed.
+services:
+  - type: web
+    name: setuhaul-demo
+    runtime: docker
+    plan: starter  # free instances sleep; starter stays warm for demo day
+    healthCheckPath: /healthz
+    autoDeploy: false
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: SETUHAUL_DEMO_PASSCODE
+        sync: false
+      - key: SETUHAUL_LLM_MODEL
+        value: claude-opus-5-5
+      - key: SETUHAUL_MAX_TURNS_PER_SESSION
+        value: "30"

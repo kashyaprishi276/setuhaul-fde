@@ -3,9 +3,48 @@
 The shared progress log for this repo. Read it before you start, and update it before you push.
 
 **Last updated:** 2026-11-24 by Rishi
-**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 339 passed · **Lint:** run `make lint` before pushing
+**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 347 passed · **Lint:** run `make lint` before pushing
 
 ---
+
+## 🔁 HAND-OFF: start here (shift change 2026-11-24 night, Rishi → Aakash)
+
+We work in shifts: Rishi's Claude until his usage limit resets, then Aakash, and so on.
+**Deadline: Sat 28 Nov evening**, with the full MVP deployed ([build-plan](docs/build-plan.md)).
+
+**What's on GitHub right now**
+
+| Branch | Contains | State |
+|---|---|---|
+| `main` | P0+P1 foundations, state model, decision register, frozen `contracts.py`, the web app scaffold (chat + live dock board + Dockerfile + render.yaml) | ✅ green, 347 tests |
+| `track-a-capacity` | repo, eta, feasibility, priority, capacity, integrity proof | 🟡 in progress, built by a Claude agent and pushed at each green checkpoint |
+| `track-b-conversation` | escalation, tools, agent loop, Anthropic client, scenarios | 🟡 in progress, built by a Claude agent and pushed at each green checkpoint |
+
+**Aakash, how to take over**
+1. `git fetch --all && git checkout main && git pull`, then `make setup && make db && make test`
+   (all green). Python 3.12 `.venv` in the repo root.
+2. See how far each track got: `git log --oneline main..origin/track-a-capacity` (same for
+   `track-b-conversation`), and the latest *Session log* entry below.
+3. Continue a track: `git checkout track-a-capacity`, then open
+   [docs/track-specs.md](docs/track-specs.md). It's the exact work order for each track. Carry on
+   from the first item not done. Tell your Claude: *"Read CLAUDE.md, STATUS.md and
+   docs/track-specs.md, then continue Track A from where the branch stops."*
+4. When **both** tracks are done, the next step is **integration** (build-plan §3, Thu evening):
+   - merge both into `main`
+   - remove the fakes from Track B's tests, and make the scenario tests stop skipping
+   - add `eval/` metrics and `make scenarios`
+5. End of your shift: `make test && make lint`, push, then update this hand-off and the session log.
+
+**Things to know**
+- `contracts.py` and `migrations/001_capacity.sql` are **frozen**. Change them only if both tracks agree.
+- Agent worktrees live in `.claude/worktrees/` (git-ignored, excluded from ruff). Don't commit them.
+- The scenario clock is **10:15 on 4 Aug** (D0). Seed facts that are easy to get wrong: SHP1009
+  is on **D4 11:00**, SHP1014 (APT1014A, pending) is on **D1 11:00**, SHP1017 is on **D1 12:00**.
+- Real-LLM tests (`make test-llm`) and `make demo` need `ANTHROPIC_API_KEY` in `.env`, and cost money.
+- Deploy needs a Render account: `render.yaml` + the dashboard secrets `ANTHROPIC_API_KEY` and
+  `SETUHAUL_DEMO_PASSCODE`.
+- Run locally: `make web` → http://localhost:8000/chat and /board. The chat needs Track B's
+  `agent/loop.py` and `agent/anthropic_llm.py` merged.
 
 ## Where we are
 
@@ -15,7 +54,7 @@ The shared progress log for this repo. Read it before you start, and update it b
 | 1b | Problem Definition Sheet | ✅ Done | [docs/problem-definition.md](docs/problem-definition.md), plus [discovery-script.md](docs/discovery-script.md) and [mentor-qa.md](docs/mentor-qa.md) |
 | 2 | Decision register | 🟡 Answers written, evidence landing per phase | [docs/decision-register.md](docs/decision-register.md): 13 brief decisions + D0–D12 |
 | — | State model doc | ✅ Done | [docs/state-model.md](docs/state-model.md): claims, holds, thread states, what the driver sees |
-| 3 | Working prototype | 🟡 Foundations done | Migrations, `transaction()`, settings, `SimulatedClock`, frozen `contracts.py` + signature stubs, FakeLLM. Tracks A/B next |
+| 3 | Working prototype | 🟡 Foundations + web scaffold on `main`; Tracks A/B on branches | Migrations, `transaction()`, settings, `SimulatedClock`, frozen `contracts.py`, FakeLLM, `web/` (chat, dock board, passcode, Dockerfile, render.yaml) |
 | 4 | Scenario run | ⬜ Not started | `scenarios/`, `make scenarios` → `eval/out/` |
 | 5 | Integrity proof | ⬜ Not started | `tests/concurrency/`, `make integrity` |
 | 6 | Client readout | ⬜ Not started | `docs/client-readout.md` |
@@ -88,6 +127,18 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 
 Newest first. One entry per working session: what you did, what's left half-done, and
 anything the next person must know.
+
+### 2026-11-24 · Claude (orchestrator) · web scaffold + hand-off
+- Web scaffold on `main` (D12): `src/setuhaul/web/`, with the FastAPI app, `/chat` (driver picker,
+  WhatsApp-style thread, retry-safe message IDs), `/board` (live dock × time grid, polled every
+  2 s, escalations panel, reset), passcode gate, turn cap, `PORT` setting; `Dockerfile`,
+  `render.yaml`, `scripts/build_db.py`, `make web`. 7 web tests.
+- Fixed a wrong example in the docs: the A13 overrun case is SHP1014 on D1 **11:00** vs SHP1017
+  on D1 **12:00**.
+- Tracks A and B started as parallel Claude agents in worktrees, each pushing its branch at every
+  green checkpoint. Their work orders: `docs/track-specs.md`.
+- **Next shift:** check both track branches. Finish any track that's incomplete (track-specs),
+  then integrate.
 
 ### 2026-11-24 · Claude (orchestrator) · P0 + P1
 - Plan approved: full MVP plus a hosted web app (driver chat + live dock board) plus the scheduling

@@ -8,3 +8,5 @@ data/*.sqlite
 .ruff_cache/
 *.egg-info/
 audit/out/
+.claude/worktrees/
+.claude/settings.local.json

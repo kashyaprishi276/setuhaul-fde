@@ -89,7 +89,7 @@ CREATE TABLE handoffs (
 
 -- Backfill: every live seed appointment claims its booked slot, so one index guards seed
 -- bookings and ours alike. Only the booked slot: seed bookings whose unload overruns the slot
--- (A13, e.g. SHP1014 on D1 12:00 while SHP1017 holds D1 13:00) are a data issue for the planner,
+-- (A13, e.g. SHP1014 on D1 11:00 while SHP1017 holds D1 12:00) are a data issue for the planner,
 -- reported by feasibility, not silently claimed here.
 INSERT INTO slot_claims (claim_id, slot_id, shipment_id, claim_kind, claim_status,
                          appointment_id, seq, created_at, updated_at)

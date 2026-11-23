@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SetuHaul · driver chat</title>
+<style>
+  :root{--green:#0b6e4f;--bg:#efeae2;--me:#d9fdd3;--bot:#fff;--ink:#1c2330;--muted:#5b6472}
+  *{box-sizing:border-box} body{margin:0;font:15px/1.45 system-ui,sans-serif;color:var(--ink);display:flex;height:100vh}
+  aside{width:300px;background:#fff;border-right:1px solid #ddd;overflow:auto}
+  aside h1{font-size:1rem;margin:0;padding:1rem;background:var(--green);color:#fff}
+  aside p{margin:.6rem 1rem;color:var(--muted);font-size:.85rem}
+  .drv{padding:.7rem 1rem;border-bottom:1px solid #eee;cursor:pointer} .drv:hover,.drv.on{background:#f0f6f3}
+  .drv b{display:block} .drv span{color:var(--muted);font-size:.82rem}
+  main{flex:1;display:flex;flex-direction:column;background:var(--bg)}
+  header{background:var(--green);color:#fff;padding:.8rem 1rem;display:flex;gap:1rem;align-items:center}
+  header .st{margin-left:auto;font-size:.8rem;background:#fff2;padding:.2rem .6rem;border-radius:99px}
+  header a{color:#fff;font-size:.85rem}
+  #log{flex:1;overflow:auto;padding:1rem;display:flex;flex-direction:column;gap:.5rem}
+  .m{max-width:70%;padding:.5rem .75rem;border-radius:8px;white-space:pre-wrap;box-shadow:0 1px 1px #0001}
+  .me{align-self:flex-end;background:var(--me)} .bot{align-self:flex-start;background:var(--bot)}
+  .sys{align-self:center;font-size:.8rem;color:var(--muted)}
+  .quick{display:flex;gap:.4rem;padding:.4rem 1rem}
+  .quick button{border:1px solid #c9ced6;background:#fff;border-radius:99px;padding:.3rem .8rem;cursor:pointer}
+  form{display:flex;gap:.5rem;padding:.7rem 1rem;background:#f0f0f0}
+  input{flex:1;font:inherit;padding:.6rem .8rem;border-radius:99px;border:1px solid #ccc}
+  form button{font:inherit;border:0;background:var(--green);color:#fff;border-radius:99px;padding:0 1.2rem;cursor:pointer}
+  button:disabled{opacity:.5}
+</style></head><body>
+<aside>
+  <h1>Pick a driver</h1>
+  <p>Seed drivers on 4 Aug 2026. The service already knows their shipments: type like a driver.</p>
+  <div id="drivers">Loading…</div>
+</aside>
+<main>
+  <header><b id="who">No driver selected</b><span class="st" id="state">—</span>
+    <a href="/board" target="_blank" rel="noopener">Open dock board ↗</a></header>
+  <div id="log"><div class="sys">Try: “Traffic after Shahpura. Reaching around 11:20. Any slot after 12?”</div></div>
+  <div class="quick" id="quick">
+    <button data-t="1">1</button><button data-t="2">2</button><button data-t="3">3</button>
+    <button data-t="YES">YES</button><button data-t="No">No</button></div>
+  <form id="f"><input id="t" placeholder="Type a message" autocomplete="off" disabled>
+    <button id="send" disabled>Send</button></form>
+</main>
+<script>
+let driver=null; const logEl=document.getElementById('log');
+function add(cls,text){const d=document.createElement('div');d.className='m '+cls;d.textContent=text;logEl.append(d);logEl.scrollTop=1e9}
+function sys(text){const d=document.createElement('div');d.className='sys';d.textContent=text;logEl.append(d);logEl.scrollTop=1e9}
+async function loadDrivers(){
+  const r=await fetch('/api/drivers'); if(r.status===401){location='/login';return}
+  const list=await r.json(); const box=document.getElementById('drivers'); box.textContent='';
+  for(const d of list){const el=document.createElement('div');el.className='drv';
+    el.innerHTML=`<b></b><span></span>`;el.querySelector('b').textContent=`${d.name} · ${d.driver_id}`;
+    el.querySelector('span').textContent=d.shipments.map(s=>`${s.shipment_id} → ${s.facility} (${s.dock_type})`).join(' · ');
+    el.onclick=()=>{document.querySelectorAll('.drv').forEach(x=>x.classList.remove('on'));el.classList.add('on');
+      driver=d.driver_id;document.getElementById('who').textContent=d.name;logEl.textContent='';
+      sys(`You are ${d.name}. Messages go to SetuHaul.`);for(const i of ['t','send'])document.getElementById(i).disabled=false;
+      document.getElementById('t').focus()};
+    box.append(el)}
+}
+async function send(text){
+  if(!driver||!text.trim())return; add('me',text);
+  const btn=document.getElementById('send');btn.disabled=true;
+  const body={driver_id:driver,text,client_msg_id:crypto.randomUUID()};
+  for(let attempt=0;attempt<2;attempt++){
+    try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+      const j=await r.json(); if(!r.ok){sys(j.detail||j.error||'Error');break}
+      add('bot',j.reply); document.getElementById('state').textContent=`${j.state||''} · ${j.turns_left} left`; break}
+    catch(e){if(attempt===1)sys('Network problem: message not delivered.')}  // retry reuses client_msg_id
+  }
+  btn.disabled=false;
+}
+document.getElementById('f').onsubmit=e=>{e.preventDefault();const t=document.getElementById('t');send(t.value);t.value=''};
+document.getElementById('quick').onclick=e=>{if(e.target.dataset.t)send(e.target.dataset.t)};
+loadDrivers();
+</script></body></html>

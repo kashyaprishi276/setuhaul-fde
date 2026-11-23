@@ -1,0 +1,194 @@
+"""Hosted demo (decision D12): a driver chat and a live dock board over one working copy.
+
+Every request opens its own connection, so concurrent chats race through capacity.py's
+BEGIN IMMEDIATE transactions exactly as in the integrity proof. The clock is a SimulatedClock that
+starts at the 4 Aug snapshot (D0) and moves with real time, so holds really expire.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import threading
+import uuid
+from collections.abc import Callable
+from contextlib import asynccontextmanager
+from importlib import resources
+from typing import Any
+from urllib.parse import parse_qs
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from pydantic import BaseModel, Field
+
+from setuhaul import db
+from setuhaul.clock import SNAPSHOT_TS, Clock, SimulatedClock
+from setuhaul.config import Settings
+from setuhaul.contracts import LLMClient
+from setuhaul.log import bind, get_logger
+from setuhaul.web import board as board_queries
+
+log = get_logger("web")
+
+PASS_COOKIE = "sh_pass"
+SESSION_COOKIE = "sh_sid"
+OPEN_PATHS = frozenset({"/login", "/healthz"})
+DEFAULT_FACILITY = "FAC-JAI-01"
+
+
+class ChatIn(BaseModel):
+    driver_id: str = Field(pattern=r"^DRV\d{3}$")
+    text: str = Field(min_length=1, max_length=1000)
+    client_msg_id: str = Field(min_length=8, max_length=64)  # resent on retry → idempotent
+
+
+def _default_llm_factory(settings: Settings) -> LLMClient:
+    from setuhaul.agent.anthropic_llm import AnthropicLLM  # imported lazily: needs an API key
+
+    return AnthropicLLM(settings)
+
+
+def _page(name: str) -> HTMLResponse:
+    return HTMLResponse(resources.files("setuhaul.web").joinpath("static", name).read_text())
+
+
+def _pass_token(passcode: str) -> str:
+    return hashlib.sha256(f"setuhaul-demo:{passcode}".encode()).hexdigest()
+
+
+def create_app(
+    settings: Settings | None = None,
+    clock: Clock | None = None,
+    llm_factory: Callable[[Settings], LLMClient] = _default_llm_factory,
+) -> FastAPI:
+    s = settings or Settings.from_env()
+    clk = clock or SimulatedClock(SNAPSHOT_TS)
+    reset_lock = threading.Lock()
+    turns: dict[str, int] = {}
+    llm_holder: dict[str, LLMClient] = {}
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        db.prepare_working_db(s)
+        log.info("working copy ready")
+        yield
+
+    app = FastAPI(title="SetuHaul driver exception service", lifespan=lifespan)
+
+    def llm() -> LLMClient:
+        if "llm" not in llm_holder:
+            llm_holder["llm"] = llm_factory(s)
+        return llm_holder["llm"]
+
+    @app.middleware("http")
+    async def passcode_gate(request: Request, call_next):
+        if s.demo_passcode and request.url.path not in OPEN_PATHS:
+            token = request.cookies.get(PASS_COOKIE, "")
+            if not hmac.compare_digest(token, _pass_token(s.demo_passcode)):
+                if request.url.path.startswith("/api/"):
+                    return JSONResponse({"error": "passcode required"}, status_code=401)
+                return RedirectResponse("/login", status_code=303)
+        return await call_next(request)
+
+    @app.get("/healthz")
+    def healthz() -> dict[str, Any]:
+        return {"ok": True, "now": clk.now().isoformat(), "model": s.llm_model}
+
+    @app.get("/login")
+    def login_page() -> HTMLResponse:
+        return _page("login.html")
+
+    @app.post("/login")
+    async def login(request: Request) -> Response:
+        form = parse_qs((await request.body()).decode())
+        given = (form.get("passcode") or [""])[0]
+        if s.demo_passcode and hmac.compare_digest(given, s.demo_passcode):
+            resp = RedirectResponse("/chat", status_code=303)
+            resp.set_cookie(
+                PASS_COOKIE,
+                _pass_token(s.demo_passcode),
+                httponly=True,
+                samesite="lax",
+                max_age=7 * 24 * 3600,
+            )
+            return resp
+        return RedirectResponse("/login?bad=1", status_code=303)
+
+    @app.get("/")
+    def root() -> RedirectResponse:
+        return RedirectResponse("/chat", status_code=303)
+
+    @app.get("/chat")
+    def chat_page() -> HTMLResponse:
+        return _page("chat.html")
+
+    @app.get("/board")
+    def board_page() -> HTMLResponse:
+        return _page("board.html")
+
+    @app.get("/api/drivers")
+    def drivers() -> list[dict[str, Any]]:
+        conn = db.connect(s.working_db)
+        try:
+            return board_queries.demo_drivers(conn)
+        finally:
+            conn.close()
+
+    @app.get("/api/board")
+    def board(facility_id: str = DEFAULT_FACILITY) -> dict[str, Any]:
+        conn = db.connect(s.working_db)
+        try:
+            return board_queries.board(conn, facility_id, clk.now())
+        except KeyError:
+            raise HTTPException(404, f"unknown facility {facility_id}") from None
+        finally:
+            conn.close()
+
+    @app.post("/api/chat")
+    def chat(body: ChatIn, request: Request, response: Response) -> dict[str, Any]:
+        sid = request.cookies.get(SESSION_COOKIE) or uuid.uuid4().hex
+        response.set_cookie(SESSION_COOKIE, sid, httponly=True, samesite="lax")
+        used = turns.get(sid, 0)
+        if used >= s.max_turns_per_session:
+            raise HTTPException(429, "This demo session has used its message allowance.")
+        turns[sid] = used + 1
+        thread_id = f"WEB-{sid[:8]}-{body.driver_id}"
+
+        from setuhaul.agent import loop  # Track B; imported per call so tests can patch it
+
+        conn = db.connect(s.working_db)
+        try:
+            with bind(thread_id=thread_id, request_id=body.client_msg_id):
+                reply = loop.handle_message(
+                    conn,
+                    thread_id=thread_id,
+                    driver_id=body.driver_id,
+                    text=body.text,
+                    external_message_id=f"{thread_id}:{body.client_msg_id}",
+                    llm=llm(),
+                    clock=clk,
+                    settings=s,
+                )
+            state = conn.execute(
+                "SELECT state FROM thread_state WHERE thread_id = ?", (thread_id,)
+            ).fetchone()
+        finally:
+            conn.close()
+        return {
+            "thread_id": thread_id,
+            "reply": reply,
+            "state": state[0] if state else None,
+            "turns_left": s.max_turns_per_session - turns[sid],
+        }
+
+    @app.post("/api/reset")
+    def reset() -> dict[str, Any]:
+        with reset_lock:
+            db.prepare_working_db(s)
+            if isinstance(clk, SimulatedClock):
+                clk.reset()
+            turns.clear()
+        log.info("demo reset")
+        return {"ok": True, "now": clk.now().isoformat()}
+
+    return app

@@ -39,7 +39,7 @@ def test_backfill_claims_every_live_seed_appointment(working_db):
 
 
 def test_backfill_does_not_claim_overrun_slots(working_db):
-    # A13: SHP1014 needs 75 min on D1 12:00, but D1 13:00 belongs to SHP1017. Only booked slots
+    # A13: SHP1014 needs 75 min on D1 11:00, but D1 12:00 belongs to SHP1017. Only booked slots
     # are claimed, so the seed's own overrun conflict stays visible to feasibility.
     rows = working_db.execute(
         "SELECT shipment_id FROM slot_claims WHERE shipment_id IN ('SHP1014','SHP1017')"

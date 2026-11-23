@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SetuHaul · live dock board</title>
+<style>
+  :root{--free:#e8f5ee;--held:#ffd98a;--booked:#2f6fde;--blocked:#c9ced6;--outage:#f4b4ae;--past:#f4f5f7;--ink:#1c2330;--muted:#5b6472}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.4 system-ui,sans-serif;color:var(--ink);background:#fff}
+  header{display:flex;gap:1rem;align-items:center;padding:.8rem 1.2rem;border-bottom:1px solid #e3e6ea}
+  header h1{font-size:1.05rem;margin:0} #now{font-variant-numeric:tabular-nums;color:var(--muted)}
+  header button{margin-left:auto;font:inherit;border:1px solid #c9ced6;background:#fff;border-radius:6px;padding:.3rem .8rem;cursor:pointer}
+  .wrap{display:grid;grid-template-columns:1fr 300px;gap:1rem;padding:1rem 1.2rem}
+  .grid{position:relative} .row{display:grid;grid-template-columns:110px 1fr;align-items:center;height:46px;border-bottom:1px solid #f0f1f3}
+  .dock b{display:block} .dock span{font-size:.75rem;color:var(--muted)}
+  .lane{position:relative;height:36px}
+  .cell{position:absolute;top:0;bottom:0;border:1px solid #fff;border-radius:4px;font-size:.72rem;padding:2px 4px;overflow:hidden;white-space:nowrap}
+  .FREE{background:var(--free)} .HELD{background:var(--held)} .BOOKED{background:var(--booked);color:#fff}
+  .BLOCKED{background:var(--blocked)} .OUTAGE{background:var(--outage)} .PAST{background:var(--past);color:#aab}
+  .hours{display:grid;grid-template-columns:110px 1fr} .hrs{position:relative;height:20px;font-size:.72rem;color:var(--muted)}
+  .hrs span{position:absolute;transform:translateX(-50%)}
+  #nowline{position:absolute;top:20px;bottom:0;width:2px;background:#d92d20;pointer-events:none}
+  .legend{display:flex;gap:.8rem;flex-wrap:wrap;margin-top:.8rem;font-size:.8rem}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-2px}
+  aside h2{font-size:.95rem;margin:.2rem 0 .6rem} .ho{border:1px solid #e3e6ea;border-radius:8px;padding:.5rem .7rem;margin-bottom:.5rem}
+  .URGENT{border-color:#d92d20} .ho small{color:var(--muted);display:block}
+</style></head><body>
+<header><h1 id="title">Live dock board</h1><span id="now"></span>
+  <button id="reset" title="Restore the 4 Aug seed snapshot">Reset demo</button></header>
+<div class="wrap">
+  <div>
+    <div class="grid" id="grid"></div>
+    <div class="legend">
+      <span><i style="background:var(--free)"></i>Free</span><span><i style="background:var(--held)"></i>Held (5-min hold)</span>
+      <span><i style="background:var(--booked)"></i>Booked</span><span><i style="background:var(--outage)"></i>Dock outage</span>
+      <span><i style="background:var(--blocked)"></i>Blocked</span><span><i style="background:var(--past)"></i>Past</span></div>
+  </div>
+  <aside><h2>Escalations</h2><div id="handoffs"><small>None yet.</small></div></aside>
+</div>
+<script>
+const H0=6*60,H1=22*60; const pct=m=>((m-H0)/(H1-H0)*100).toFixed(3)+'%';
+const mins=iso=>{const t=iso.slice(11,16).split(':');return +t[0]*60+ +t[1]};
+async function refresh(){
+  const r=await fetch('/api/board'); if(r.status===401){location='/login';return}
+  const b=await r.json();
+  document.getElementById('title').textContent=`Live dock board · ${b.facility.facility_name}`;
+  document.getElementById('now').textContent=`Now: ${b.now.slice(0,16).replace('T',' ')} IST`;
+  const g=document.getElementById('grid'); g.textContent='';
+  const hours=document.createElement('div');hours.className='hours';hours.innerHTML='<div></div><div class="hrs"></div>';
+  for(let h=6;h<=22;h+=2){const s=document.createElement('span');s.style.left=pct(h*60);s.textContent=`${String(h).padStart(2,'0')}:00`;hours.lastChild.append(s)}
+  g.append(hours);
+  for(const d of b.docks){
+    const row=document.createElement('div');row.className='row';
+    row.innerHTML=`<div class="dock"><b></b><span></span></div><div class="lane"></div>`;
+    row.querySelector('b').textContent=d.dock_code;row.querySelector('span').textContent=`${d.dock_type} · ${(d.max_vehicle_weight_kg/1000)}t`;
+    const lane=row.querySelector('.lane');
+    for(const s of b.slots.filter(x=>x.dock_id===d.dock_id)){
+      const c=document.createElement('div');c.className='cell '+s.state;
+      const a=mins(s.start),z=mins(s.end);c.style.left=pct(a);c.style.width=`calc(${pct(z)} - ${pct(a)})`;
+      c.textContent=s.shipment_id||(s.state==='FREE'?'':s.state.toLowerCase());c.title=`${s.slot_id} ${s.start.slice(11,16)}–${s.end.slice(11,16)} ${s.state} ${s.shipment_id||''} ${s.note||''}`;
+      lane.append(c)}
+    g.append(row)}
+  const nl=document.createElement('div');nl.id='nowline';nl.style.left=`calc(110px + (100% - 110px) * ${(mins(b.now)-H0)/(H1-H0)})`;g.append(nl);
+  const ho=document.getElementById('handoffs');ho.textContent='';
+  if(!b.handoffs.length)ho.innerHTML='<small>None yet.</small>';
+  for(const h of b.handoffs){const e=document.createElement('div');e.className='ho '+h.urgency;
+    e.innerHTML='<b></b><small></small>';e.querySelector('b').textContent=`${h.urgency} · ${h.shipment_id||'unknown shipment'}`;
+    e.querySelector('small').textContent=`${h.reason_code} → ${h.delivery_status} · ${h.created_at.slice(11,16)}`;ho.append(e)}
+}
+document.getElementById('reset').onclick=async()=>{if(confirm('Reset the demo to the 4 Aug snapshot?')){await fetch('/api/reset',{method:'POST'});refresh()}};
+refresh(); setInterval(refresh,2000);
+</script></body></html>

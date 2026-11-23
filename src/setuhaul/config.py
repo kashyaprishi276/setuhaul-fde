@@ -26,6 +26,7 @@ DEFAULT_ETA_BUFFER_HIGH_MIN = 0
 DEFAULT_ETA_BUFFER_MEDIUM_MIN = 15
 DEFAULT_ETA_BUFFER_LOW_MIN = 30
 DEFAULT_MAX_TURNS_PER_SESSION = 30
+DEFAULT_WEB_PORT = 8000
 
 
 def _path(raw: str) -> Path:
@@ -59,6 +60,7 @@ class Settings:
     eta_buffer_low_min: int
     max_turns_per_session: int
     demo_passcode: str | None
+    web_port: int = DEFAULT_WEB_PORT
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
@@ -102,4 +104,6 @@ class Settings:
                 env, "SETUHAUL_MAX_TURNS_PER_SESSION", DEFAULT_MAX_TURNS_PER_SESSION, minimum=1
             ),
             demo_passcode=env.get("SETUHAUL_DEMO_PASSCODE") or None,
+            # Hosts such as Render inject PORT; it is the one setting without our prefix.
+            web_port=_int(env, "PORT", DEFAULT_WEB_PORT, minimum=1),
         )

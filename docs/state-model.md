@@ -42,7 +42,7 @@ multi-slot bookings, holds and seed bookings alike.
 
 **Seed bookings.** The migration backfills one `BOOKING/ACTIVE` claim for each of the 14 live
 seed appointments, on the **booked slot only**. Seed bookings that overrun their slot (A13: for
-example SHP1014 on D1 12:00 needs 75 min, but D1 13:00 is SHP1017's) are **not** claimed into the
+example SHP1014 on D1 11:00 needs 75 min, but D1 12:00 is SHP1017's) are **not** claimed into the
 next slot. That conflict is the warehouse's data issue, and feasibility reports it.
 
 **What counts as free.** A slot is free for a shipment when all of these hold:
