@@ -3,7 +3,7 @@
 The shared progress log for this repo. Read it before you start, and update it before you push.
 
 **Last updated:** 2026-11-24 by Rishi
-**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 347 passed · **Lint:** run `make lint` before pushing
+**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 387 passed · **Lint:** run `make lint` before pushing
 
 ---
 
@@ -57,7 +57,7 @@ We work in shifts: Rishi's Claude until his usage limit resets, then Aakash, and
 | 3 | Working prototype | 🟡 Foundations + web scaffold on `main`; Tracks A/B on branches | Migrations, `transaction()`, settings, `SimulatedClock`, frozen `contracts.py`, FakeLLM, `web/` (chat, dock board, passcode, Dockerfile, render.yaml) |
 | 4 | Scenario run | ⬜ Not started | `scenarios/`, `make scenarios` → `eval/out/` |
 | 5 | Integrity proof | ⬜ Not started | `tests/concurrency/`, `make integrity` |
-| 6 | Client readout | ⬜ Not started | `docs/client-readout.md` |
+| 6 | Client readout | 🟡 Draft; numbers marked ⏳ fill in after the final run | [docs/client-readout.md](docs/client-readout.md) |
 
 Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔒 blocked
 
@@ -127,6 +127,17 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 
 Newest first. One entry per working session: what you did, what's left half-done, and
 anything the next person must know.
+
+### 2026-11-24 · Claude (orchestrator) · extraction eval set + readout draft
+- `eval/datasets/extraction_gold.json`: the 12 seed driver messages with gold `DriverFacts`
+  labels, each in English (verbatim), Hindi and Hinglish (36 items). Indian time words included
+  (dedh baje, pauna ghanta, paune ek, saade chhe).
+- `src/setuhaul/evaluation/extraction.py`: per-field, per-language accuracy, with misses listed.
+  `python -m setuhaul.evaluation.extraction` runs it against the real model once Track B's
+  `AnthropicLLM` is merged (36 paid calls). That produces P9's number and closes mentor weak
+  point #11.
+- `docs/client-readout.md`: first draft for the head of ops and the planner. The ⏳ cells need the
+  final integrity, scenario, extraction and scheduler numbers.
 
 ### 2026-11-24 · Claude (orchestrator) · web scaffold + hand-off
 - Web scaffold on `main` (D12): `src/setuhaul/web/`, with the FastAPI app, `/chat` (driver picker,

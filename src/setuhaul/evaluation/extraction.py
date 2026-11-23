@@ -1,0 +1,130 @@
+"""Fact-extraction accuracy per field and language (I8, mentor weak point #11).
+
+Scores an LLMClient's `extract` against eval/datasets/extraction_gold.json. Only the fields in
+each item's `expected` are scored, plus `intent` against `intent_any`. Run against the real model:
+
+    python -m setuhaul.evaluation.extraction --out eval/results/multilingual.json
+
+That calls the paid API once per item (36 calls); the test suite uses FakeLLM instead.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from setuhaul.config import REPO_ROOT, Settings
+from setuhaul.contracts import DriverFacts, LLMClient
+from setuhaul.log import get_logger
+
+log = get_logger("evaluation.extraction")
+
+GOLD_PATH = REPO_ROOT / "eval" / "datasets" / "extraction_gold.json"
+
+
+@dataclass(frozen=True)
+class GoldItem:
+    id: str
+    source_message_id: str
+    language: str
+    text: str
+    now: datetime
+    expected: dict[str, Any]
+    intent_any: tuple[str, ...]
+
+
+def load_gold(path: Path = GOLD_PATH) -> list[GoldItem]:
+    doc = json.loads(path.read_text())
+    return [
+        GoldItem(
+            id=i["id"],
+            source_message_id=i["source_message_id"],
+            language=i["language"],
+            text=i["text"],
+            now=datetime.fromisoformat(i["now"]),
+            expected=i["expected"],
+            intent_any=tuple(i["intent_any"]),
+        )
+        for i in doc["items"]
+    ]
+
+
+def score_item(pred: DriverFacts, item: GoldItem) -> dict[str, bool]:
+    """Field → correct? for every scored field of one item."""
+    got = pred.model_dump()
+    result = {field: got.get(field) == want for field, want in item.expected.items()}
+    result["intent"] = pred.intent in item.intent_any
+    return result
+
+
+def evaluate(llm: LLMClient, items: list[GoldItem]) -> dict[str, Any]:
+    """Accuracy overall, per language and per field, plus every miss with what was extracted."""
+    per_lang: dict[str, list[bool]] = defaultdict(list)
+    per_field: dict[str, list[bool]] = defaultdict(list)
+    per_lang_field: dict[str, dict[str, list[bool]]] = defaultdict(lambda: defaultdict(list))
+    misses: list[dict[str, Any]] = []
+    errors: list[dict[str, str]] = []
+    for item in items:
+        try:
+            pred = llm.extract(message=item.text, history=[], now=item.now)
+        except Exception as exc:  # a failed call is a miss on every field, not a crash
+            log.warning("extraction failed", extra={"item": item.id})
+            errors.append({"id": item.id, "error": f"{type(exc).__name__}: {exc}"})
+            scores = {f: False for f in item.expected} | {"intent": False}
+            pred = None
+        else:
+            scores = score_item(pred, item)
+        for field, ok in scores.items():
+            per_lang[item.language].append(ok)
+            per_field[field].append(ok)
+            per_lang_field[item.language][field].append(ok)
+            if not ok:
+                misses.append(
+                    {
+                        "id": item.id,
+                        "field": field,
+                        "expected": item.intent_any if field == "intent" else item.expected[field],
+                        "got": None if pred is None else pred.model_dump().get(field),
+                    }
+                )
+
+    def rate(xs: list[bool]) -> float:
+        return round(sum(xs) / len(xs), 4) if xs else 0.0
+
+    every = [ok for xs in per_field.values() for ok in xs]
+    return {
+        "items": len(items),
+        "fields_scored": len(every),
+        "accuracy": rate(every),
+        "by_language": {k: rate(v) for k, v in sorted(per_lang.items())},
+        "by_field": {k: rate(v) for k, v in sorted(per_field.items())},
+        "by_language_field": {
+            lang: {f: rate(v) for f, v in sorted(fields.items())}
+            for lang, fields in sorted(per_lang_field.items())
+        },
+        "misses": misses,
+        "errors": errors,
+    }
+
+
+def main() -> None:  # pragma: no cover - calls the paid API
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=REPO_ROOT / "eval/results/multilingual.json")
+    args = parser.parse_args()
+    from setuhaul.agent.anthropic_llm import AnthropicLLM
+
+    settings = Settings.from_env()
+    report = evaluate(AnthropicLLM(settings), load_gold())
+    report["model"] = settings.llm_model
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n")
+    log.info("extraction accuracy written", extra={"path": str(args.out)})
+
+
+if __name__ == "__main__":  # pragma: no cover
+    main()

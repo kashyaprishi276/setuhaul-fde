@@ -1,0 +1,701 @@
+{
+ "description": "Gold labels for fact extraction (DriverFacts) from the 12 seed driver messages (chat_messages, sender DRIVER), each in English (verbatim seed text), Hindi (Devanagari) and Hinglish (romanised). Only the fields listed in `expected` are scored; `intent_any` lists every acceptable intent. Times are local 24h HH:MM. Translations by the team: they deliberately use Indian time words where natural (dedh baje = 13:30, pauna ghanta = 45 min, paune ek = 12:45, saade chhe = 18:30).",
+ "items": [
+  {
+   "id": "MSG012-en",
+   "source_message_id": "MSG012",
+   "thread_id": "THR007",
+   "driver_id": "DRV003",
+   "shipment_id": "SHP1003",
+   "now": "2026-08-04T08:22:00+05:30",
+   "language": "en",
+   "text": "I am already at the gate. Can I get a dock now instead of waiting for 9?",
+   "expected": {
+    "eta_time": null,
+    "delay_minutes": null,
+    "language": "en"
+   },
+   "intent_any": [
+    "EARLY_ARRIVAL"
+   ]
+  },
+  {
+   "id": "MSG012-hi",
+   "source_message_id": "MSG012",
+   "thread_id": "THR007",
+   "driver_id": "DRV003",
+   "shipment_id": "SHP1003",
+   "now": "2026-08-04T08:22:00+05:30",
+   "language": "hi",
+   "text": "मैं गेट पर पहुँच गया हूँ। 9 बजे तक रुकने की बजाय अभी डॉक मिल सकता है?",
+   "expected": {
+    "eta_time": null,
+    "delay_minutes": null,
+    "language": "hi"
+   },
+   "intent_any": [
+    "EARLY_ARRIVAL"
+   ]
+  },
+  {
+   "id": "MSG012-hinglish",
+   "source_message_id": "MSG012",
+   "thread_id": "THR007",
+   "driver_id": "DRV003",
+   "shipment_id": "SHP1003",
+   "now": "2026-08-04T08:22:00+05:30",
+   "language": "hinglish",
+   "text": "Main gate pe pahunch gaya hoon. 9 baje tak wait karne ki jagah abhi dock mil sakta hai?",
+   "expected": {
+    "eta_time": null,
+    "delay_minutes": null,
+    "language": "hinglish"
+   },
+   "intent_any": [
+    "EARLY_ARRIVAL"
+   ]
+  },
+  {
+   "id": "MSG005-en",
+   "source_message_id": "MSG005",
+   "thread_id": "THR003",
+   "driver_id": "DRV013",
+   "shipment_id": "SHP1013",
+   "now": "2026-08-04T09:19:00+05:30",
+   "language": "en",
+   "text": "I am late by one hour.",
+   "expected": {
+    "eta_time": null,
+    "delay_minutes": 60,
+    "vague_time": true,
+    "language": "en"
+   },
+   "intent_any": [
+    "REPORT_DELAY"
+   ]
+  },
+  {
+   "id": "MSG005-hi",
+   "source_message_id": "MSG005",
+   "thread_id": "THR003",
+   "driver_id": "DRV013",
+   "shipment_id": "SHP1013",
+   "now": "2026-08-04T09:19:00+05:30",
+   "language": "hi",
+   "text": "मैं एक घंटा लेट हूँ।",
+   "expected": {
+    "eta_time": null,
+    "delay_minutes": 60,
+    "vague_time": true,
+    "language": "hi"
+   },
+   "intent_any": [
+    "REPORT_DELAY"
+   ]
+  },
+  {
+   "id": "MSG005-hinglish",
+   "source_message_id": "MSG005",
+   "thread_id": "THR003",
+   "driver_id": "DRV013",
+   "shipment_id": "SHP1013",
+   "now": "2026-08-04T09:19:00+05:30",
+   "language": "hinglish",
+   "text": "Main ek ghanta late hoon.",
+   "expected": {
+    "eta_time": null,
+    "delay_minutes": 60,
+    "vague_time": true,
+    "language": "hinglish"
+   },
+   "intent_any": [
+    "REPORT_DELAY"
+   ]
+  },
+  {
+   "id": "MSG014-en",
+   "source_message_id": "MSG014",
+   "thread_id": "THR008",
+   "driver_id": "DRV004",
+   "shipment_id": "SHP1004",
+   "now": "2026-08-04T09:27:00+05:30",
+   "language": "en",
+   "text": "I reached late and am in the yard. Has a new dock been assigned?",
+   "expected": {
+    "eta_time": null,
+    "language": "en"
+   },
+   "intent_any": [
+    "CHECK_STATUS"
+   ]
+  },
+  {
+   "id": "MSG014-hi",
+   "source_message_id": "MSG014",
+   "thread_id": "THR008",
+   "driver_id": "DRV004",
+   "shipment_id": "SHP1004",
+   "now": "2026-08-04T09:27:00+05:30",
+   "language": "hi",
+   "text": "मैं देर से पहुँचा और यार्ड में हूँ। क्या नया डॉक मिला है?",
+   "expected": {
+    "eta_time": null,
+    "language": "hi"
+   },
+   "intent_any": [
+    "CHECK_STATUS"
+   ]
+  },
+  {
+   "id": "MSG014-hinglish",
+   "source_message_id": "MSG014",
+   "thread_id": "THR008",
+   "driver_id": "DRV004",
+   "shipment_id": "SHP1004",
+   "now": "2026-08-04T09:27:00+05:30",
+   "language": "hinglish",
+   "text": "Late pahuncha, yard mein khada hoon. Naya dock assign hua kya?",
+   "expected": {
+    "eta_time": null,
+    "language": "hinglish"
+   },
+   "intent_any": [
+    "CHECK_STATUS"
+   ]
+  },
+  {
+   "id": "MSG003-en",
+   "source_message_id": "MSG003",
+   "thread_id": "THR002",
+   "driver_id": "DRV012",
+   "shipment_id": "SHP1012",
+   "now": "2026-08-04T09:29:00+05:30",
+   "language": "en",
+   "text": "Tyre repaired. I can reach 11:10. I need to leave the warehouse before 1:30 for another pickup.",
+   "expected": {
+    "eta_time": "11:10",
+    "delay_reason": "BREAKDOWN",
+    "cause_resolved": true,
+    "vague_time": false,
+    "latest_finish": "13:30",
+    "language": "en"
+   },
+   "intent_any": [
+    "REPORT_DELAY",
+    "ASK_OPTIONS"
+   ]
+  },
+  {
+   "id": "MSG003-hi",
+   "source_message_id": "MSG003",
+   "thread_id": "THR002",
+   "driver_id": "DRV012",
+   "shipment_id": "SHP1012",
+   "now": "2026-08-04T09:29:00+05:30",
+   "language": "hi",
+   "text": "टायर ठीक हो गया। 11:10 तक पहुँच जाऊँगा। डेढ़ बजे से पहले वेयरहाउस से निकलना है, दूसरा पिकअप है।",
+   "expected": {
+    "eta_time": "11:10",
+    "delay_reason": "BREAKDOWN",
+    "cause_resolved": true,
+    "vague_time": false,
+    "latest_finish": "13:30",
+    "language": "hi"
+   },
+   "intent_any": [
+    "REPORT_DELAY",
+    "ASK_OPTIONS"
+   ]
+  },
+  {
+   "id": "MSG003-hinglish",
+   "source_message_id": "MSG003",
+   "thread_id": "THR002",
+   "driver_id": "DRV012",
+   "shipment_id": "SHP1012",
+   "now": "2026-08-04T09:29:00+05:30",
+   "language": "hinglish",
+   "text": "Tyre theek ho gaya. 11:10 tak pahunch jaunga. Dedh baje se pehle nikalna hai, doosra pickup hai.",
+   "expected": {
+    "eta_time": "11:10",
+    "delay_reason": "BREAKDOWN",
+    "cause_resolved": true,
+    "vague_time": false,
+    "latest_finish": "13:30",
+    "language": "hinglish"
+   },
+   "intent_any": [
+    "REPORT_DELAY",
+    "ASK_OPTIONS"
+   ]
+  },
+  {
+   "id": "MSG016-en",
+   "source_message_id": "MSG016",
+   "thread_id": "THR010",
+   "driver_id": "DRV004",
+   "shipment_id": null,
+   "now": "2026-08-04T09:31:00+05:30",
+   "language": "en",
+   "text": "I will be late by 45 minutes.",
+   "expected": {
+    "eta_time": null,
+    "delay_minutes": 45,
+    "vague_time": true,
+    "shipment_hint": null,
+    "language": "en"
+   },
+   "intent_any": [
+    "REPORT_DELAY"
+   ]
+  },
+  {
+   "id": "MSG016-hi",
+   "source_message_id": "MSG016",
+   "thread_id": "THR010",
+   "driver_id": "DRV004",
+   "shipment_id": null,
+   "now": "2026-08-04T09:31:00+05:30",
+   "language": "hi",
+   "text": "मैं 45 मिनट लेट हो जाऊँगा।",
+   "expected": {
+    "eta_time": null,
+    "delay_minutes": 45,
+    "vague_time": true,
+    "shipment_hint": null,
+    "language": "hi"
+   },
+   "intent_any": [
+    "REPORT_DELAY"
+   ]
+  },
+  {
+   "id": "MSG016-hinglish",
+   "source_message_id": "MSG016",
+   "thread_id": "THR010",
+   "driver_id": "DRV004",
+   "shipment_id": null,
+   "now": "2026-08-04T09:31:00+05:30",
+   "language": "hinglish",
+   "text": "Pauna ghanta late ho jaunga.",
+   "expected": {
+    "eta_time": null,
+    "delay_minutes": 45,
+    "vague_time": true,
+    "shipment_hint": null,
+    "language": "hinglish"
+   },
+   "intent_any": [
+    "REPORT_DELAY"
+   ]
+  },
+  {
+   "id": "MSG001-en",
+   "source_message_id": "MSG001",
+   "thread_id": "THR001",
+   "driver_id": "DRV006",
+   "shipment_id": "SHP1006",
+   "now": "2026-08-04T09:34:00+05:30",
+   "language": "en",
+   "text": "Traffic after Shahpura. Reaching around 11:20. Any slot after 12?",
+   "expected": {
+    "eta_time": "11:20",
+    "delay_reason": "TRAFFIC",
+    "vague_time": true,
+    "earliest_wanted": "12:00",
+    "language": "en"
+   },
+   "intent_any": [
+    "REPORT_DELAY",
+    "ASK_OPTIONS"
+   ]
+  },
+  {
+   "id": "MSG001-hi",
+   "source_message_id": "MSG001",
+   "thread_id": "THR001",
+   "driver_id": "DRV006",
+   "shipment_id": "SHP1006",
+   "now": "2026-08-04T09:34:00+05:30",
+   "language": "hi",
+   "text": "शाहपुरा के बाद ट्रैफिक है। लगभग 11:20 तक पहुँचूँगा। 12 के बाद कोई स्लॉट है?",
+   "expected": {
+    "eta_time": "11:20",
+    "delay_reason": "TRAFFIC",
+    "vague_time": true,
+    "earliest_wanted": "12:00",
+    "language": "hi"
+   },
+   "intent_any": [
+    "REPORT_DELAY",
+    "ASK_OPTIONS"
+   ]
+  },
+  {
+   "id": "MSG001-hinglish",
+   "source_message_id": "MSG001",
+   "thread_id": "THR001",
+   "driver_id": "DRV006",
+   "shipment_id": "SHP1006",
+   "now": "2026-08-04T09:34:00+05:30",
+   "language": "hinglish",
+   "text": "Shahpura ke baad traffic hai. Takriban 11:20 tak pahunchunga. 12 ke baad koi slot hai?",
+   "expected": {
+    "eta_time": "11:20",
+    "delay_reason": "TRAFFIC",
+    "vague_time": true,
+    "earliest_wanted": "12:00",
+    "language": "hinglish"
+   },
+   "intent_any": [
+    "REPORT_DELAY",
+    "ASK_OPTIONS"
+   ]
+  },
+  {
+   "id": "MSG015-en",
+   "source_message_id": "MSG015",
+   "thread_id": "THR009",
+   "driver_id": "DRV006",
+   "shipment_id": "SHP1006",
+   "now": "2026-08-04T09:35:00+05:30",
+   "language": "en",
+   "text": "Traffic after Shahpura. Reaching around 11:20. Any slot after 12?",
+   "expected": {
+    "eta_time": "11:20",
+    "delay_reason": "TRAFFIC",
+    "vague_time": true,
+    "earliest_wanted": "12:00",
+    "language": "en"
+   },
+   "intent_any": [
+    "REPORT_DELAY",
+    "ASK_OPTIONS"
+   ]
+  },
+  {
+   "id": "MSG015-hi",
+   "source_message_id": "MSG015",
+   "thread_id": "THR009",
+   "driver_id": "DRV006",
+   "shipment_id": "SHP1006",
+   "now": "2026-08-04T09:35:00+05:30",
+   "language": "hi",
+   "text": "शाहपुरा के बाद ट्रैफिक है। लगभग 11:20 तक पहुँचूँगा। 12 के बाद कोई स्लॉट है?",
+   "expected": {
+    "eta_time": "11:20",
+    "delay_reason": "TRAFFIC",
+    "vague_time": true,
+    "earliest_wanted": "12:00",
+    "language": "hi"
+   },
+   "intent_any": [
+    "REPORT_DELAY",
+    "ASK_OPTIONS"
+   ]
+  },
+  {
+   "id": "MSG015-hinglish",
+   "source_message_id": "MSG015",
+   "thread_id": "THR009",
+   "driver_id": "DRV006",
+   "shipment_id": "SHP1006",
+   "now": "2026-08-04T09:35:00+05:30",
+   "language": "hinglish",
+   "text": "Shahpura ke baad traffic hai. Takriban 11:20 tak pahunchunga. 12 ke baad koi slot hai?",
+   "expected": {
+    "eta_time": "11:20",
+    "delay_reason": "TRAFFIC",
+    "vague_time": true,
+    "earliest_wanted": "12:00",
+    "language": "hinglish"
+   },
+   "intent_any": [
+    "REPORT_DELAY",
+    "ASK_OPTIONS"
+   ]
+  },
+  {
+   "id": "MSG011-en",
+   "source_message_id": "MSG011",
+   "thread_id": "THR006",
+   "driver_id": "DRV007",
+   "shipment_id": "SHP1016",
+   "now": "2026-08-04T09:39:00+05:30",
+   "language": "en",
+   "text": "Heavy trailer ETA 12:00. Original heavy-bay slot will be missed. What is next?",
+   "expected": {
+    "eta_time": "12:00",
+    "vague_time": false,
+    "language": "en"
+   },
+   "intent_any": [
+    "REPORT_DELAY",
+    "ASK_OPTIONS"
+   ]
+  },
+  {
+   "id": "MSG011-hi",
+   "source_message_id": "MSG011",
+   "thread_id": "THR006",
+   "driver_id": "DRV007",
+   "shipment_id": "SHP1016",
+   "now": "2026-08-04T09:39:00+05:30",
+   "language": "hi",
+   "text": "भारी ट्रेलर है, 12 बजे तक पहुँचूँगा। हेवी-बे वाला स्लॉट छूट जाएगा। अब क्या?",
+   "expected": {
+    "eta_time": "12:00",
+    "vague_time": false,
+    "language": "hi"
+   },
+   "intent_any": [
+    "REPORT_DELAY",
+    "ASK_OPTIONS"
+   ]
+  },
+  {
+   "id": "MSG011-hinglish",
+   "source_message_id": "MSG011",
+   "thread_id": "THR006",
+   "driver_id": "DRV007",
+   "shipment_id": "SHP1016",
+   "now": "2026-08-04T09:39:00+05:30",
+   "language": "hinglish",
+   "text": "Heavy trailer hai, ETA 12 baje. Heavy bay wala slot miss ho jayega. Ab kya karein?",
+   "expected": {
+    "eta_time": "12:00",
+    "vague_time": false,
+    "language": "hinglish"
+   },
+   "intent_any": [
+    "REPORT_DELAY",
+    "ASK_OPTIONS"
+   ]
+  },
+  {
+   "id": "MSG007-en",
+   "source_message_id": "MSG007",
+   "thread_id": "THR004",
+   "driver_id": "DRV014",
+   "shipment_id": "SHP1014",
+   "now": "2026-08-04T09:44:00+05:30",
+   "language": "en",
+   "text": "Origin released me late. ETA 11:25. This load is urgent. Can I get the first possible dock?",
+   "expected": {
+    "eta_time": "11:25",
+    "delay_reason": "LATE_DEPARTURE",
+    "vague_time": false,
+    "language": "en"
+   },
+   "intent_any": [
+    "REPORT_DELAY",
+    "ASK_OPTIONS"
+   ]
+  },
+  {
+   "id": "MSG007-hi",
+   "source_message_id": "MSG007",
+   "thread_id": "THR004",
+   "driver_id": "DRV014",
+   "shipment_id": "SHP1014",
+   "now": "2026-08-04T09:44:00+05:30",
+   "language": "hi",
+   "text": "ओरिजिन से गाड़ी देर से छूटी। 11:25 तक पहुँचूँगा। लोड अर्जेंट है। सबसे पहला खाली डॉक मिल सकता है?",
+   "expected": {
+    "eta_time": "11:25",
+    "delay_reason": "LATE_DEPARTURE",
+    "vague_time": false,
+    "language": "hi"
+   },
+   "intent_any": [
+    "REPORT_DELAY",
+    "ASK_OPTIONS"
+   ]
+  },
+  {
+   "id": "MSG007-hinglish",
+   "source_message_id": "MSG007",
+   "thread_id": "THR004",
+   "driver_id": "DRV014",
+   "shipment_id": "SHP1014",
+   "now": "2026-08-04T09:44:00+05:30",
+   "language": "hinglish",
+   "text": "Origin ne late chhoda. ETA 11:25. Load urgent hai. Pehla khali dock mil sakta hai?",
+   "expected": {
+    "eta_time": "11:25",
+    "delay_reason": "LATE_DEPARTURE",
+    "vague_time": false,
+    "language": "hinglish"
+   },
+   "intent_any": [
+    "REPORT_DELAY",
+    "ASK_OPTIONS"
+   ]
+  },
+  {
+   "id": "MSG018-en",
+   "source_message_id": "MSG018",
+   "thread_id": "THR011",
+   "driver_id": "DRV001",
+   "shipment_id": "SHP1017",
+   "now": "2026-08-04T10:02:00+05:30",
+   "language": "en",
+   "text": "What slots are possible after 1 PM if I reach around 12:45?",
+   "expected": {
+    "eta_time": "12:45",
+    "earliest_wanted": "13:00",
+    "vague_time": true,
+    "language": "en"
+   },
+   "intent_any": [
+    "ASK_OPTIONS"
+   ]
+  },
+  {
+   "id": "MSG018-hi",
+   "source_message_id": "MSG018",
+   "thread_id": "THR011",
+   "driver_id": "DRV001",
+   "shipment_id": "SHP1017",
+   "now": "2026-08-04T10:02:00+05:30",
+   "language": "hi",
+   "text": "अगर मैं पौने एक बजे तक पहुँचूँ तो 1 बजे के बाद कौन से स्लॉट मिल सकते हैं?",
+   "expected": {
+    "eta_time": "12:45",
+    "earliest_wanted": "13:00",
+    "vague_time": true,
+    "language": "hi"
+   },
+   "intent_any": [
+    "ASK_OPTIONS"
+   ]
+  },
+  {
+   "id": "MSG018-hinglish",
+   "source_message_id": "MSG018",
+   "thread_id": "THR011",
+   "driver_id": "DRV001",
+   "shipment_id": "SHP1017",
+   "now": "2026-08-04T10:02:00+05:30",
+   "language": "hinglish",
+   "text": "Agar main paune ek baje tak pahunchu toh 1 baje ke baad kaunse slot mil sakte hain?",
+   "expected": {
+    "eta_time": "12:45",
+    "earliest_wanted": "13:00",
+    "vague_time": true,
+    "language": "hinglish"
+   },
+   "intent_any": [
+    "ASK_OPTIONS"
+   ]
+  },
+  {
+   "id": "MSG019-en",
+   "source_message_id": "MSG019",
+   "thread_id": "THR012",
+   "driver_id": "DRV008",
+   "shipment_id": "SHP1019",
+   "now": "2026-08-04T10:12:00+05:30",
+   "language": "en",
+   "text": "Is my 4 PM slot still active?",
+   "expected": {
+    "eta_time": null,
+    "language": "en"
+   },
+   "intent_any": [
+    "CHECK_STATUS"
+   ]
+  },
+  {
+   "id": "MSG019-hi",
+   "source_message_id": "MSG019",
+   "thread_id": "THR012",
+   "driver_id": "DRV008",
+   "shipment_id": "SHP1019",
+   "now": "2026-08-04T10:12:00+05:30",
+   "language": "hi",
+   "text": "क्या मेरा शाम 4 बजे का स्लॉट अभी भी चालू है?",
+   "expected": {
+    "eta_time": null,
+    "language": "hi"
+   },
+   "intent_any": [
+    "CHECK_STATUS"
+   ]
+  },
+  {
+   "id": "MSG019-hinglish",
+   "source_message_id": "MSG019",
+   "thread_id": "THR012",
+   "driver_id": "DRV008",
+   "shipment_id": "SHP1019",
+   "now": "2026-08-04T10:12:00+05:30",
+   "language": "hinglish",
+   "text": "Mera shaam 4 baje wala slot abhi bhi active hai?",
+   "expected": {
+    "eta_time": null,
+    "language": "hinglish"
+   },
+   "intent_any": [
+    "CHECK_STATUS"
+   ]
+  },
+  {
+   "id": "MSG009-en",
+   "source_message_id": "MSG009",
+   "thread_id": "THR005",
+   "driver_id": "DRV015",
+   "shipment_id": "SHP1015",
+   "now": "2026-08-04T16:24:00+05:30",
+   "language": "en",
+   "text": "Evening traffic. ETA 6:30. Can the reefer unload tonight?",
+   "expected": {
+    "eta_time": "18:30",
+    "delay_reason": "TRAFFIC",
+    "language": "en"
+   },
+   "intent_any": [
+    "REPORT_DELAY",
+    "ASK_OPTIONS"
+   ]
+  },
+  {
+   "id": "MSG009-hi",
+   "source_message_id": "MSG009",
+   "thread_id": "THR005",
+   "driver_id": "DRV015",
+   "shipment_id": "SHP1015",
+   "now": "2026-08-04T16:24:00+05:30",
+   "language": "hi",
+   "text": "शाम का ट्रैफिक है। साढ़े छह बजे तक पहुँचूँगा। क्या रीफर आज रात अनलोड हो सकता है?",
+   "expected": {
+    "eta_time": "18:30",
+    "delay_reason": "TRAFFIC",
+    "language": "hi"
+   },
+   "intent_any": [
+    "REPORT_DELAY",
+    "ASK_OPTIONS"
+   ]
+  },
+  {
+   "id": "MSG009-hinglish",
+   "source_message_id": "MSG009",
+   "thread_id": "THR005",
+   "driver_id": "DRV015",
+   "shipment_id": "SHP1015",
+   "now": "2026-08-04T16:24:00+05:30",
+   "language": "hinglish",
+   "text": "Shaam ka traffic hai. Saade chhe baje tak pahunchunga. Reefer aaj raat unload ho sakta hai?",
+   "expected": {
+    "eta_time": "18:30",
+    "delay_reason": "TRAFFIC",
+    "language": "hinglish"
+   },
+   "intent_any": [
+    "REPORT_DELAY",
+    "ASK_OPTIONS"
+   ]
+  }
+ ]
+}
