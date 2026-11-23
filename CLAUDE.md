@@ -57,6 +57,8 @@ eval/        metrics harness, one function per rubric measure
   that touches the state model or the decision register.
 - Write the test first for every domain rule. Keep domain functions pure: no LLM, no I/O.
 - Do one feature per session. Run `make test` before you call anything done.
+- Two people share this repo. Read `STATUS.md` at the start of a session. At the end, update it
+  (deliverable table, next up, session log, clear the claim) in the same commit as the work.
 - When you make a design choice, add or update its entry in `docs/decision-register.md`
   with the decision, the reason and the evidence (query, test or transcript).
 - Cite seed IDs (SHP1015, THR005, APT1008 …) in tests and scenarios so every claim can be traced.

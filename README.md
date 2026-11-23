@@ -4,6 +4,7 @@ A conversational service that drivers message when they run late. It reschedules
 appointments at SetuHaul facilities and proves it never double-books a slot when many drivers
 compete for the same capacity. Code decides capacity; the LLM only extracts facts, picks a tool
 and words replies. Brief: [docs/brief.pdf](docs/brief.pdf). Working rules: [CLAUDE.md](CLAUDE.md).
+Progress and who is doing what: [STATUS.md](STATUS.md).
 
 ## Quickstart
 
@@ -58,7 +59,7 @@ working copy, and that `findings.md` agrees with the query headers.
 `tests/integration/test_index_gaps.py` shows what the two partial unique indexes do not
 prevent.
 
-Problem Definition Sheet: TBD (`docs/problem-definition.md`).
+Problem Definition Sheet: done. See [docs/problem-definition.md](docs/problem-definition.md).
 
 ### 2. Decision register
 TBD: `docs/decision-register.md`.
