@@ -52,9 +52,17 @@ Then shipment → current live appointment (`is_current = 1` and a live status).
   plans against the late end.
 
 **Reason.** A promise made on the early end breaks as soon as the driver is a little late.
-**Evidence.** `domain/eta.py` tests on SHP1013 (LOW, "late by one hour"), SHP1017 (range 12:30–13:00)
-and SHP1006 (MEDIUM) *(pending evidence)*. Buffers are settings (`SETUHAUL_ETA_BUFFER_*`).
-**Status:** working assumption: the buffer sizes are ours.
+- **As built:** "late by N min" is read relative to the planned ETA, the way the seed's ETA008
+  reads it. A window ("12:30–13:00") plans on its own end, with no extra buffer. An ETA that has
+  passed with no gate-in (A09) becomes "from now", LOW. With no driver update, the plan's latest
+  ETA is used, MEDIUM.
+
+**Reason.** A promise made on the early end breaks as soon as the driver is a little late.
+**Evidence.** [domain/eta.py](../src/setuhaul/domain/eta.py);
+[tests/unit/test_eta.py](../tests/unit/test_eta.py) covers SHP1013 (LOW, "late by one hour" →
+11:00–11:30), SHP1017 (window 12:30–13:00), SHP1006 (MEDIUM, +15), SHP1012 (repaired → HIGH),
+an unfixed breakdown (LOW, ask), gate-in (SHP1005), a stale ETA (A09) and the settings buffers.
+**Status:** decided. Working assumption: the buffer sizes are ours (`SETUHAUL_ETA_BUFFER_*`).
 
 ### 4. What makes a slot feasible for this shipment?
 **Answer.** It must pass every one of these checks (`domain/feasibility.py`):
@@ -73,18 +81,35 @@ Two cases make an option *needs approval* (I6) instead of infeasible:
 - a start after 21:00 (RULE005)
 - a finish after closing at 22:00 (our assumption)
 
+A standard load may use a reefer or heavy dock. Such options are marked `scarce`, and decision 7
+protects them. "After 21:00" means strictly later than 21:00 (the A17 basis note).
+
 **Reason.** Many rules apply at once (brief p. 8), and an empty row isn't proof of fit (A14).
-**Evidence.** A written check on three shipments: SHP1010, SHP1015, SHP1016 (ladder L3)
-*(pending evidence)*.
-**Status:** pending evidence.
+**Evidence.** [domain/feasibility.py](../src/setuhaul/domain/feasibility.py).
+- [tests/unit/test_feasibility.py](../tests/unit/test_feasibility.py): one test per `Reason`,
+  the timing rule, `report_by`, I5 spans and the turnover setting.
+- [tests/integration/test_feasibility_seed.py](../tests/integration/test_feasibility_seed.py):
+  the written check on three shipments (ladder L3):
+  - SHP1010 gets only D5.
+  - SHP1015 has nothing feasible at 16:30, so it escalates.
+  - SHP1016 gets only D6, with D6 11:00 taken.
+
+  Plus RULE005 cases that need approval, and oracle tests that flag exactly the rows audit
+  queries A10, A13 and A15 return. A17 matches too, apart from SLOT-JAI-079 (D6 20:00–21:30):
+  A17 counts any slot running past 21:00 as at risk, but a 90-min heavy unload that starts by
+  the 20:30 no-show limit finishes by 22:00 and needs no approval.
+
+**Status:** decided.
 
 ### 5. What does "available" mean while another driver is deciding?
 **Answer.** Every needed slot is OPEN, has no outage, and has **no ACTIVE claim**. A slot another
 driver has *held* is not available. One that was only *shown* to them still is.
 **Reason.** Two readers can see one slot (brief p. 4). Only a claim reserves it.
-**Evidence.** `ux_active_claim_per_slot`; `tests/integration/test_migrations.py`; concurrency
-tests *(pending evidence)*.
-**Status:** decided (schema), pending evidence (races).
+**Evidence.** `ux_active_claim_per_slot`; [repo.load_facility_snapshot](../src/setuhaul/repo.py)
+(claims and outages, never `v_slot_availability`); `test_second_shipment_on_held_slot_is_taken_by_other`
+in [tests/integration/test_capacity.py](../tests/integration/test_capacity.py); the races in
+[tests/concurrency/test_integrity.py](../tests/concurrency/test_integrity.py).
+**Status:** decided.
 
 ### 6. When does an option become a hold, a request, a reservation or a confirmed booking?
 **Answer.**
@@ -97,8 +122,18 @@ tests *(pending evidence)*.
 We don't use a separate "request to the warehouse" state: A23 shows requests that were never
 answered. Changes that need a person go to escalation instead.
 **Reason.** "Showing is not reserving. Reserving is not confirming" (brief p. 8).
-**Evidence.** [state-model.md](state-model.md) §1–2; capacity tests *(pending evidence)*.
-**Status:** working assumption: TTL (U4).
+**Evidence.** [state-model.md](state-model.md) §1–2; [capacity.py](../src/setuhaul/capacity.py);
+[tests/integration/test_capacity.py](../tests/integration/test_capacity.py) tests every transition:
+- hold → confirm: SHP1006 moves from APT1006 (D4 10:00) to D4 12:00, and the old slot is freed
+- a multi-slot booking (SHP1009)
+- expiry → EXPIRED, with the slot freed
+- release
+- switching options
+- an A20 resend keeps the same hold
+- an IN_PROGRESS truck (SHP1002) is never moved
+- L5: an outage between showing and confirming → NO_LONGER_FEASIBLE (SHP1005)
+
+**Status:** decided. Working assumption: TTL (U4).
 
 ### 7. How do you order simultaneous requests when capacity runs short?
 **Answer.**
@@ -110,9 +145,18 @@ answered. Changes that need a person go to escalation instead.
 
 **Reason.** It's simple to defend, and it doesn't hide a ranking from drivers. The written
 priority policy is unknown (U2).
-**Evidence.** Scenario L4 (SHP1006, SHP1009, SHP1012, SHP1013, SHP1014) and the policy check in
-`eval/` *(pending evidence)*.
-**Status:** working assumption (U2).
+**Evidence.** [domain/priority.py](../src/setuhaul/domain/priority.py);
+[tests/unit/test_priority.py](../tests/unit/test_priority.py) (scarce docks withheld, and offered
+only when nothing else fits); [tests/integration/test_priority_seed.py](../tests/integration/test_priority_seed.py)
+covers L4 (SHP1006, SHP1009, SHP1012, SHP1013, SHP1014):
+- every truck gets 1–3 feasible standard offers
+- SHP1014 is never offered a 20 t dock (A15)
+- the 75-min trucks get two-slot spans
+- at least four of the five are offered D2 or D4 12:00
+
+First-confirm-wins is shown by the races in decision 13. The scenario-level policy check in
+`eval/` is still *pending evidence*.
+**Status:** decided (code). Working assumption (U2).
 
 ### 8. When does the facility schedule recalculate, what is fixed, and what is the objective? (optional)
 **Answer.**
@@ -180,17 +224,36 @@ automatically:** the snapshot has no slots for 5 Aug, and inventing capacity bre
 **Status:** pending evidence.
 
 ### 13. How will you prove the system did not double-book capacity?
-**Answer.** `make integrity` runs concurrent races on a working copy, each 100 times:
-- 10 and 50 drivers on one slot
-- multi-slot vs single-slot overlap
-- 20 retries of one key, plus an A20 duplicate
-- a hold expiring during a confirm
-- an outage arriving between showing and confirming
+**Answer.** `make integrity` runs concurrent races on a working copy. Each run uses a fresh
+copy, and the threads are released together, each with its own connection:
 
-After every run, an invariant query checks that no slot has more than one ACTIVE claim, every
-booking has its appointment, and the seed's own indexes hold.
-**Evidence.** `tests/concurrency/` and `eval/out/integrity.json` *(pending evidence)*.
-**Status:** pending evidence.
+| Race | Runs |
+|---|---|
+| 10 drivers on one slot | 100 |
+| 50 drivers on one slot | 10 |
+| multi-slot vs single-slot overlap | 100 |
+| 20 concurrent retries of one key, plus an A20 resend under a new key, then 20 concurrent confirms with one key | 25 |
+| a hold expiring during a confirm | 100 |
+
+The 50-driver and retry races run fewer times. Their losers queue on SQLite's write lock, and
+the busy back-off makes each run take 1–3 s.
+
+The outage between showing and confirming is in the capacity integration tests (decision 6).
+
+After every run, `capacity.integrity_violations()` checks seven invariants, including:
+- at most one ACTIVE claim per slot
+- every ACTIVE booking claim has a live appointment, and every live appointment claims its slot
+- the seed's two unique indexes hold
+- at most one ACTIVE hold per shipment
+
+**Evidence.** [tests/concurrency/test_integrity.py](../tests/concurrency/test_integrity.py) →
+[eval/results/integrity.json](../eval/results/integrity.json): **335 runs, 0 conflicts**.
+- Every one-slot race had exactly one CONFIRMED, and every other truck got TAKEN_BY_OTHER.
+- Every retry run created one hold and one booking.
+- Multi vs single: the multi-slot truck won 10 times and the singles 90, never both.
+- Expiry: only the two valid serial orders appeared (16 CONFIRMED/TAKEN, 84 EXPIRED/HELD).
+
+**Status:** decided.
 
 ---
 
@@ -201,13 +264,13 @@ booking has its appointment, and the seed's own indexes hold.
 | D0 | Scenario "now" is **10:15 on 4 Aug**. The L6 evening case runs at **16:30** | The audit found no single snapshot time (A01). 10:15 ends the main cluster and is where the audit judges staleness | `clock.SNAPSHOT_TS`, `EVENING_TS`; `tests/unit/test_clock.py` |
 | D1 | Our own conversation loop on the Messages API, not Managed Agents | Tools need local SQLite transactions. The state machine must guard every call. Tests need a fake LLM for deterministic replay | `agent/llm.py`, `contracts.LLMClient` |
 | D2 | Default model `claude-opus-5-5`, effort `medium` (a setting) | The most capable model for extracting messy text and choosing tools. Cost is the user's call | `config.py`, `tests/unit/test_config.py` |
-| D3 | Per-slot claims with a partial unique index (I5) | One guard covers single-slot, multi-slot, holds and seed bookings. SHP1005, SHP1009 and SHP1014 need 75 min on 60-min slots | `001_capacity.sql`, `test_migrations.py` |
-| D4 | Dock turnover **0 min** by default (I4, U14) | D6 has 90-min slots for 90-min heavy unloads. At +10 min, every heavy load and 13 of 21 shipments stop fitting. We ask the planner for the real value | `.env.example`, a readout question |
+| D3 | Per-slot claims with a partial unique index (I5) | One guard covers single-slot, multi-slot, holds and seed bookings. SHP1005, SHP1009 and SHP1014 need 75 min on 60-min slots | `001_capacity.sql`, `test_migrations.py`, `test_multi_slot_hold_claims_both_slots` / `test_confirm_multi_slot_books_both` (`test_capacity.py`), race `multi_slot_vs_single_slots` (0 conflicts in 100) |
+| D4 | Dock turnover **0 min** by default (I4, U14) | D6 has 90-min slots for 90-min heavy unloads. At +10 min, every heavy load and 13 of 21 shipments stop fitting. We ask the planner for the real value | `.env.example`, `test_turnover_setting_extends_the_span` (`test_feasibility.py`: at +10, a 60-min unload and a D6 heavy unload both overrun into the next slot), a readout question |
 | D5 | Gate-to-dock **10 min**, and every confirmation says "reach the gate by" (I7) | Drivers need a gate time, not just a slot time. No data contradicts 10 min | `config.py` |
 | D6 | Hold TTL **5 min** | Long enough to read and reply. Short enough not to block capacity during a spike | `config.DEFAULT_HOLD_TTL_SECONDS` |
 | D7 | Code owns the thread state machine. The LLM picks a tool only from the set allowed in the current state | Brief p. 3: workflow vs agent, choose the simplest that works. The LLM can't skip a step | state-model §3 |
 | D8 | Code supplies every time and dock in a reply, and a check rejects any that code didn't supply | The LLM's worst failure becomes bad wording, never a wrong promise | agent reply check *(pending evidence)* |
-| D9 | We never read availability from `v_slot_availability`, and never read ETAs from `v_latest_eta` | A14 (17 unusable slots shown as available), A07 (misreports) | `repo.py` docstrings |
-| D10 | CAPACITY_REDUCTION events don't block a slot | What a reduction removes is unknown (U6, A11). Blocking would hide capacity the warehouse may have | state-model §1 |
-| D11 | Seed bookings claim only their booked slot | Claiming overrun slots would collide with other seed bookings (A13). We report the conflict instead | `test_backfill_does_not_claim_overrun_slots` |
+| D9 | We never read availability from `v_slot_availability`, and never read ETAs from `v_latest_eta` | A14 (17 unusable slots shown as available), A07 (misreports) | [repo.py](../src/setuhaul/repo.py): reads `appointment_slots` + `slot_claims` + `dock_status_events` and `eta_updates` directly; `test_latest_eta_update_is_newest_row`, `test_facility_snapshot_jaipur` (`test_repo.py`) |
+| D10 | CAPACITY_REDUCTION events don't block a slot | What a reduction removes is unknown (U6, A11). Blocking would hide capacity the warehouse may have | `repo.BLOCKING_DOCK_EVENTS`; `test_outages_exclude_capacity_reduction` (DEVT003 on D2 is not an outage) |
+| D11 | Seed bookings claim only their booked slot | Claiming overrun slots would collide with other seed bookings (A13). We report the conflict instead | `test_backfill_does_not_claim_overrun_slots`; `test_oracle_a13_unload_longer_than_slot` (feasibility flags all four A13 bookings). **Known gap:** an unclaimed overrun slot (e.g. D4 12:00 after SHP1009's 75-min APT1009) can still be offered to another truck until SHP1009 is rebooked |
 | D12 | The hosted demo: FastAPI driver chat and live dock board, a passcode, a turn cap, `SimulatedClock` from the snapshot | The mentors can try it themselves. API spend stays bounded | `web/` *(pending evidence)* |
