@@ -8,6 +8,7 @@ capacity.*) so the real modules drop in without changes here.
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from datetime import datetime
 from typing import Literal
@@ -127,13 +128,21 @@ def _context(ctx: ToolContext, shipment_id: str) -> ShipmentContext:
     return sc
 
 
+_LOAD_WORDS = {
+    "HEAVY": {"heavy", "trailer"},
+    "REEFER": {"reefer", "refrigerated", "frozen", "chilled", "cold"},
+}
+
+
 def _matches(hint: str, sc: ShipmentContext) -> bool:
     h = hint.lower()
     if sc.shipment_id.lower() in h:
         return True
+    tokens = set(re.findall(r"[a-z]+", h))
     words = {w for w in sc.product_category.lower().split() if len(w) > 3}
-    city = sc.facility_name.lower().split()
-    return bool(words & set(h.split())) or any(c in h for c in city if len(c) > 4)
+    city = {c for c in sc.facility_name.lower().split() if len(c) > 4 and c != "setuhaul"}
+    load = _LOAD_WORDS.get(sc.required_dock_type, set())
+    return bool((words | city | load) & tokens)
 
 
 # --------------------------------------------------------------------------- tools

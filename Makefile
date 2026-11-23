@@ -46,8 +46,11 @@ lint:
 integrity:
 	@echo "not implemented yet"
 
+# Replay scenarios/L1–L6 offline (scripted FakeLLM, real domain + DB). Writes
+# eval/out/transcripts/*.md and eval/out/scenarios.json; exits non-zero if any scenario fails.
 scenarios:
-	@echo "not implemented yet"
+	@test -f $(SEED_DB) || { echo "error: $(SEED_DB) not found; run 'make db' first"; exit 1; }
+	PYTHONPATH=src $(PY) -m setuhaul.scenarios
 
 demo:
 	@echo "not implemented yet"

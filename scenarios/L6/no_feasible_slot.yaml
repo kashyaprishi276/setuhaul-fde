@@ -1,0 +1,27 @@
+# L6: no feasible slot exists. Escalate instead of inventing an answer (brief p. 5 item 6).
+# SHP1015 is chilled dairy on a reefer truck. D5, the only reefer dock (RULE003), is under
+# planned maintenance 18:00-22:00 (DEVT002), and the truck arrives 18:30. In the seed the case
+# was "escalated" to night.shift@…, an address that exists nowhere (OM004, A22). Here it goes to a
+# named, on-duty Jaipur contact, URGENT, with a complete hand-off record.
+id: L6-no-feasible-slot
+level: L6
+title: No feasible slot exists
+brief_items: [6]
+seed_ids: [SHP1015, THR005, DRV015, OM004, DEVT002, RULE003]
+clock: evening
+turns:
+  - thread: THR005
+    driver: DRV015
+    ext: wa-9005
+    text: Evening traffic. ETA 6:30. Can the reefer unload tonight?
+    facts: {eta_time: "06:30", delay_reason: TRAFFIC, intent: REPORT_DELAY}
+    choices:
+      - {action: identify_shipment}
+      - {action: search_options}
+    expect:
+      state: ESCALATED
+      hold: false
+      booked: false
+      handoff_reason: PERISHABLE_URGENT
+      urgency: URGENT
+      reply_contains: ["has your case", "urgent"]

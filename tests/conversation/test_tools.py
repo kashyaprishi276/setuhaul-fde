@@ -55,6 +55,14 @@ def test_identify_hint_narrows_two_to_one(tctx, fake_repo):
     assert out.status == "RESOLVED" and out.shipment.shipment_id == "SHP1020"
 
 
+def test_identify_hint_by_load_type_thr006(tctx, fake_repo):
+    # DRV007 has SHP1007 (standard) and SHP1016 (heavy): "Heavy trailer ETA 12:00" means SHP1016.
+    out = tools.identify_shipment(
+        tctx, tools.IdentifyInput(driver_id="DRV007", hint="heavy trailer"), key="k3b"
+    )
+    assert out.status == "RESOLVED" and out.shipment.shipment_id == "SHP1016"
+
+
 def test_identify_no_live_shipment(tctx, fake_repo):
     out = tools.identify_shipment(tctx, tools.IdentifyInput(driver_id="DRV008"), key="k4")
     assert out.status == "NONE"  # SHP1008 and SHP1019 are both cancelled

@@ -8,22 +8,18 @@ from datetime import timedelta
 import pytest
 import trackb_fakes as fakes
 
-from setuhaul import capacity, repo
 from setuhaul.agent import loop
 from setuhaul.agent.errors import LLMFailure
 from setuhaul.agent.llm import FakeLLM
 from setuhaul.clock import SNAPSHOT_TS, FixedClock
 from setuhaul.contracts import (
     ConfirmOutcome,
-    ConfirmResult,
     DriverFacts,
     HoldOutcome,
-    HoldResult,
     ThreadState,
     ToolChoice,
     Verdict,
 )
-from setuhaul.domain import eta, feasibility, priority
 
 pytestmark = pytest.mark.integration
 
@@ -31,97 +27,9 @@ NOON = SNAPSHOT_TS.replace(hour=12, minute=0)
 ONE = SNAPSHOT_TS.replace(hour=13, minute=0)
 
 
-class World:
-    """Fake Track A: options to return, and what capacity does."""
-
-    def __init__(self):
-        self.options = []
-        self.hold_outcomes = []  # pop per call; default HELD
-        self.confirm_outcome = ConfirmOutcome.CONFIRMED
-        self.hold_calls = []
-        self.confirm_calls = []
-        self.release_calls = []
-
-
 @pytest.fixture
 def world(monkeypatch, working_db):
-    w = World()
-    monkeypatch.setattr(repo, "load_shipment_context", fakes.shipment_context)
-    monkeypatch.setattr(repo, "live_shipments_for_driver", fakes.live_shipments)
-    monkeypatch.setattr(repo, "latest_eta_update", lambda conn, sid: None)
-    monkeypatch.setattr(repo, "load_facility_snapshot", lambda conn, fid, as_of: "SNAP")
-    monkeypatch.setattr(
-        eta, "estimate_eta", lambda ctx, f, u, now, s: fakes.eta_estimate(ctx.shipment_id, now)
-    )
-
-    def evaluate(ctx, est, snap, now, settings, latest_finish=None):
-        return [
-            o.model_copy(
-                update={
-                    "shipment_id": ctx.shipment_id,
-                    "option_id": f"{ctx.shipment_id}:{o.slot_ids[0]}",
-                }
-            )
-            for o in w.options
-        ]
-
-    monkeypatch.setattr(feasibility, "evaluate_options", evaluate)
-    monkeypatch.setattr(
-        priority,
-        "rank_options",
-        lambda ctx, opts, snap: [o.model_copy(update={"rank": i + 1}) for i, o in enumerate(opts)],
-    )
-
-    def hold(conn, option, *, key, thread_id, clock, settings):
-        w.hold_calls.append(option.option_id)
-        outcome = w.hold_outcomes.pop(0) if w.hold_outcomes else HoldOutcome.HELD
-        if outcome is HoldOutcome.HELD:
-            hold_id = f"HOLD-{len(w.hold_calls)}"
-            slot = conn.execute(
-                "SELECT slot_id FROM appointment_slots WHERE dock_id = ? AND slot_start_ts = ?",
-                (option.dock_id, option.slot_start.isoformat()),
-            ).fetchone()[0]
-            now = clock.now().isoformat()
-            conn.execute(
-                "INSERT INTO holds (hold_id, shipment_id, thread_id, dock_id, first_slot_id, "
-                "unload_start_ts, unload_end_ts, hold_status, expires_at, idempotency_key, "
-                "created_at, updated_at) VALUES (?,?,?,?,?,?,?, 'ACTIVE', ?, ?, ?, ?)",
-                (
-                    hold_id,
-                    option.shipment_id,
-                    thread_id,
-                    option.dock_id,
-                    slot,
-                    option.unload_start.isoformat(),
-                    option.unload_end.isoformat(),
-                    (clock.now() + timedelta(minutes=5)).isoformat(),
-                    key,
-                    now,
-                    now,
-                ),
-            )
-            return HoldResult(
-                outcome=outcome,
-                hold_id=hold_id,
-                option=option,
-                expires_at=clock.now() + timedelta(minutes=5),
-            )
-        return HoldResult(outcome=outcome, option=option)
-
-    def confirm(conn, hold_id, *, key, clock, settings):
-        w.confirm_calls.append(hold_id)
-        if w.confirm_outcome is ConfirmOutcome.CONFIRMED:
-            return ConfirmResult(outcome=w.confirm_outcome, appointment_id="APT-NEW")
-        return ConfirmResult(outcome=w.confirm_outcome)
-
-    monkeypatch.setattr(capacity, "hold_option", hold)
-    monkeypatch.setattr(capacity, "confirm_hold", confirm)
-    monkeypatch.setattr(
-        capacity,
-        "release_hold",
-        lambda conn, hold_id, *, key, clock: w.release_calls.append(hold_id) or True,
-    )
-    return w
+    return fakes.install_world(monkeypatch)
 
 
 @pytest.fixture

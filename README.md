@@ -29,6 +29,7 @@ Other targets: `make audit`, `make profile`, `make test-llm`, `make integrity`, 
 | anthropic | 2.13.0 | Claude Messages API client (extraction, tool choice, reply wording) |
 | fastapi | 0.165.0 | hosted web app: driver chat and live dock board |
 | uvicorn | 0.54.0 | ASGI server for the web app |
+| PyYAML | 6.0.4 | scripted scenario files (`scenarios/L1–L6`) |
 
 Transitive pins are in [requirements.txt](requirements.txt). The DB layer uses the stdlib `sqlite3`.
 

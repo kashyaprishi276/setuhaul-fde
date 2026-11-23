@@ -1,0 +1,34 @@
+# L1: a driver only asks about options. Showing is not holding; asking is not booking.
+# Brief p. 5 item 2 (the driver asks for later options and compares them).
+id: L1-options-only
+level: L1
+title: A driver only asks about options
+brief_items: [2]
+seed_ids: [THR011, SHP1017, DRV001]
+clock: snapshot
+turns:
+  - thread: THR011
+    driver: DRV001
+    ext: wa-9011
+    text: What slots are possible after 1 PM if I reach around 12:45?
+    facts: {eta_time: "12:45", vague_time: true, earliest_wanted: "13:00", intent: ASK_OPTIONS}
+    choices:
+      - {action: identify_shipment}
+      - {action: search_options}
+    expect:
+      state: OPTIONS_SHOWN
+      min_options: 1
+      hold: false
+      booked: false
+      reply_contains: ["reach the gate by"]
+  - thread: THR011
+    driver: DRV001
+    text: Anything later in the afternoon? I want to compare.
+    facts: {earliest_wanted: "15:00", intent: ASK_OPTIONS}
+    choices:
+      - {action: search_options}
+    expect:
+      state: OPTIONS_SHOWN
+      min_options: 1
+      hold: false
+      booked: false
