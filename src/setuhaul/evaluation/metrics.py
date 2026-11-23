@@ -206,12 +206,26 @@ def _options_at(
     return snap, feasibility.evaluate_options(ctx, eta, snap, now, settings)
 
 
+def _planned_arrival(
+    conn: sqlite3.Connection, appointment_id: str, slot_start: datetime, gate: timedelta
+) -> datetime:
+    """The gate arrival the booking was planned on: its hold's unload start minus gate-to-dock.
+    Seed bookings have no hold, so they are judged as if the truck arrives just in time."""
+    row = conn.execute(
+        "SELECT h.unload_start_ts FROM holds h JOIN slot_claims c ON c.hold_id = h.hold_id "
+        "WHERE c.appointment_id = ? LIMIT 1",
+        (appointment_id,),
+    ).fetchone()
+    planned = _ts(row[0]) if row else None
+    return (planned or slot_start) - gate
+
+
 def booking_rule_breaks(
     conn: sqlite3.Connection, settings: Settings, *, seed: bool = False
 ) -> dict[str, Any]:
     """Every booking the service confirmed, re-checked after the run against every hard rule
-    (dock type, reefer, weight, blocked or outage slots, hours, 21:00, overrun slots claimed).
-    The truck is assumed to arrive just in time for its slot, so only rule breaks can fail it.
+    (dock type, reefer, weight, blocked or outage slots, hours, 21:00) at the arrival it was
+    planned on, and its claims compared with the slots that unload needs (I5).
     Must be 0 (brief measure "options later found infeasible"; decision 9, rule 3)."""
     gate = timedelta(minutes=settings.gate_to_dock_min)
     breaks: list[dict[str, Any]] = []
@@ -221,7 +235,8 @@ def booking_rule_breaks(
         confirmed = _ts(r["confirmed_at"])
         start = _ts(r["slot_start_ts"])
         assert ctx is not None and confirmed is not None and start is not None
-        _, options = _options_at(conn, ctx, start - gate, confirmed, settings)
+        arrival = _planned_arrival(conn, r["appointment_id"], start, gate)
+        _, options = _options_at(conn, ctx, arrival, confirmed, settings)
         opt = next((o for o in options if o.slot_ids[0] == r["slot_id"]), None)
         claimed = {
             row[0]

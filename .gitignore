@@ -10,3 +10,4 @@ data/*.sqlite
 audit/out/
 .claude/worktrees/
 .claude/settings.local.json
+.venv

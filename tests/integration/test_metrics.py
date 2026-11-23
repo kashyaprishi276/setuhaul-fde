@@ -23,7 +23,8 @@ def test_integrity_catches_a_claim_without_appointment(working_db):
             "UPDATE appointments SET appointment_status = 'CANCELLED' "
             "WHERE appointment_id = 'APT1009'"
         )
-    assert metrics.allocation_integrity(working_db)["booking_claims_without_live_appointment"] == 1
+    broken = metrics.allocation_integrity(working_db)["booking_claims_without_live_appointment"]
+    assert broken == 2  # D4 11:00 and its 12:00 overrun claim
 
 
 def test_baseline_yard_trucks_have_no_usable_booking(working_db):
@@ -37,7 +38,7 @@ def test_baseline_yard_trucks_have_no_usable_booking(working_db):
 def test_baseline_utilisation(working_db):
     until = SNAPSHOT_TS.replace(hour=22, minute=0)
     u = metrics.slot_utilisation(working_db, "FAC-JAI-01", SNAPSHOT_TS, until)
-    assert (u["usable_slots"], u["booked"]) == (56, 8)
+    assert (u["usable_slots"], u["booked"]) == (56, 9)  # incl. SHP1009's overrun (002)
 
 
 def test_escalation_quality_flags_bad_records(working_db):

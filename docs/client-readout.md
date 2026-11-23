@@ -28,7 +28,7 @@ The service:
 
 - **One slot, one truck. Always.** Two drivers can see the same free slot, but only one can book
    it. We tested this by having up to 50 simulated drivers grab the same slot at the same moment,
-   over and over: **⏳ 0 double bookings in ⏳ N attempts.** The rule is enforced by the database
+   over and over: **0 double bookings in 335 concurrent attempts.** The rule is enforced by the database
    itself, not by the chat assistant.
 - **The chat assistant can't give away a dock.** The AI only reads the driver's message and words
    the replies. Every check on capacity, compatibility, weight, hours and priority is done by
@@ -62,16 +62,19 @@ The service:
 4. **Your "available slots" view shows 17 slots that can't actually be used.** Some are in the
    past, some have already started, and some are on a broken dock. We don't use it.
 
-## Results from the test run ⏳
+## Results from the test run
+
+The conversation results come from 6 scripted scenarios (13 driver conversations) replayed
+through the real booking code with a scripted language model. ⏳ = still to run against the live model.
 
 | Measure | Target | Result |
 |---|---|---|
-| Double bookings | 0 | ⏳ |
-| Options booked that turned out impossible | 0 | ⏳ |
-| No-slot cases handed to a reachable person with a complete record | 100% | ⏳ |
-| Questions to drivers about facts we already had | 0 | ⏳ |
-| Driver messages to a usable answer (median) | ≤ 4 | ⏳ |
-| Cases resolved without a coordinator, of those that could be | 100% | ⏳ |
+| Double bookings (5 kinds of concurrent race, 335 runs) | 0 | **0** |
+| Bookings that break a dock, weight, hours or outage rule (re-checked after the run) | 0 | **0 of 2**. The previous assistant's proposals: **1 of 2** (APT1014A: overweight, and it overruns into the next truck's slot) |
+| No-slot cases handed to a reachable person (or the flagged ops queue) with a complete record | 100% | **1 of 1** (the evening reefer case, marked urgent) |
+| Clarifying questions per conversation | median ≤ 2, none about facts we hold | **median 0, max 2** (the max is asking which of a driver's two deliveries they mean) |
+| Driver messages to a usable answer (median) | ≤ 4 | **2** |
+| Cases resolved without a coordinator, of those that could be | 100% | **9 of 9**. The 10th (no slot) went to a person, as it should |
 | Message understanding accuracy: English / Hindi / Hinglish | reported | ⏳ |
 | Facility schedule: suggested order vs first-come (waiting, missed slots, changed promises) | reported | ⏳ |
 

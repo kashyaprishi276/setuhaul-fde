@@ -1,0 +1,725 @@
+{
+ "scenarios": 6,
+ "passed": 6,
+ "totals": {
+  "allocation_conflicts": 0,
+  "confirmed_bookings": 2,
+  "bookings_breaking_a_rule": 0,
+  "priority_policy_violations": 0,
+  "escalations": 1,
+  "escalations_handled_correctly": 1,
+  "threads": 13,
+  "threads_with_usable_outcome": 10,
+  "median_driver_turns_to_outcome": 2.0,
+  "median_clarifications": 0,
+  "max_clarifications": 2,
+  "resolved_without_takeover": 9
+ },
+ "per_scenario": {
+  "L1-options-only": {
+   "as_of": "2026-08-04T10:15:00+05:30",
+   "allocation_integrity": {
+    "slots_with_two_active_claims": 0,
+    "slots_with_two_live_appointments": 0,
+    "shipments_with_two_current_appointments": 0,
+    "booking_claims_without_live_appointment": 0,
+    "live_appointments_without_claim": 0,
+    "shipments_with_two_active_holds": 0
+   },
+   "escalations": {
+    "handoffs": 0,
+    "handled_correctly": 0,
+    "share_correct": null,
+    "to_ops_queue": 0,
+    "problems": []
+   },
+   "conversations": {
+    "threads": 1,
+    "usable_outcomes": 1,
+    "median_driver_turns_to_outcome": 3,
+    "median_minutes_to_outcome": 13,
+    "median_clarifications": 0,
+    "max_clarifications": 0,
+    "resolved_without_takeover": 1,
+    "escalated": 0,
+    "per_thread": [
+     {
+      "thread_id": "THR011",
+      "final_state": "OPTIONS_SHOWN",
+      "driver_turns": 3,
+      "clarifications": 0,
+      "minutes_to_last_reply": 13,
+      "usable_outcome": true
+     }
+    ]
+   },
+   "yard_waiting": {
+    "trucks_in_yard": 3,
+    "with_usable_booking": 0,
+    "without_usable_booking": 3,
+    "mean_waiting_min": null,
+    "per_truck": [
+     {
+      "shipment_id": "SHP1003",
+      "appointment_id": "APT1003",
+      "gate_in": "2026-08-04T08:20:00+05:30",
+      "booked_start": "2026-08-04T09:00:00+05:30",
+      "booking_usable": false,
+      "waiting_min": null,
+      "waited_so_far_min": 115
+     },
+     {
+      "shipment_id": "SHP1004",
+      "appointment_id": "APT1004",
+      "gate_in": "2026-08-04T09:25:00+05:30",
+      "booked_start": "2026-08-04T09:00:00+05:30",
+      "booking_usable": false,
+      "waiting_min": null,
+      "waited_so_far_min": 50
+     },
+     {
+      "shipment_id": "SHP1005",
+      "appointment_id": "APT1005",
+      "gate_in": "2026-08-04T09:05:00+05:30",
+      "booked_start": "2026-08-04T09:00:00+05:30",
+      "booking_usable": false,
+      "waiting_min": null,
+      "waited_so_far_min": 70
+     }
+    ]
+   },
+   "slot_utilisation": {
+    "facility_id": "FAC-JAI-01",
+    "window": [
+     "2026-08-04T10:15:00+05:30",
+     "2026-08-04T22:00:00+05:30"
+    ],
+    "usable_slots": 56,
+    "booked": 9,
+    "utilisation": 0.1607
+   },
+   "booking_rule_breaks": {
+    "chat_bookings": 0,
+    "rule_breaks": 0,
+    "details": []
+   },
+   "previous_assistant_rule_breaks": {
+    "chat_bookings": 2,
+    "rule_breaks": 1,
+    "details": [
+     {
+      "appointment_id": "APT1014A",
+      "shipment_id": "SHP1014",
+      "reasons": [
+       "OVERWEIGHT",
+       "NEXT_SLOT_UNAVAILABLE"
+      ]
+     }
+    ]
+   },
+   "priority_violations": {
+    "scarce_bookings": [],
+    "violations": 0,
+    "details": []
+   }
+  },
+  "L2-missing-facts": {
+   "as_of": "2026-08-04T10:15:00+05:30",
+   "allocation_integrity": {
+    "slots_with_two_active_claims": 0,
+    "slots_with_two_live_appointments": 0,
+    "shipments_with_two_current_appointments": 0,
+    "booking_claims_without_live_appointment": 0,
+    "live_appointments_without_claim": 0,
+    "shipments_with_two_active_holds": 0
+   },
+   "escalations": {
+    "handoffs": 0,
+    "handled_correctly": 0,
+    "share_correct": null,
+    "to_ops_queue": 0,
+    "problems": []
+   },
+   "conversations": {
+    "threads": 2,
+    "usable_outcomes": 1,
+    "median_driver_turns_to_outcome": 5,
+    "median_minutes_to_outcome": 56,
+    "median_clarifications": 1.0,
+    "max_clarifications": 2,
+    "resolved_without_takeover": 1,
+    "escalated": 0,
+    "per_thread": [
+     {
+      "thread_id": "THR003",
+      "final_state": "CONFIRMED",
+      "driver_turns": 5,
+      "clarifications": 0,
+      "minutes_to_last_reply": 56,
+      "usable_outcome": true
+     },
+     {
+      "thread_id": "THR010",
+      "final_state": "IDENTIFIED",
+      "driver_turns": 3,
+      "clarifications": 2,
+      "minutes_to_last_reply": 44,
+      "usable_outcome": false
+     }
+    ]
+   },
+   "yard_waiting": {
+    "trucks_in_yard": 3,
+    "with_usable_booking": 0,
+    "without_usable_booking": 3,
+    "mean_waiting_min": null,
+    "per_truck": [
+     {
+      "shipment_id": "SHP1003",
+      "appointment_id": "APT1003",
+      "gate_in": "2026-08-04T08:20:00+05:30",
+      "booked_start": "2026-08-04T09:00:00+05:30",
+      "booking_usable": false,
+      "waiting_min": null,
+      "waited_so_far_min": 115
+     },
+     {
+      "shipment_id": "SHP1004",
+      "appointment_id": "APT1004",
+      "gate_in": "2026-08-04T09:25:00+05:30",
+      "booked_start": "2026-08-04T09:00:00+05:30",
+      "booking_usable": false,
+      "waiting_min": null,
+      "waited_so_far_min": 50
+     },
+     {
+      "shipment_id": "SHP1005",
+      "appointment_id": "APT1005",
+      "gate_in": "2026-08-04T09:05:00+05:30",
+      "booked_start": "2026-08-04T09:00:00+05:30",
+      "booking_usable": false,
+      "waiting_min": null,
+      "waited_so_far_min": 70
+     }
+    ]
+   },
+   "slot_utilisation": {
+    "facility_id": "FAC-JAI-01",
+    "window": [
+     "2026-08-04T10:15:00+05:30",
+     "2026-08-04T22:00:00+05:30"
+    ],
+    "usable_slots": 56,
+    "booked": 10,
+    "utilisation": 0.1786
+   },
+   "booking_rule_breaks": {
+    "chat_bookings": 1,
+    "rule_breaks": 0,
+    "details": []
+   },
+   "previous_assistant_rule_breaks": {
+    "chat_bookings": 1,
+    "rule_breaks": 1,
+    "details": [
+     {
+      "appointment_id": "APT1014A",
+      "shipment_id": "SHP1014",
+      "reasons": [
+       "OVERWEIGHT",
+       "NEXT_SLOT_UNAVAILABLE"
+      ]
+     }
+    ]
+   },
+   "priority_violations": {
+    "scarce_bookings": [],
+    "violations": 0,
+    "details": []
+   }
+  },
+  "L3-rules-narrow": {
+   "as_of": "2026-08-04T10:15:00+05:30",
+   "allocation_integrity": {
+    "slots_with_two_active_claims": 0,
+    "slots_with_two_live_appointments": 0,
+    "shipments_with_two_current_appointments": 0,
+    "booking_claims_without_live_appointment": 0,
+    "live_appointments_without_claim": 0,
+    "shipments_with_two_active_holds": 0
+   },
+   "escalations": {
+    "handoffs": 0,
+    "handled_correctly": 0,
+    "share_correct": null,
+    "to_ops_queue": 0,
+    "problems": []
+   },
+   "conversations": {
+    "threads": 2,
+    "usable_outcomes": 2,
+    "median_driver_turns_to_outcome": 1.5,
+    "median_minutes_to_outcome": 18.0,
+    "median_clarifications": 0.0,
+    "max_clarifications": 0,
+    "resolved_without_takeover": 2,
+    "escalated": 0,
+    "per_thread": [
+     {
+      "thread_id": "SCN-L3-DRV010",
+      "final_state": "OPTIONS_SHOWN",
+      "driver_turns": 1,
+      "clarifications": 0,
+      "minutes_to_last_reply": 0,
+      "usable_outcome": true
+     },
+     {
+      "thread_id": "THR006",
+      "final_state": "OPTIONS_SHOWN",
+      "driver_turns": 2,
+      "clarifications": 0,
+      "minutes_to_last_reply": 36,
+      "usable_outcome": true
+     }
+    ]
+   },
+   "yard_waiting": {
+    "trucks_in_yard": 3,
+    "with_usable_booking": 0,
+    "without_usable_booking": 3,
+    "mean_waiting_min": null,
+    "per_truck": [
+     {
+      "shipment_id": "SHP1003",
+      "appointment_id": "APT1003",
+      "gate_in": "2026-08-04T08:20:00+05:30",
+      "booked_start": "2026-08-04T09:00:00+05:30",
+      "booking_usable": false,
+      "waiting_min": null,
+      "waited_so_far_min": 115
+     },
+     {
+      "shipment_id": "SHP1004",
+      "appointment_id": "APT1004",
+      "gate_in": "2026-08-04T09:25:00+05:30",
+      "booked_start": "2026-08-04T09:00:00+05:30",
+      "booking_usable": false,
+      "waiting_min": null,
+      "waited_so_far_min": 50
+     },
+     {
+      "shipment_id": "SHP1005",
+      "appointment_id": "APT1005",
+      "gate_in": "2026-08-04T09:05:00+05:30",
+      "booked_start": "2026-08-04T09:00:00+05:30",
+      "booking_usable": false,
+      "waiting_min": null,
+      "waited_so_far_min": 70
+     }
+    ]
+   },
+   "slot_utilisation": {
+    "facility_id": "FAC-JAI-01",
+    "window": [
+     "2026-08-04T10:15:00+05:30",
+     "2026-08-04T22:00:00+05:30"
+    ],
+    "usable_slots": 56,
+    "booked": 9,
+    "utilisation": 0.1607
+   },
+   "booking_rule_breaks": {
+    "chat_bookings": 0,
+    "rule_breaks": 0,
+    "details": []
+   },
+   "previous_assistant_rule_breaks": {
+    "chat_bookings": 2,
+    "rule_breaks": 1,
+    "details": [
+     {
+      "appointment_id": "APT1014A",
+      "shipment_id": "SHP1014",
+      "reasons": [
+       "OVERWEIGHT",
+       "NEXT_SLOT_UNAVAILABLE"
+      ]
+     }
+    ]
+   },
+   "priority_violations": {
+    "scarce_bookings": [],
+    "violations": 0,
+    "details": []
+   }
+  },
+  "L4-trucks-chase-slots": {
+   "as_of": "2026-08-04T10:15:00+05:30",
+   "allocation_integrity": {
+    "slots_with_two_active_claims": 0,
+    "slots_with_two_live_appointments": 0,
+    "shipments_with_two_current_appointments": 0,
+    "booking_claims_without_live_appointment": 0,
+    "live_appointments_without_claim": 0,
+    "shipments_with_two_active_holds": 0
+   },
+   "escalations": {
+    "handoffs": 0,
+    "handled_correctly": 0,
+    "share_correct": null,
+    "to_ops_queue": 0,
+    "problems": []
+   },
+   "conversations": {
+    "threads": 5,
+    "usable_outcomes": 5,
+    "median_driver_turns_to_outcome": 2,
+    "median_minutes_to_outcome": 41,
+    "median_clarifications": 0,
+    "max_clarifications": 0,
+    "resolved_without_takeover": 5,
+    "escalated": 0,
+    "per_thread": [
+     {
+      "thread_id": "THR003",
+      "final_state": "CONFIRMED",
+      "driver_turns": 4,
+      "clarifications": 0,
+      "minutes_to_last_reply": 56,
+      "usable_outcome": true
+     },
+     {
+      "thread_id": "THR001",
+      "final_state": "OPTIONS_SHOWN",
+      "driver_turns": 3,
+      "clarifications": 0,
+      "minutes_to_last_reply": 41,
+      "usable_outcome": true
+     },
+     {
+      "thread_id": "THR002",
+      "final_state": "OPTIONS_SHOWN",
+      "driver_turns": 2,
+      "clarifications": 0,
+      "minutes_to_last_reply": 46,
+      "usable_outcome": true
+     },
+     {
+      "thread_id": "THR004",
+      "final_state": "OPTIONS_SHOWN",
+      "driver_turns": 2,
+      "clarifications": 0,
+      "minutes_to_last_reply": 31,
+      "usable_outcome": true
+     },
+     {
+      "thread_id": "SCN-L4-DRV009",
+      "final_state": "OPTIONS_SHOWN",
+      "driver_turns": 1,
+      "clarifications": 0,
+      "minutes_to_last_reply": 0,
+      "usable_outcome": true
+     }
+    ]
+   },
+   "yard_waiting": {
+    "trucks_in_yard": 3,
+    "with_usable_booking": 0,
+    "without_usable_booking": 3,
+    "mean_waiting_min": null,
+    "per_truck": [
+     {
+      "shipment_id": "SHP1003",
+      "appointment_id": "APT1003",
+      "gate_in": "2026-08-04T08:20:00+05:30",
+      "booked_start": "2026-08-04T09:00:00+05:30",
+      "booking_usable": false,
+      "waiting_min": null,
+      "waited_so_far_min": 115
+     },
+     {
+      "shipment_id": "SHP1004",
+      "appointment_id": "APT1004",
+      "gate_in": "2026-08-04T09:25:00+05:30",
+      "booked_start": "2026-08-04T09:00:00+05:30",
+      "booking_usable": false,
+      "waiting_min": null,
+      "waited_so_far_min": 50
+     },
+     {
+      "shipment_id": "SHP1005",
+      "appointment_id": "APT1005",
+      "gate_in": "2026-08-04T09:05:00+05:30",
+      "booked_start": "2026-08-04T09:00:00+05:30",
+      "booking_usable": false,
+      "waiting_min": null,
+      "waited_so_far_min": 70
+     }
+    ]
+   },
+   "slot_utilisation": {
+    "facility_id": "FAC-JAI-01",
+    "window": [
+     "2026-08-04T10:15:00+05:30",
+     "2026-08-04T22:00:00+05:30"
+    ],
+    "usable_slots": 56,
+    "booked": 9,
+    "utilisation": 0.1607
+   },
+   "booking_rule_breaks": {
+    "chat_bookings": 1,
+    "rule_breaks": 0,
+    "details": []
+   },
+   "previous_assistant_rule_breaks": {
+    "chat_bookings": 1,
+    "rule_breaks": 1,
+    "details": [
+     {
+      "appointment_id": "APT1014A",
+      "shipment_id": "SHP1014",
+      "reasons": [
+       "OVERWEIGHT",
+       "NEXT_SLOT_UNAVAILABLE"
+      ]
+     }
+    ]
+   },
+   "priority_violations": {
+    "scarce_bookings": [],
+    "violations": 0,
+    "details": []
+   }
+  },
+  "L5-world-changes": {
+   "as_of": "2026-08-04T10:15:00+05:30",
+   "allocation_integrity": {
+    "slots_with_two_active_claims": 0,
+    "slots_with_two_live_appointments": 0,
+    "shipments_with_two_current_appointments": 0,
+    "booking_claims_without_live_appointment": 0,
+    "live_appointments_without_claim": 0,
+    "shipments_with_two_active_holds": 0
+   },
+   "escalations": {
+    "handoffs": 0,
+    "handled_correctly": 0,
+    "share_correct": null,
+    "to_ops_queue": 0,
+    "problems": []
+   },
+   "conversations": {
+    "threads": 2,
+    "usable_outcomes": 0,
+    "median_driver_turns_to_outcome": null,
+    "median_minutes_to_outcome": null,
+    "median_clarifications": 0.0,
+    "max_clarifications": 0,
+    "resolved_without_takeover": 0,
+    "escalated": 0,
+    "per_thread": [
+     {
+      "thread_id": "THR001",
+      "final_state": "IDENTIFIED",
+      "driver_turns": 5,
+      "clarifications": 0,
+      "minutes_to_last_reply": 47,
+      "usable_outcome": false
+     },
+     {
+      "thread_id": "THR009",
+      "final_state": "NEW",
+      "driver_turns": 0,
+      "clarifications": 0,
+      "minutes_to_last_reply": null,
+      "usable_outcome": false
+     }
+    ]
+   },
+   "yard_waiting": {
+    "trucks_in_yard": 3,
+    "with_usable_booking": 0,
+    "without_usable_booking": 3,
+    "mean_waiting_min": null,
+    "per_truck": [
+     {
+      "shipment_id": "SHP1003",
+      "appointment_id": "APT1003",
+      "gate_in": "2026-08-04T08:20:00+05:30",
+      "booked_start": "2026-08-04T09:00:00+05:30",
+      "booking_usable": false,
+      "waiting_min": null,
+      "waited_so_far_min": 115
+     },
+     {
+      "shipment_id": "SHP1004",
+      "appointment_id": "APT1004",
+      "gate_in": "2026-08-04T09:25:00+05:30",
+      "booked_start": "2026-08-04T09:00:00+05:30",
+      "booking_usable": false,
+      "waiting_min": null,
+      "waited_so_far_min": 50
+     },
+     {
+      "shipment_id": "SHP1005",
+      "appointment_id": "APT1005",
+      "gate_in": "2026-08-04T09:05:00+05:30",
+      "booked_start": "2026-08-04T09:00:00+05:30",
+      "booking_usable": false,
+      "waiting_min": null,
+      "waited_so_far_min": 70
+     }
+    ]
+   },
+   "slot_utilisation": {
+    "facility_id": "FAC-JAI-01",
+    "window": [
+     "2026-08-04T10:15:00+05:30",
+     "2026-08-04T22:00:00+05:30"
+    ],
+    "usable_slots": 53,
+    "booked": 8,
+    "utilisation": 0.1509
+   },
+   "booking_rule_breaks": {
+    "chat_bookings": 0,
+    "rule_breaks": 0,
+    "details": []
+   },
+   "previous_assistant_rule_breaks": {
+    "chat_bookings": 2,
+    "rule_breaks": 2,
+    "details": [
+     {
+      "appointment_id": "APT1013A",
+      "shipment_id": "SHP1013",
+      "reasons": [
+       "DOCK_UNAVAILABLE"
+      ]
+     },
+     {
+      "appointment_id": "APT1014A",
+      "shipment_id": "SHP1014",
+      "reasons": [
+       "OVERWEIGHT",
+       "NEXT_SLOT_UNAVAILABLE"
+      ]
+     }
+    ]
+   },
+   "priority_violations": {
+    "scarce_bookings": [],
+    "violations": 0,
+    "details": []
+   }
+  },
+  "L6-no-feasible-slot": {
+   "as_of": "2026-08-04T16:30:00+05:30",
+   "allocation_integrity": {
+    "slots_with_two_active_claims": 0,
+    "slots_with_two_live_appointments": 0,
+    "shipments_with_two_current_appointments": 0,
+    "booking_claims_without_live_appointment": 0,
+    "live_appointments_without_claim": 0,
+    "shipments_with_two_active_holds": 0
+   },
+   "escalations": {
+    "handoffs": 1,
+    "handled_correctly": 1,
+    "share_correct": 1.0,
+    "to_ops_queue": 0,
+    "problems": []
+   },
+   "conversations": {
+    "threads": 1,
+    "usable_outcomes": 1,
+    "median_driver_turns_to_outcome": 2,
+    "median_minutes_to_outcome": 6,
+    "median_clarifications": 0,
+    "max_clarifications": 0,
+    "resolved_without_takeover": 0,
+    "escalated": 1,
+    "per_thread": [
+     {
+      "thread_id": "THR005",
+      "final_state": "ESCALATED",
+      "driver_turns": 2,
+      "clarifications": 0,
+      "minutes_to_last_reply": 6,
+      "usable_outcome": true
+     }
+    ]
+   },
+   "yard_waiting": {
+    "trucks_in_yard": 3,
+    "with_usable_booking": 0,
+    "without_usable_booking": 3,
+    "mean_waiting_min": null,
+    "per_truck": [
+     {
+      "shipment_id": "SHP1003",
+      "appointment_id": "APT1003",
+      "gate_in": "2026-08-04T08:20:00+05:30",
+      "booked_start": "2026-08-04T09:00:00+05:30",
+      "booking_usable": false,
+      "waiting_min": null,
+      "waited_so_far_min": 490
+     },
+     {
+      "shipment_id": "SHP1004",
+      "appointment_id": "APT1004",
+      "gate_in": "2026-08-04T09:25:00+05:30",
+      "booked_start": "2026-08-04T09:00:00+05:30",
+      "booking_usable": false,
+      "waiting_min": null,
+      "waited_so_far_min": 425
+     },
+     {
+      "shipment_id": "SHP1005",
+      "appointment_id": "APT1005",
+      "gate_in": "2026-08-04T09:05:00+05:30",
+      "booked_start": "2026-08-04T09:00:00+05:30",
+      "booking_usable": false,
+      "waiting_min": null,
+      "waited_so_far_min": 445
+     }
+    ]
+   },
+   "slot_utilisation": {
+    "facility_id": "FAC-JAI-01",
+    "window": [
+     "2026-08-04T16:30:00+05:30",
+     "2026-08-04T22:00:00+05:30"
+    ],
+    "usable_slots": 24,
+    "booked": 2,
+    "utilisation": 0.0833
+   },
+   "booking_rule_breaks": {
+    "chat_bookings": 0,
+    "rule_breaks": 0,
+    "details": []
+   },
+   "previous_assistant_rule_breaks": {
+    "chat_bookings": 2,
+    "rule_breaks": 1,
+    "details": [
+     {
+      "appointment_id": "APT1014A",
+      "shipment_id": "SHP1014",
+      "reasons": [
+       "OVERWEIGHT",
+       "NEXT_SLOT_UNAVAILABLE"
+      ]
+     }
+    ]
+   },
+   "priority_violations": {
+    "scarce_bookings": [],
+    "violations": 0,
+    "details": []
+   }
+  }
+ }
+}

@@ -40,10 +40,12 @@ multi-slot bookings, holds and seed bookings alike.
 | `BOOKING/ACTIVE` | a new booking replaces this shipment's appointment | `CANCELLED` | same transaction as the new booking |
 | `BOOKING/ACTIVE` | the unload completes (outside the MVP) | `ENDED` | none |
 
-**Seed bookings.** The migration backfills one `BOOKING/ACTIVE` claim for each of the 14 live
-seed appointments, on the **booked slot only**. Seed bookings that overrun their slot (A13: for
-example SHP1014 on D1 11:00 needs 75 min, but D1 12:00 is SHP1017's) are **not** claimed into the
-next slot. That conflict is the warehouse's data issue, and feasibility reports it.
+**Seed bookings.** Migrations backfill one `BOOKING/ACTIVE` claim for each of the 14 live seed
+appointments on its booked slot (001). A booking whose unload overruns its slot (A13) **also claims
+the next slot on the same dock when that slot is free** (002: SHP1009's 75-min unload at D4 11:00
+claims D4 12:00, so 12:00 can't be offered to anyone else). Where the next slot already belongs to
+another booking (SHP1014 at D1 11:00 into SHP1017's 12:00), nothing more is claimed. That conflict
+is the warehouse's data issue, and feasibility reports it.
 
 **What counts as free.** A slot is free for a shipment when all of these hold:
 - its `slot_status` is `OPEN`

@@ -3,7 +3,7 @@
 The shared progress log for this repo. Read it before you start, and update it before you push.
 
 **Last updated:** 2026-11-24 by Rishi
-**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 394 passed · **Lint:** run `make lint` before pushing
+**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 582 passed · `make integrity` → 335 races, 0 conflicts · `make scenarios` → 6/6 · **Lint:** run `make lint` before pushing
 
 ---
 
@@ -16,9 +16,16 @@ We work in shifts: Rishi's Claude until his usage limit resets, then Aakash, and
 
 | Branch | Contains | State |
 |---|---|---|
-| `main` | P0+P1 foundations, state model, decision register, frozen `contracts.py`, the web app scaffold (chat + live dock board + Dockerfile + render.yaml) | ✅ green, 347 tests |
-| `track-a-capacity` | repo, eta, feasibility, priority, capacity, integrity proof | 🟡 in progress, built by a Claude agent and pushed at each green checkpoint |
-| `track-b-conversation` | escalation, tools, agent loop, Anthropic client, scenarios L1–L6 | ✅ **done** (420 tests on its own). Awaiting integration |
+| `main` | Everything: foundations, Track A (rules, booking, integrity proof), Track B (tools, escalation, chat loop, Anthropic client, scenarios), web app scaffold, metrics, docs | ✅ **integrated**: 582 tests, 335 races with 0 conflicts, scenarios 6/6 |
+| `track-a-capacity`, `track-b-conversation` | the two tracks as their agents left them | merged into `main`; kept for reference |
+
+**Next, in order** (details in [docs/runbook.md](docs/runbook.md)):
+1. **Real-model checks** (runbook §2, needs `ANTHROPIC_API_KEY` in `.env`, costs a few dollars):
+   `make test-llm`, the extraction accuracy run (36 calls), `make demo`.
+2. **P11 scheduler:** a fresh agent works from [docs/scheduler-spec.md](docs/scheduler-spec.md).
+3. **Render deploy** (runbook §3): needs a Render account plus the two secrets.
+4. **P9 Hindi/Hinglish:** fix the reply-check gaps (session log below), then the accuracy run.
+5. Readout ⏳ cells (multilingual, scheduler), then the deck from [docs/deck-outline.md](docs/deck-outline.md).
 
 **Aakash, how to take over**
 1. `git fetch --all && git checkout main && git pull`, then `make setup && make db && make test`
@@ -70,10 +77,10 @@ We work in shifts: Rishi's Claude until his usage limit resets, then Aakash, and
 | 1b | Problem Definition Sheet | ✅ Done | [docs/problem-definition.md](docs/problem-definition.md), plus [discovery-script.md](docs/discovery-script.md) and [mentor-qa.md](docs/mentor-qa.md) |
 | 2 | Decision register | 🟡 Answers written, evidence landing per phase | [docs/decision-register.md](docs/decision-register.md): 13 brief decisions + D0–D12 |
 | — | State model doc | ✅ Done | [docs/state-model.md](docs/state-model.md): claims, holds, thread states, what the driver sees |
-| 3 | Working prototype | 🟡 Foundations + web scaffold on `main`; Tracks A/B on branches | Migrations, `transaction()`, settings, `SimulatedClock`, frozen `contracts.py`, FakeLLM, `web/` (chat, dock board, passcode, Dockerfile, render.yaml) |
-| 4 | Scenario run | ⬜ Not started | `scenarios/`, `make scenarios` → `eval/out/` |
-| 5 | Integrity proof | ⬜ Not started | `tests/concurrency/`, `make integrity` |
-| 6 | Client readout | 🟡 Draft; numbers marked ⏳ fill in after the final run | [docs/client-readout.md](docs/client-readout.md) |
+| 3 | Working prototype | 🟡 Integrated and green offline; real-model run and deploy next | `src/setuhaul/`: repo, domain, capacity, tools, agent, escalation, web. Not yet: scheduler (P11), the live-model run |
+| 4 | Scenario run | 🟡 Offline 6/6 (L1–L6, scripted LLM); the live-model recording is next | `make scenarios` → `eval/out/transcripts/`, `eval/results/metrics.json` |
+| 5 | Integrity proof | ✅ 335 concurrent runs across 5 race types, 0 conflicts | `make integrity` → [eval/results/integrity.json](eval/results/integrity.json) |
+| 6 | Client readout | 🟡 Integrity and scenario numbers in; multilingual and scheduler ⏳ | [docs/client-readout.md](docs/client-readout.md) |
 
 Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔒 blocked
 
@@ -84,8 +91,7 @@ Claude orchestrates, running parallel agents in git worktrees, one per track.
 
 | Task | Who | Started | Notes |
 |---|---|---|---|
-| Track A: repo, eta, feasibility, priority, capacity, integrity proof | Claude agent A | 2026-11-24 | branch `track-a-capacity` |
-| Track B: escalation, tools, agent loop, scenarios L1–L6 | Claude agent B | 2026-11-24 | branch `track-b-conversation` |
+| (nothing claimed: Tracks A and B are done and merged) | | | |
 
 ## Next up
 
@@ -143,6 +149,30 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 
 Newest first. One entry per working session: what you did, what's left half-done, and
 anything the next person must know.
+
+### 2026-11-24 · Claude (orchestrator) · Track A done, integration on `main`
+- **Track A finished:** repo, eta, feasibility (every Reason tested; A10/A13/A15 oracles; A17 differs
+  on one row, SLOT-JAI-079, documented), priority, capacity (idempotent, re-check at commit), and
+  the integrity proof: **335 races, 0 conflicts** (50-driver and retry races run 10 and 25 times,
+  because lock queueing makes each run slow).
+- **Fixed a real gap Track A found** (D11, `002_seed_overrun_claims.sql`): a seed booking whose
+  unload overran its slot didn't claim the next one, so D4 12:00 (SHP1009's overrun) could be
+  offered to another truck. Track A's tests had used D4 12:00 as "free"; they now use D4 13:00/14:00.
+- **Integrated** on `main`: one conflict, in the decision register, resolved by keeping both. Added
+  the two domain measures (bookings breaking a rule, priority violations) and
+  `eval/results/metrics.json` from `make scenarios`.
+- **Scenario run (offline, scripted LLM):**
+  - 0 conflicts, 0 rule breaks, 0 priority violations
+  - escalations 1/1 correct
+  - median 2 driver turns to an outcome, clarifications median 0 / max 2
+  - 9 of 9 eligible cases resolved without a person
+- The previous assistant's 2 proposals: 1 breaks rules (APT1014A: overweight plus overrun). It's
+  in the readout as the comparison.
+- Track A's open notes, still valid:
+  - (a) tools must pass the shown `SlotOption` unchanged to `hold_option` (they do; L4 passes)
+  - (b) a truck arriving late inside the grace may spill into a second slot. That's correct, but
+    it costs capacity
+  - (c) `make integrity` takes ~75 s
 
 ### 2026-11-24 · Claude (orchestrator) · Track B done + integration dry run
 - **Track B finished** (branch `track-b-conversation`, last commit 89d6c04). It needed no contract

@@ -14,13 +14,13 @@ LIVE = ("PENDING_CONFIRMATION", "CONFIRMED", "IN_PROGRESS")
 
 
 def test_migrations_recorded(working_db):
-    assert applied_migrations(working_db) == ["001_capacity"]
+    assert applied_migrations(working_db) == ["001_capacity", "002_seed_overrun_claims"]
 
 
 def test_reapplying_is_a_no_op(working_db):
     assert apply_migrations(working_db) == []
     (n,) = working_db.execute("SELECT COUNT(*) FROM slot_claims").fetchone()
-    assert n == 14
+    assert n == 15  # 14 booked slots + SHP1009's overrun into D4 12:00 (002)
 
 
 def test_backfill_claims_every_live_seed_appointment(working_db):
@@ -32,7 +32,7 @@ def test_backfill_claims_every_live_seed_appointment(working_db):
     ).fetchall()
     claims = working_db.execute(
         "SELECT appointment_id, slot_id FROM slot_claims "
-        "WHERE claim_status = 'ACTIVE' AND claim_kind = 'BOOKING'"
+        "WHERE claim_status = 'ACTIVE' AND claim_kind = 'BOOKING' AND seq = 0"
     ).fetchall()
     assert len(live) == 14
     assert {tuple(r) for r in claims} == {tuple(r) for r in live}
@@ -69,7 +69,7 @@ def test_transaction_rolls_back_on_error(working_db):
     (n,) = working_db.execute(
         "SELECT COUNT(*) FROM slot_claims WHERE claim_status = 'ACTIVE'"
     ).fetchone()
-    assert n == 14
+    assert n == 15
 
 
 def test_transaction_takes_the_write_lock_up_front(tmp_path):
@@ -89,3 +89,15 @@ def test_transaction_takes_the_write_lock_up_front(tmp_path):
 
 def test_working_copy_is_wal(working_db):
     assert working_db.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+
+
+def test_seed_overrun_claims_next_free_slot(working_db):
+    # 002 (D11): APT1009 (SHP1009, 75 min) on D4 11:00 also claims D4 12:00, which is free.
+    # SHP1014 (D1 11:00 → D1 12:00, SHP1017's), SHP1002 (D2 08:00 → SHP1004's 09:00) and SHP1005
+    # (D3 09:00 → D3 10:00, blocked by the breakdown) claim nothing extra.
+    rows = working_db.execute(
+        "SELECT c.shipment_id, d.dock_code, substr(sl.slot_start_ts, 12, 5) FROM slot_claims c "
+        "JOIN appointment_slots sl USING (slot_id) JOIN docks d ON d.dock_id = sl.dock_id "
+        "WHERE c.seq = 1"
+    ).fetchall()
+    assert [tuple(r) for r in rows] == [("SHP1009", "D4", "12:00")]
