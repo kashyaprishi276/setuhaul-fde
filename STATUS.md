@@ -3,7 +3,7 @@
 The shared progress log for this repo. Read it before you start, and update it before you push.
 
 **Last updated:** 2026-11-24 by Rishi
-**Branch:** `main` · **Tests:** `make test` → 296 passed · **Lint:** run `make lint` before pushing
+**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 296 passed · **Lint:** run `make lint` before pushing
 
 ---
 
@@ -65,7 +65,10 @@ anything the next person must know.
 ### 2026-11-24 · Rishi
 - Added this STATUS.md.
 - State: audit and Problem Definition Sheet done (commits `d88eb39` … `edbd3df`). No prototype code yet.
-- Heads-up: the repo has **no git remote** yet. Set one up and give Aakash access before he can pull.
+- Created the private repo https://github.com/kashyaprishi276/setuhaul-fde and pushed `main`.
+- Invited Aakash as a collaborator (write access). **Aakash:** accept the invite, then
+  `git clone https://github.com/kashyaprishi276/setuhaul-fde.git && cd setuhaul-fde`,
+  create `.venv` with Python 3.12, and run `make setup && make db && make test` (expect 296 passed).
 
 ---
 
