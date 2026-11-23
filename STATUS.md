@@ -18,7 +18,7 @@ We work in shifts: Rishi's Claude until his usage limit resets, then Aakash, and
 |---|---|---|
 | `main` | P0+P1 foundations, state model, decision register, frozen `contracts.py`, the web app scaffold (chat + live dock board + Dockerfile + render.yaml) | ✅ green, 347 tests |
 | `track-a-capacity` | repo, eta, feasibility, priority, capacity, integrity proof | 🟡 in progress, built by a Claude agent and pushed at each green checkpoint |
-| `track-b-conversation` | escalation, tools, agent loop, Anthropic client, scenarios | 🟡 in progress, built by a Claude agent and pushed at each green checkpoint |
+| `track-b-conversation` | escalation, tools, agent loop, Anthropic client, scenarios L1–L6 | ✅ **done** (420 tests on its own). Awaiting integration |
 
 **Aakash, how to take over**
 1. `git fetch --all && git checkout main && git pull`, then `make setup && make db && make test`
@@ -143,6 +143,22 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 
 Newest first. One entry per working session: what you did, what's left half-done, and
 anything the next person must know.
+
+### 2026-11-24 · Claude (orchestrator) · Track B done + integration dry run
+- **Track B finished** (branch `track-b-conversation`, last commit 89d6c04). It needed no contract
+  changes. Its tests are in `tests/conversation/` with `trackb_fakes.py`, and those fakes stay as
+  unit-test doubles.
+- **Integration dry run** (main + Track A so far + Track B, merged in a throwaway worktree): it
+  merges with **no conflicts**, **575 tests pass**, and **all 6 end-to-end scenarios L1–L6 pass
+  against Track A's real code**. `make scenarios` → 6/6 with transcripts. L4 shows the race: the
+  first driver holds D2 12:00, the second gets "another truck just took it" plus new options.
+- **To fix in P9** (Hindi/Hinglish), in the reply check (`agent/replies.py`, D8):
+  - Times in words ("saade gyarah", "11 baje") or Devanagari digits ("११:३०") aren't detected,
+    so a Hindi reply could state a time code didn't supply. Reject Devanagari digits and
+    number-word times, or require digits.
+  - Times are compared on a 12-hour basis ("6:30" passes for 18:30). Require HH:MM 24h, or
+    AM/PM, in replies.
+- English replies (the demo) are not affected.
 
 ### 2026-11-24 · Claude (orchestrator) · scheduler spec
 - `docs/scheduler-spec.md`: the full P11 work order for a fresh agent (after Track A merges).
