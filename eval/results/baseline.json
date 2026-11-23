@@ -1,0 +1,75 @@
+{
+ "as_of": "2026-08-04T10:15:00+05:30",
+ "allocation_integrity": {
+  "slots_with_two_active_claims": 0,
+  "slots_with_two_live_appointments": 0,
+  "shipments_with_two_current_appointments": 0,
+  "booking_claims_without_live_appointment": 0,
+  "live_appointments_without_claim": 0,
+  "shipments_with_two_active_holds": 0
+ },
+ "escalations": {
+  "handoffs": 0,
+  "handled_correctly": 0,
+  "share_correct": null,
+  "to_ops_queue": 0,
+  "problems": []
+ },
+ "conversations": {
+  "threads": 0,
+  "usable_outcomes": 0,
+  "median_driver_turns_to_outcome": null,
+  "median_minutes_to_outcome": null,
+  "median_clarifications": null,
+  "max_clarifications": null,
+  "resolved_without_takeover": 0,
+  "escalated": 0,
+  "per_thread": []
+ },
+ "yard_waiting": {
+  "trucks_in_yard": 3,
+  "with_usable_booking": 0,
+  "without_usable_booking": 3,
+  "mean_waiting_min": null,
+  "per_truck": [
+   {
+    "shipment_id": "SHP1003",
+    "appointment_id": "APT1003",
+    "gate_in": "2026-08-04T08:20:00+05:30",
+    "booked_start": "2026-08-04T09:00:00+05:30",
+    "booking_usable": false,
+    "waiting_min": null,
+    "waited_so_far_min": 115
+   },
+   {
+    "shipment_id": "SHP1004",
+    "appointment_id": "APT1004",
+    "gate_in": "2026-08-04T09:25:00+05:30",
+    "booked_start": "2026-08-04T09:00:00+05:30",
+    "booking_usable": false,
+    "waiting_min": null,
+    "waited_so_far_min": 50
+   },
+   {
+    "shipment_id": "SHP1005",
+    "appointment_id": "APT1005",
+    "gate_in": "2026-08-04T09:05:00+05:30",
+    "booked_start": "2026-08-04T09:00:00+05:30",
+    "booking_usable": false,
+    "waiting_min": null,
+    "waited_so_far_min": 70
+   }
+  ]
+ },
+ "slot_utilisation": {
+  "facility_id": "FAC-JAI-01",
+  "window": [
+   "2026-08-04T10:15:00+05:30",
+   "2026-08-04T22:00:00+05:30"
+  ],
+  "usable_slots": 56,
+  "booked": 8,
+  "utilisation": 0.1429
+ },
+ "note": "Seed snapshot before the service runs (baseline)."
+}

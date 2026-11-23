@@ -50,13 +50,16 @@ The service:
 | Time between trucks on a dock | **0 minutes** assumed: your slot grid has no gaps | What's the real figure? (U14) |
 | Gate to dock | **10 minutes** assumed; drivers are told when to reach the gate | What's the real figure? (U14) |
 
-## What we found in your data (top 3; full list in the audit)
+## What we found in your data (top 4; full list in the audit)
 
 1. **When nothing can be done, nobody is told.** The one evening refrigerated case was "escalated"
    to an email address that doesn't exist. Jaipur has no night contact on file at all.
 2. **Trucks are booked onto docks that can't take them.** Two loads are heavier than their dock's
    limit. One of those was proposed by the previous chat assistant.
-3. **Your "available slots" view shows 17 slots that can't actually be used.** Some are in the
+3. **At 10:15, all three trucks waiting in your yard have no booking they can still meet.**
+   SHP1003, SHP1004 and SHP1005 were all booked for 09:00 and have already waited 115, 50 and
+   70 minutes. Yet only 8 of the 56 usable slots left today are booked.
+4. **Your "available slots" view shows 17 slots that can't actually be used.** Some are in the
    past, some have already started, and some are on a broken dock. We don't use it.
 
 ## Results from the test run ⏳

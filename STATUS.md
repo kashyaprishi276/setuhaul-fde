@@ -3,7 +3,7 @@
 The shared progress log for this repo. Read it before you start, and update it before you push.
 
 **Last updated:** 2026-11-24 by Rishi
-**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 387 passed · **Lint:** run `make lint` before pushing
+**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 394 passed · **Lint:** run `make lint` before pushing
 
 ---
 
@@ -143,6 +143,15 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 
 Newest first. One entry per working session: what you did, what's left half-done, and
 anything the next person must know.
+
+### 2026-11-24 · Claude (orchestrator) · metrics harness + baseline
+- `src/setuhaul/evaluation/metrics.py`: the brief's measures, computed from the DB after any
+  run: allocation integrity, escalation quality, conversation turns/time/clarifications/automation
+  share, yard waiting, slot utilisation. The two measures that need the domain (options later
+  infeasible, priority violations) get added at integration.
+- `eval/results/baseline.json` is the untouched seed at 10:15: 0 conflicts, but **all 3 yard trucks
+  (SHP1003, SHP1004, SHP1005) have no usable booking** (waited 115/50/70 min), and only 8 of 56
+  usable slots are booked. It's in the readout as the "before".
 
 ### 2026-11-24 · Claude (orchestrator) · extraction eval set + readout draft
 - `eval/datasets/extraction_gold.json`: the 12 seed driver messages with gold `DriverFacts`
