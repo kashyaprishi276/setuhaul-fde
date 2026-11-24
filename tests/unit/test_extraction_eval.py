@@ -5,8 +5,8 @@ import json
 import pytest
 
 from setuhaul.agent.llm import FakeLLM
-from setuhaul.contracts import DriverFacts
 from setuhaul.config import REPO_ROOT
+from setuhaul.contracts import DriverFacts
 from setuhaul.evaluation.extraction import evaluate, load_gold, rescore, score_item
 
 pytestmark = pytest.mark.unit
