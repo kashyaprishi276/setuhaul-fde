@@ -204,3 +204,27 @@ def test_non_capacity_escalation_has_no_scheduler_note(tctx):
         key="knosched",
     )
     assert "scheduler" not in rec.recommended_action.lower()
+
+
+def test_scheduler_failure_never_blocks_the_handoff(tctx, monkeypatch):
+    # Rule 6: an escalation always produces a complete hand-off. The scheduler's proposal is an
+    # extra; if it raises, L6 SHP1015 (perishable, urgent) must still be handed off.
+    from setuhaul import scheduling
+
+    def boom(*a, **k):
+        raise RuntimeError("scheduler bug")
+
+    monkeypatch.setattr(scheduling, "propose_sequence", boom)
+    rec = tools.escalate(
+        tctx,
+        tools.EscalateInput(reason=EscalationReason.PERISHABLE_URGENT, shipment_id="SHP1015"),
+        key="kschedfail",
+    )
+    assert rec.urgency == "URGENT"
+    assert "scheduler" not in rec.recommended_action.lower()
+    assert (
+        tctx.conn.execute("SELECT COUNT(*) FROM handoffs WHERE shipment_id = 'SHP1015'").fetchone()[
+            0
+        ]
+        >= 1
+    )

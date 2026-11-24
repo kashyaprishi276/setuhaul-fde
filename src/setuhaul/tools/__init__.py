@@ -30,6 +30,7 @@ from setuhaul.contracts import (
     Verdict,
 )
 from setuhaul.domain import eta, feasibility, priority
+from setuhaul.log import get_logger
 from setuhaul.scheduling import run as schedule_run
 from setuhaul.tools.base import ToolContext, ToolError, idem_key, run_idempotent
 
@@ -39,6 +40,8 @@ __all__ = [
     "ToolError",
     "idem_key",
 ]
+
+log = get_logger(__name__)
 
 MAX_APPROVAL_OPTIONS = 3
 # Escalations about capacity carry the facility scheduler's proposal (decision 8).
@@ -285,14 +288,18 @@ def escalate(ctx: ToolContext, inp: EscalateInput, *, key: str) -> HandoffRecord
         sc = repo.load_shipment_context(ctx.conn, inp.shipment_id) if inp.shipment_id else None
         note = None
         if sc is not None and inp.reason in SCHEDULER_REASONS:
-            proposal = propose_sequence(
-                ctx,
-                SequenceInput(
-                    facility_id=sc.facility_id, shipment_id=sc.shipment_id, facts=inp.facts
-                ),
-                key=f"{key}:propose_sequence",
-            )
-            note = scheduling.recommendation(proposal, sc.shipment_id)
+            try:
+                proposal = propose_sequence(
+                    ctx,
+                    SequenceInput(
+                        facility_id=sc.facility_id, shipment_id=sc.shipment_id, facts=inp.facts
+                    ),
+                    key=f"{key}:propose_sequence",
+                )
+                note = scheduling.recommendation(proposal, sc.shipment_id)
+            except Exception:  # rule 6: the proposal is an extra; the hand-off always happens
+                log.exception("scheduler failed during escalation; handing off without it")
+                note = None
         return escalation.escalate(
             ctx.conn,
             inp.reason,
