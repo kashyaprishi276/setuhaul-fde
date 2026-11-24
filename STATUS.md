@@ -37,6 +37,12 @@ it has the agent board, every finding, the paid-call ledger and file ownership.
 - **Open decision for Aakash:** the design asks for `GET /api/handoff/{id}` (the full hand-off record,
   read-only). It isn't on the approved list; the card works collapsed without it.
 
+**Scope change agreed by Aakash and Rishi (2026-11-24, late):** voice IN and voice OUT in the driver chat
+is now in scope (driving makes typing hard). Languages: English, Hindi, Hinglish; **Punjabi only if feasible**;
+Bhojpuri and Marathi dropped. Not built yet, and no spec yet. A research agent (branch `ui-research-2`,
+spec `docs/specs/ui-round2-research-spec.md`) was looking at UI round 2 plus voice when the shift ended.
+Aakash also feels the round-1 UI designs aren't strong enough.
+
 **Next, in order (exact next step first):**
 1. **UI:** `git fetch --all && git checkout ui-design`. Open `docs/ui/directions.md` and the mockups in
    `docs/ui/mockups/direction-{a,b,c}/` from file://. Confirm direction B with Aakash, then merge
