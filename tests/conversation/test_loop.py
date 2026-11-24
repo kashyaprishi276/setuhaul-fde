@@ -539,3 +539,22 @@ def test_l4_drv006_is_identified_from_eta_without_asking(world, say, working_db)
         "SELECT state, shipment_id FROM thread_state WHERE thread_id = 'SCN-L4-DRV006'"
     ).fetchone()
     assert tuple(st) == ("OPTIONS_SHOWN", "SHP1006")
+
+
+def test_held_reply_may_state_the_code_supplied_gate_time(world, say, working_db):
+    # Live demo run 2, L5 t4 (DRV006): the model wrote the hold's "reach the gate by 12:50". That
+    # time is in the content code supplied (report_by) but not in the required facts, so D8
+    # rejected it twice and fell back to the template. Anything code put in `content` is supplied.
+    world.options = [fakes.option("X", "D1", ONE)]
+    held_words = "Dock D1 at 13:00 is held for you until 10:20. Reach the gate by 12:50. Reply YES."
+    llm = FakeLLM(
+        facts=[
+            DriverFacts(eta_time="11:20", intent="REPORT_DELAY"),
+            DriverFacts(intent="CHOOSE_OPTION", chosen_option=1),
+        ],
+        choices=[c("identify_shipment"), c("search_options"), c("hold_option", option=1)],
+        words=["1) Dock D1 at 13:00, reach the gate by 12:50", held_words],
+    )
+    say(llm, "Reaching 11:20", ext="g-1")
+    assert say(llm, "1", ext="g-2") == held_words
+    assert loop.turn_trace(working_db, "g-2")["reply_check"]["result"] == "passed"

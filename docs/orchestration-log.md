@@ -58,7 +58,12 @@ on the merged result, push). UI branch merges docs only, any time.
   words + ETA), plus prompt rules ("reach the gate by", no pronouns, load type as hint). L2 t1/t6:
   the model searched straight away on "late by one hour" (allowed by the guard, LOW-confidence ETA)
   where the script asked first. That's a valid choice, reported as an expectation mismatch, not changed.
-  Next: run 2 after Aakash's OK.
+- **Live demo run 2** (`eval/results/demo-run2/`, after D15 + prompt fixes): **4/6 on outcomes**
+  (L1, L3, L4 race, L6), 0 invariant and 0 LLM failures; wording now says "reach the gate by" and uses no
+  pronouns. Remaining: (a) L2 t1/t6 and L5 t5: the model takes a valid shorter path (searches at once on a
+  vague delay; re-searches after a hold expires) where the script expected a pause in IDENTIFIED. These
+  are expectation mismatches, left as they are. (b) L5 t4: one D8 false positive (code-supplied report_by
+  rejected → template). Fixed after the run (D8 row). **Phase 1 closed** with run 2 as the reported number.
 - **Per-turn trace built** (approved by Aakash): `/api/chat` returns `trace` (D14, `fb84e98`): model
   picks vs code decisions, outcome, lost race, reply check. The design agent got the exact shape.
 
@@ -70,3 +75,4 @@ on the merged result, push). UI branch merges docs only, any time.
 | 2026-11-24 | `make test-llm` | 4 | Aakash |
 | 2026-11-24 | `make accuracy` (baseline) | 36 | Aakash |
 | 2026-11-24 | `make demo` run 1 | 70 (~97k tokens) | Aakash |
+| 2026-11-24 | `make demo` run 2 | 85 (~124k tokens) | Aakash |

@@ -668,9 +668,22 @@ def _driver_times(facts: DriverFacts | None, now: datetime) -> tuple[str, ...]:
     return tuple(dict.fromkeys(out))
 
 
+def _content_strings(value: Any) -> list[str]:
+    """Every string inside the content code built for a reply (nested dicts and lists)."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [x for v in value.values() for x in _content_strings(v)]
+    if isinstance(value, (list, tuple)):
+        return [x for v in value for x in _content_strings(v)]
+    return []
+
+
 def _word(llm: LLMClient, th: _Thread, content: dict[str, Any], now: datetime, turn: _Turn) -> str:
     must = replies.required_facts(content)
-    extra = _driver_times(th.facts, now)
+    # D8: every value code put in `content` is supplied (e.g. a hold's report_by), not only the
+    # required ones; plus the times the driver stated.
+    extra = _driver_times(th.facts, now) + tuple(_content_strings(content))
     slot = content.get("current_slot")
     if slot:
         extra += (slot["dock"], slot["start"])
