@@ -2,7 +2,7 @@
 
 The shared progress log for this repo. Read it before you start, and update it before you push.
 
-**Last updated:** 2026-11-24 by Rishi
+**Last updated:** 2026-11-24 by Aakash
 **Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 582 passed · `make integrity` → 335 races, 0 conflicts · `make scenarios` → 6/6 · **Lint:** run `make lint` before pushing
 
 ---
@@ -19,13 +19,14 @@ We work in shifts: Rishi's Claude until his usage limit resets, then Aakash, and
 | `main` | Everything: foundations, Track A (rules, booking, integrity proof), Track B (tools, escalation, chat loop, Anthropic client, scenarios), web app scaffold, metrics, docs | ✅ **integrated**: 582 tests, 335 races with 0 conflicts, scenarios 6/6 |
 | `track-a-capacity`, `track-b-conversation` | the two tracks as their agents left them | merged into `main`; kept for reference |
 
-**Next, in order** (details in [docs/runbook.md](docs/runbook.md)):
-1. **Real-model checks** (runbook §2, needs `ANTHROPIC_API_KEY` in `.env`, costs a few dollars):
-   `make test-llm`, the extraction accuracy run (36 calls), `make demo`.
-2. **P11 scheduler:** a fresh agent works from [docs/scheduler-spec.md](docs/scheduler-spec.md).
-3. **Render deploy** (runbook §3): needs a Render account plus the two secrets.
+**Next, in order** (phases and call counts in [build-plan §6](docs/build-plan.md#6-remaining-work-in-phases-re-planned-2026-11-24-night-aakashs-shift); steps in [docs/runbook.md](docs/runbook.md)).
+The LLM now goes through **OpenRouter** (`.env`: `ANTHROPIC_BASE_URL=https://openrouter.ai/api`, an `sk-or-` key, model `anthropic/claude-opus-5.5`).
+0. **OpenRouter compatibility:** one probe call, provider setting in `AnthropicLLM`, load `.env` for live runs, `render.yaml` update, decision-register entry.
+1. **Real-model checks** (runbook §2): `make test-llm`, the extraction accuracy run (36 calls), build then run `make demo` (it was a placeholder).
+2. **P11 scheduler** (in parallel with 1): a fresh Opus agent on branch `p11-scheduler` works from [docs/scheduler-spec.md](docs/scheduler-spec.md); review before merging.
+3. **Render deploy** (runbook §3): local Docker check first, then the dashboard, then both smoke tests.
 4. **P9 Hindi/Hinglish:** fix the reply-check gaps (session log below), then the accuracy run.
-5. Readout ⏳ cells (multilingual, scheduler), then the deck from [docs/deck-outline.md](docs/deck-outline.md).
+5. Readout ⏳ cells (multilingual, scheduler), the deck from [docs/deck-outline.md](docs/deck-outline.md), final redeploy (freeze Sat 15:00).
 
 **Aakash, how to take over**
 1. `git fetch --all && git checkout main && git pull`, then `make setup && make db && make test`

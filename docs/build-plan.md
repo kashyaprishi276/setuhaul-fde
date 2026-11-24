@@ -136,3 +136,31 @@ Every phase ends with:
 | Public URL → API spend | Passcode, turn cap, key in Render env vars only |
 | Render cold start | A paid starter instance on demo day, warmed up, plus a recorded backup |
 | Two agents edit the same file | Separate layers per track. Contracts frozen |
+
+---
+
+## 6. Remaining work, in phases (re-planned 2026-11-24 night, Aakash's shift)
+
+**Change since approval:** the LLM now goes through **OpenRouter** (agreed by Aakash and Rishi),
+reached with the same Anthropic SDK pointed at OpenRouter's Anthropic-compatible endpoint
+(`ANTHROPIC_BASE_URL=https://openrouter.ai/api`, model `anthropic/claude-opus-5.5`). The
+architecture in §2 is unchanged: only the LLM adapter learns a provider setting.
+
+Every phase ends with the §4 gate (`make test && make lint`, decision register, STATUS, push).
+Real-model runs need an OK first, with the number of calls stated.
+
+| Phase | When | Work | Real calls | Done when |
+|---|---|---|---|---|
+| **0. OpenRouter compatibility** | Tue | (1) One probe call: which Anthropic-only params OpenRouter rejects (fallback beta, `fallbacks`, `effort`, JSON-schema output, strict tools) and whether the model slug resolves. (2) Unit test first, then a `SETUHAUL_LLM_PROVIDER=anthropic\|openrouter` setting in `AnthropicLLM` that drops the rejected params; if JSON-schema output is rejected, extract via one forced-shape tool. (3) Load `.env` for `make test-llm` / extraction / demo so live tests stop skipping silently. (4) `render.yaml` + `.env.example` point at OpenRouter. (5) Decision-register entry | 1 | offline tests green; probe passes |
+| **1. Real-model checks** (runbook §2) | Tue–Wed | `make test-llm`; 36-message extraction run → `eval/results/multilingual.json` (one prompt fix + one rerun max); **build `make demo`** (it was a placeholder): replays L1–L6 through the real model, checks outcomes (state, hold/booking, escalation) not wording, and runs the reply check on every reply; then run it and commit transcripts | ~4–8, 36 (+36), ~72 | no reply-check failures; results committed |
+| **2. P11 scheduler** | in parallel with 1 | Fresh Opus agent (not a fork) on branch `p11-scheduler`, work order [scheduler-spec.md](scheduler-spec.md). Owns `scheduling/`, its tests, `make schedule`. Must not touch `contracts.py`, migrations, `capacity.py`. Orchestrator reviews against the spec's done list, merges, commits `eval/results/scheduling.json`, fills the readout cell | 0 | spec tests green; reviewed + merged |
+| **3. Render deploy** (runbook §3) | Thu | Docker build + run locally first (`/healthz`, passcode). Then dashboard walk-through (Aakash clicks), smoke tests on the live URL: two-tab race DRV006/SHP1006 vs DRV013/SHP1013 → one booking; L6 DRV015/SHP1015 → urgent hand-off. Screen-record the race as backup | ~10–15 | both smoke tests pass live |
+| **4. P9 Hindi/Hinglish** | Fri | Tests first in `agent/replies.py`: reject Devanagari digits and number-word times; compare times on a 24h basis. Tune extraction for dedh / paune / saade. Rerun the accuracy test, redeploy | 36 | gaps closed; accuracy per language reported |
+| **5. Readout, deck, final** | Sat (freeze 15:00) | Fill every ⏳ in [client-readout.md](client-readout.md); 12-slide deck from [deck-outline.md](deck-outline.md); final `make demo` only if code changed since phase 1; final redeploy, smoke tests, warm-up, STATUS hand-off | 0–72 | all six hand-ins done; live URL verified |
+
+**Budget:** about 200–300 real calls in total, including reruns (a few dollars).
+
+**Risks specific to this re-plan**
+- OpenRouter may not support Anthropic's JSON-schema output. Fallback: extraction via a tool call with the same schema (adds a few hours to phase 0).
+- No server-side refusal fallback through OpenRouter: the loop's own one-retry-then-escalate covers it.
+- Phases 1 and 2 run at the same time, so they stay in separate files (`agent/` + `evaluation/` vs `scheduling/`).
