@@ -316,6 +316,28 @@ def test_l6_reefer_with_no_slot_is_perishable_urgent(world, say, working_db):
     assert state_of(working_db, "THR005") is ThreadState.ESCALATED
 
 
+def test_no_feasible_slot_handoff_carries_the_scheduler_proposal(world, say, working_db):
+    world.options = []
+    llm = FakeLLM(
+        facts=[DriverFacts(eta_time="20:30", intent="REPORT_DELAY")],
+        choices=[c("identify_shipment"), c("search_options")],
+    )
+    say(llm, "ETA 8:30 pm", thread="THR003", driver="DRV013")
+    rec = working_db.execute("SELECT reason_code, record_json FROM handoffs").fetchone()
+    assert rec[0] == "NO_FEASIBLE_SLOT" and "Facility scheduler" in rec[1]
+    assert world.sequence_calls == ["FAC-JAI-01"]
+
+
+def test_model_may_ask_the_scheduler_after_identifying(world, say, working_db):
+    llm = FakeLLM(
+        facts=[DriverFacts(eta_time="20:30", intent="REPORT_DELAY")],
+        choices=[c("identify_shipment"), c("propose_sequence"), c("reply")],
+    )
+    say(llm, "ETA 8:30 pm", thread="THR003", driver="DRV013")
+    assert world.sequence_calls == ["FAC-JAI-01"]
+    assert state_of(working_db, "THR003") is ThreadState.IDENTIFIED  # proposing books nothing
+
+
 def test_third_unanswered_question_escalates(world, say, working_db):
     llm = FakeLLM(
         facts=[DriverFacts(intent="OTHER")] * 3,

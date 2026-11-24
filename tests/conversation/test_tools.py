@@ -173,6 +173,34 @@ def test_registry_covers_every_tool_name():
     assert set(tools.REGISTRY) == set(get_args(ToolName))
 
 
-def test_propose_sequence_is_track_a(tctx):
-    with pytest.raises(NotImplementedError):
-        tools.propose_sequence(tctx, tools.SequenceInput(facility_id="FAC-JAI-01"), key="kp")
+def test_propose_sequence_runs_the_real_scheduler(tctx):
+    # Real repo + eta + scheduling: Jaipur at 10:15, every live truck, SHP1002 fixed (decision 8).
+    out = tools.propose_sequence(tctx, tools.SequenceInput(facility_id="FAC-JAI-01"), key="kp")
+    assert out.rule == "SCORED_DISPATCH" and out.unassigned == ("SHP1015",)
+    assert out.score["total"] == 2145.0
+    assert "SHP1002" not in {o.shipment_id for o in out.assignments}
+    assert all(o.verdict is Verdict.FEASIBLE for o in out.assignments)
+    again = tools.propose_sequence(tctx, tools.SequenceInput(facility_id="FAC-JAI-01"), key="kp")
+    assert again == out
+    # Proposing books nothing: no holds, no new claims.
+    assert tctx.conn.execute("SELECT COUNT(*) FROM holds").fetchone()[0] == 0
+
+
+def test_capacity_escalation_carries_the_scheduler_proposal(tctx):
+    # L6: SHP1015 (reefer) has no slot today; the hand-off says what the scheduler found.
+    rec = tools.escalate(
+        tctx,
+        tools.EscalateInput(reason=EscalationReason.PERISHABLE_URGENT, shipment_id="SHP1015"),
+        key="ksched",
+    )
+    assert "Facility scheduler (SCORED_DISPATCH" in rec.recommended_action
+    assert "no slot today for SHP1015" in rec.recommended_action
+
+
+def test_non_capacity_escalation_has_no_scheduler_note(tctx):
+    rec = tools.escalate(
+        tctx,
+        tools.EscalateInput(reason=EscalationReason.DRIVER_REQUEST, shipment_id="SHP1013"),
+        key="knosched",
+    )
+    assert "scheduler" not in rec.recommended_action.lower()

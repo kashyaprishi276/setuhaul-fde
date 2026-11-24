@@ -292,7 +292,13 @@ def _guard(choice: ToolChoice, th: _Thread) -> str | None:
     """Refusal reason, or None when the step may run. Code, not the model, decides this."""
     facts = th.facts or DriverFacts()
     action = choice.action
-    if action in ("get_current_appointment", "search_options", "check_status", "hold_option"):
+    if action in (
+        "get_current_appointment",
+        "search_options",
+        "check_status",
+        "hold_option",
+        "propose_sequence",
+    ):
         if th.shipment_id is None:
             return "no shipment identified yet"
     if action == "search_options":
@@ -462,6 +468,25 @@ def _execute(
             reason = EscalationReason.DRIVER_REQUEST
         _escalate(tctx, th, turn, reason)
         return True
+
+    if action == "propose_sequence":  # decision 8: proposes only, the state does not move
+        sc = repo.load_shipment_context(tctx.conn, shipment)
+        if sc is None:
+            raise tools.ToolError(f"unknown shipment {shipment!r}")
+        seq = tools.propose_sequence(
+            tctx,
+            tools.SequenceInput(facility_id=sc.facility_id, shipment_id=shipment, facts=th.facts),
+            key=key,
+        )
+        mine = next((o for o in seq.assignments if o.shipment_id == shipment), None)
+        turn.events.append(
+            {
+                "tool": action,
+                "proposed": f"{mine.dock_code} {_hhmm(mine.slot_start)}" if mine else None,
+                "unassigned": len(seq.unassigned),
+            }
+        )
+        return False
 
     turn.refused.append(f"{action}: not available in chat")
     return False

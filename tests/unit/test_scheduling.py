@@ -32,6 +32,7 @@ from setuhaul.scheduling import (
     W_WAITING,
     plan,
     propose_sequence,
+    recommendation,
 )
 
 pytestmark = pytest.mark.unit
@@ -288,3 +289,17 @@ def test_output_is_deterministic_whatever_the_input_order():
 def test_unknown_rule_is_rejected():
     with pytest.raises(ValueError):
         propose_sequence(snap(), [], NOW, S, "RANDOM")
+
+
+def test_recommendation_wording_for_the_handoff():
+    s, trucks = three_trucks()
+    p = propose_sequence(s, trucks, NOW, S, "SCORED_DISPATCH")
+    assert recommendation(p, "T2") == (
+        "Facility scheduler (SCORED_DISPATCH, a proposal only, nothing booked): T2 could take "
+        "D1 12:00 if the planner re-sequences all 3 trucks (that plan changes 1 promised slots "
+        "and leaves 0 trucks unassigned)."
+    )
+    assert recommendation(p, "T9").startswith(
+        "Facility scheduler (SCORED_DISPATCH, a proposal only, nothing booked): no slot today "
+        "for T9 even after re-sequencing all 3 trucks"
+    )

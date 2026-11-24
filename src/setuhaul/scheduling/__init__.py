@@ -300,13 +300,15 @@ def recommendation(proposal: SequenceProposal, shipment_id: str) -> str:
     n = len(proposal.assignments) + len(proposal.unassigned)
     head = f"Facility scheduler ({proposal.rule}, a proposal only, nothing booked)"
     tail = (
-        f"; it re-sequences {n} live trucks, changes "
-        f"{int(proposal.score['changed_promises'])} promised slots and leaves "
-        f"{len(proposal.unassigned)} unassigned."
+        f" (that plan changes {int(proposal.score.get('changed_promises', 0))} promised slots "
+        f"and leaves {len(proposal.unassigned)} trucks unassigned)."
     )
     if mine is None:
-        return f"{head}: no slot today for {shipment_id} even after re-sequencing" + tail
+        return (
+            f"{head}: no slot today for {shipment_id} even after re-sequencing all {n} trucks"
+            + tail
+        )
     return (
-        f"{head}: {shipment_id} could take {mine.dock_code} {mine.slot_start:%H:%M} "
-        f"if the planner re-sequences the facility" + tail
+        f"{head}: {shipment_id} could take {mine.dock_code} {mine.slot_start:%H:%M} if the "
+        f"planner re-sequences all {n} trucks" + tail
     )
