@@ -75,13 +75,15 @@ def test_state_table_matches_state_model():
     assert "propose_sequence" not in {t for s in ThreadState for t in state.allowed(s)}
 
 
-def test_reply_check_accepts_code_facts_and_12h_forms():
+def test_reply_check_accepts_code_facts_in_24h_form():
     problems = replies.check(
         "Booked: Dock D4. Reach the gate by 11:50. Unloading starts 12:00.",
         must_include=("D4", "11:50", "12:00"),
     )
     assert problems == []
-    assert replies.check("Unload at 6:30 PM on D5", must_include=("D5", "18:30")) == []
+    assert replies.check("Unload at 18:30 on D5", must_include=("D5", "18:30")) == []
+    # P9 (D8): 12-hour forms no longer pass; see test_replies_p9.py.
+    assert replies.check("Unload at 6:30 PM on D5", must_include=("D5", "18:30")) != []
 
 
 def test_reply_check_rejects_invented_dock_or_time():
