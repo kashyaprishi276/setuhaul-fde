@@ -3,76 +3,71 @@
 The shared progress log for this repo. Read it before you start, and update it before you push.
 
 **Last updated:** 2026-11-24 by Aakash
-**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 582 passed · `make integrity` → 335 races, 0 conflicts · `make scenarios` → 6/6 · **Lint:** run `make lint` before pushing
+**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 715 passed · `make integrity` → 335 races, 0 conflicts · `make scenarios` → 6/6 · **Lint:** run `make lint` before pushing
 
 ---
 
-## 🔁 HAND-OFF: start here (shift change 2026-11-24 night, Rishi → Aakash)
+## 🔁 HAND-OFF: start here (shift change 2026-11-24, Aakash → Rishi)
 
-We work in shifts: Rishi's Claude until his usage limit resets, then Aakash, and so on.
-**Deadline: Sat 28 Nov evening**, with the full MVP deployed ([build-plan](docs/build-plan.md)).
+**Deadline: Sat 28 Nov evening** ([build-plan §6](docs/build-plan.md#6-remaining-work-in-phases-re-planned-2026-11-24-night-aakashs-shift) has the phases).
+**Live demo:** https://setuhaul-fde-demo.fly.dev (`/chat`, `/board`). Fly.io, Singapore, exactly 1 machine (D16).
+Aakash shares the passcode out of band; it's never committed. **Read [docs/orchestration-log.md](docs/orchestration-log.md) next:**
+it has the agent board, every finding, the paid-call ledger and file ownership.
 
-**What's on GitHub right now**
+**Done this shift (Aakash):** Phases 0–3 plus the P9 code.
+- **LLM via OpenRouter** (D13). `make test-llm` 4/4 live. Extraction accuracy **98.9%** (raw 96.0%), `eval/results/multilingual.json`.
+- **P9 reply check merged:** no Devanagari digits, no word times, exact 24h. Plus a follow-up fix for driver-stated times.
+- **`make demo` built**, live run 2 **4/6 on outcomes** (L4 race passes live), 0 safety failures (`eval/results/demo-run2/`).
+  L2 and L5 t5 are valid shorter paths, not bugs (orchestration log).
+- **Fixes the live runs found:**
+  - D15: code identifies the shipment from the driver's words or ETA before asking.
+  - D8: code-supplied content counts as supplied.
+  - Prompt wording: "reach the gate by", no pronouns.
+- **P11 scheduler merged.** FCFS scores lower in 2 of 3 cases (honest result, in readout §8). A scheduler error can't block a hand-off.
+- **Per-turn trace on `/api/chat`** (D14): model picks vs code decisions, for the UI.
+- **Deployed on Fly.io** (D16). Live smoke tests passed: race → one booking; L6 → urgent hand-off.
+- `main`: **715 tests**, lint clean, integrity 335 races / 0 conflicts, scenarios 6/6.
 
-| Branch | Contains | State |
-|---|---|---|
-| `main` | Everything: foundations, Track A (rules, booking, integrity proof), Track B (tools, escalation, chat loop, Anthropic client, scenarios), web app scaffold, metrics, docs | ✅ **integrated**: 582 tests, 335 races with 0 conflicts, scenarios 6/6 |
-| `track-a-capacity`, `track-b-conversation` | the two tracks as their agents left them | merged into `main`; kept for reference |
+**Where things stopped:**
+- **UI design agent was still running** when the shift ended, on branch `ui-design`. Its worktree is
+  `.claude/worktrees/ui-research` on Aakash's laptop. Already pushed: research (41 patterns), brief §7,
+  directions A/B/C mockups and a first `final/`. It had **uncommitted edits** to `docs/ui/final/*` and
+  the mockups. On Aakash's laptop, `scripts/rescue_worktrees.sh --push` saves them to `wip/ui-design`.
 
-**Live demo:** https://setuhaul-fde-demo.fly.dev (Fly.io, D16). The passcode is shared out of band, never committed.
+**Next, in order (exact next step first):**
+1. **UI:** `git fetch --all`, check `origin/ui-design` (and `wip/ui-design` if it exists). Open
+   `docs/ui/directions.md` and the mockups in `docs/ui/mockups/direction-{a,b,c}/` from file://. Pick a
+   direction with Aakash. Then give a **fresh Opus agent** `docs/ui/handoff.md` + `docs/ui/final/` as the
+   work order to build the real UI in `src/setuhaul/web/static/`. The read-only APIs still to add:
+   `hold_expires_at` on `/api/board`, `/api/integrity`, `/api/thread/{id}` (brief §7). Review it, merge it,
+   then `fly deploy --ha=false`.
+2. **Readout and deck (Phase 5):** fill the ⏳ cells in `docs/client-readout.md` from `eval/results/*.json`
+   (multilingual 98.9%, scheduler table, demo run 2), then the 12-slide deck from `docs/deck-outline.md`.
+3. Optional, costs money: rerun `make accuracy` (36 calls) to report the new scorer natively.
+   Rerun `make demo` (~85 calls) only if code changed.
+4. Sat: code freeze 15:00, final `fly deploy --ha=false`, both smoke tests (runbook §3 step 4), warm-up.
 
-**Live agent board and this shift's findings: [docs/orchestration-log.md](docs/orchestration-log.md)** (read it first).
-
-**Next, in order** (phases and call counts in [build-plan §6](docs/build-plan.md#6-remaining-work-in-phases-re-planned-2026-11-24-night-aakashs-shift); steps in [docs/runbook.md](docs/runbook.md)).
-The LLM now goes through **OpenRouter** (`.env`: `ANTHROPIC_BASE_URL=https://openrouter.ai/api`, an `sk-or-` key, model `anthropic/claude-opus-5.5`).
-0. **OpenRouter compatibility:** one probe call, provider setting in `AnthropicLLM`, load `.env` for live runs, `render.yaml` update, decision-register entry.
-1. **Real-model checks** (runbook §2): `make test-llm`, the extraction accuracy run (36 calls), build then run `make demo` (it was a placeholder).
-2. **P11 scheduler** (in parallel with 1): a fresh Opus agent on branch `p11-scheduler` works from [docs/scheduler-spec.md](docs/scheduler-spec.md); review before merging.
-3. **Render deploy** (runbook §3): local Docker check first, then the dashboard, then both smoke tests.
-4. **P9 Hindi/Hinglish:** fix the reply-check gaps (session log below), then the accuracy run.
-5. Readout ⏳ cells (multilingual, scheduler), the deck from [docs/deck-outline.md](docs/deck-outline.md), final redeploy (freeze Sat 15:00).
-
-**Aakash, how to take over**
-1. `git fetch --all && git checkout main && git pull`, then `make setup && make db && make test`
-   (all green). Python 3.12 `.venv` in the repo root.
-2. See how far each track got: `git log --oneline main..origin/track-a-capacity` (same for
-   `track-b-conversation`), and the latest *Session log* entry below.
-3. Continue a track: `git checkout track-a-capacity`, then open
-   [docs/track-specs.md](docs/track-specs.md). It's the exact work order for each track. Carry on
-   from the first item not done. Tell your Claude: *"Read CLAUDE.md, STATUS.md and
-   docs/track-specs.md, then continue Track A from where the branch stops."*
-4. When **both** tracks are done, follow **[docs/runbook.md](docs/runbook.md)**: integration → real-model checks → Render deploy → demo day. In short, integration (build-plan §3, Thu evening) is:
-   - merge both into `main`
-   - remove the fakes from Track B's tests, and make the scenario tests stop skipping
-   - add `eval/` metrics and `make scenarios`
-5. End of your shift: `make test && make lint`, push, then update this hand-off and the session log.
-
-**If a usage limit runs out mid-task (no Claude needed)**
-1. On the laptop whose limit ran out: `scripts/rescue_worktrees.sh` shows what the agents left
-   unpushed, and `scripts/rescue_worktrees.sh --push` commits it and pushes it to
-   `wip/<branch>` (it never overwrites the agent's own branch).
-2. Note it in the session log below: which `wip/` branches exist.
-3. The next shift: `git fetch --all`, start from the agent's branch (the last green checkpoint),
-   then look at `wip/<branch>` for the unfinished part. That part may not pass tests yet.
+**How to run things:**
+- Live runs read `.env` (`ANTHROPIC_BASE_URL=https://openrouter.ai/api`, an OpenRouter `sk-or-` key, model
+  `anthropic/claude-opus-5.5`).
+- Paid targets: `make test-llm`, `make accuracy`, `make demo` (`ARGS=--dry-run` counts calls for free).
+- Deploy: `brew install flyctl`, `fly auth login` (Aakash's Fly account owns `setuhaul-fde-demo`; ask him
+  to add you to the org, or he deploys).
 
 **How we use agents (decided 2026-11-24)**
-- Delegated build tasks go to **fresh agents on Opus** (`claude-opus-5-5`), not forks. Each one gets
-  a written spec in the repo (files it owns, files it must not touch, seed IDs), checkable done
-  criteria (tests, `make test && make lint`, the evidence file), and it never merges to `main`.
-  The orchestrator, or whoever is on shift, reviews and merges.
+- Delegated build tasks go to **fresh agents on Opus**, not forks. Each one gets a written spec in the repo
+  (files it owns, files it must not touch, seed IDs) and checkable done criteria, and it never merges to `main`.
+  The person on shift reviews and merges. Specs live in `docs/specs/`, `docs/scheduler-spec.md` and `docs/ui/design-brief.md`.
 - Integration, review, merges, small fixes and STATUS updates are done directly, without an agent.
-- The test for a good spec: if a fresh agent can't work from it, a person taking over the shift can't either.
+
+**If a usage limit runs out mid-task:** `scripts/rescue_worktrees.sh --push` (commits agent worktrees to
+`wip/<branch>`, never overwrites the agent's branch). Note it in the session log.
 
 **Things to know**
-- `contracts.py` and `migrations/001_capacity.sql` are **frozen**. Change them only if both tracks agree.
-- Agent worktrees live in `.claude/worktrees/` (git-ignored, excluded from ruff). Don't commit them.
-- The scenario clock is **10:15 on 4 Aug** (D0). Seed facts that are easy to get wrong: SHP1009
-  is on **D4 11:00**, SHP1014 (APT1014A, pending) is on **D1 11:00**, SHP1017 is on **D1 12:00**.
-- Real-LLM tests (`make test-llm`) and `make demo` need `ANTHROPIC_API_KEY` in `.env`, and cost money.
-- Deploy needs a Render account: `render.yaml` + the dashboard secrets `ANTHROPIC_API_KEY` and
-  `SETUHAUL_DEMO_PASSCODE`.
-- Run locally: `make web` → http://localhost:8000/chat and /board. The chat needs Track B's
-  `agent/loop.py` and `agent/anthropic_llm.py` merged.
+- `contracts.py` and `migrations/001_capacity.sql` are **frozen**.
+- The scenario clock is **10:15 on 4 Aug** (D0). Easy-to-get-wrong seed facts: SHP1009 is on **D4 11:00**,
+  SHP1014 (APT1014A, pending) on **D1 11:00**, SHP1017 on **D1 12:00**; SHP1016's current ETA is **12:00** (declared), plan 10:30.
+- **Never scale the Fly app above 1 machine:** the integrity guarantee needs one SQLite file.
 
 ## Where we are
 
@@ -80,12 +75,12 @@ The LLM now goes through **OpenRouter** (`.env`: `ANTHROPIC_BASE_URL=https://ope
 |---|---|---|---|
 | 1a | Data audit | ✅ Done | [audit/findings.md](audit/findings.md): 30 findings (A01–A30), 13 clean checks (C01–C13), ladder L1–L7 |
 | 1b | Problem Definition Sheet | ✅ Done | [docs/problem-definition.md](docs/problem-definition.md), plus [discovery-script.md](docs/discovery-script.md) and [mentor-qa.md](docs/mentor-qa.md) |
-| 2 | Decision register | 🟡 Answers written, evidence landing per phase | [docs/decision-register.md](docs/decision-register.md): 13 brief decisions + D0–D12 |
+| 2 | Decision register | 🟡 Brief decisions answered; D0–D16 with evidence (D13 OpenRouter, D14 trace, D15 identification, D16 Fly) | [docs/decision-register.md](docs/decision-register.md) |
 | — | State model doc | ✅ Done | [docs/state-model.md](docs/state-model.md): claims, holds, thread states, what the driver sees |
-| 3 | Working prototype | 🟡 Integrated and green offline; real-model run and deploy next | `src/setuhaul/`: repo, domain, capacity, tools, agent, escalation, web. Not yet: scheduler (P11), the live-model run |
-| 4 | Scenario run | 🟡 Offline 6/6 (L1–L6, scripted LLM); the live-model recording is next | `make scenarios` → `eval/out/transcripts/`, `eval/results/metrics.json` |
+| 3 | Working prototype | ✅ Built, scheduler included, and **deployed** at https://setuhaul-fde-demo.fly.dev. New UI still to build | `src/setuhaul/`, `fly.toml` |
+| 4 | Scenario run | ✅ Offline 6/6; live model run 2 4/6 on outcomes, 0 safety failures | `eval/results/metrics.json`, `eval/results/demo-run{1,2}/` |
 | 5 | Integrity proof | ✅ 335 concurrent runs across 5 race types, 0 conflicts | `make integrity` → [eval/results/integrity.json](eval/results/integrity.json) |
-| 6 | Client readout | 🟡 Integrity and scenario numbers in; multilingual and scheduler ⏳ | [docs/client-readout.md](docs/client-readout.md) |
+| 6 | Client readout | 🟡 Integrity, scenario and scheduler numbers in; multilingual (98.9%) and demo run 2 to add | [docs/client-readout.md](docs/client-readout.md) |
 
 Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔒 blocked
 
@@ -96,7 +91,7 @@ Claude orchestrates, running parallel agents in git worktrees, one per track.
 
 | Task | Who | Started | Notes |
 |---|---|---|---|
-| (nothing claimed: Tracks A and B are done and merged) | | | |
+| UI design (3 directions → final) | fresh Opus agent, launched by Aakash | 2026-11-24 | branch `ui-design`; was still running at hand-off (see the hand-off section) |
 
 ## Next up
 
@@ -154,6 +149,24 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 
 Newest first. One entry per working session: what you did, what's left half-done, and
 anything the next person must know.
+
+### 2026-11-24 · Claude (orchestrator, Aakash's shift) · OpenRouter, real-model runs, P9, P11, deploy
+- Re-planned the remaining work in phases (build-plan §6). Parallel fresh Opus agents worked from specs:
+  demo runner, P11 scheduler, P9 reply check, UI research, UI design. Each branch was reviewed before merge.
+- **OpenRouter (D13):** OpenRouter rejects Anthropic's `fallbacks="default"`. Added a provider setting.
+  `.env` was never loaded before, so `make test-llm` silently skipped; fixed with `LOAD_ENV`.
+- **Fixes found in review:**
+  - demo token tap didn't cover the OpenRouter path (it would have crashed)
+  - a scheduler error could block an escalation (rule 6)
+  - the reply check rejected the driver's ETA in 24h form
+- **Real-model results:**
+  - extraction 98.9% (the scorer now compares times as code resolves them; raw 96.0%)
+  - demo run 1 2/6 → fixes (D15 identification, prompt wording) → run 2 4/6, 0 safety failures
+- **Scheduler:** FCFS has the lower total at Jaipur and L4; scored dispatch keeps more promises. Reported as a trade-off for the planner.
+- **Deploy:** Vercel rejected (serverless breaks the single-SQLite guarantee). Fly.io (Mumbai retired → Singapore).
+  Live race and L6 smoke tests pass.
+- **Paid calls this shift:** ~230 (ledger in the orchestration log).
+- **Stopped at:** the UI design agent still running (see hand-off). Next: pick a UI direction, build it, readout + deck.
 
 ### 2026-11-24 · Claude (orchestrator) · Track A done, integration on `main`
 - **Track A finished:** repo, eta, feasibility (every Reason tested; A10/A13/A15 oracles; A17 differs
