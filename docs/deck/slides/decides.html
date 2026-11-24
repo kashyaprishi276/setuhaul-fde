@@ -1,0 +1,14 @@
+<section id="decides" class="alt">
+<p class="eyebrow">Who decides what</p>
+<h2>The agent holds no decision anywhere.</h2>
+<table>
+<tr><th style="width:44%">Decision</th><th style="width:56%">Who decides</th></tr>
+<tr><td>Two drivers promised the same capacity</td><td>Nobody. The answer is always no: a database unique index inside a guarded transaction</td></tr>
+<tr><td>The rules: priority, hold time, dock fit</td><td>Head of operations and the warehouse planner. Code applies them; the planner can override</td></tr>
+<tr><td>Booking one option</td><td>The driver: nothing is booked without an explicit “yes”</td></tr>
+<tr><td>No feasible slot, or a start after 21:00</td><td>The planner decides; a coordinator acts on a complete hand-off</td></tr>
+<tr><td>Penalties, compensation, customer promises</td><td>Head of operations. Out of scope for the service</td></tr>
+</table>
+<p class="foot">RAPID table: docs/problem-definition.md · priority policy is open question U2</p>
+<aside>From our Problem Definition Sheet’s RAPID table. The model reads text, picks a tool and words replies. The code that checks capacity holds no decision either: it applies rules a named person owns.</aside>
+</section>

@@ -1,0 +1,20 @@
+<section id="integrity" class="blue">
+<p class="eyebrow">Integrity proof</p>
+<div class="row" style="align-items:center;gap:72px">
+<div style="display:flex;flex-direction:column;gap:8px;min-width:420px">
+<p class="giant">0</p>
+<p style="font-size:44px;font-family:'Space Grotesk',Arial,sans-serif;font-weight:700">double bookings</p>
+<p class="lede">in 335 concurrent races across 5 race types</p>
+</div>
+<table style="font-size:28px">
+<tr><th style="width:58%">Race</th><th style="width:21%">Runs</th><th style="width:21%">Conflicts</th></tr>
+<tr><td>10 trucks confirm one slot at once</td><td>100</td><td>0</td></tr>
+<tr><td>50 trucks confirm one slot at once</td><td>10</td><td>0</td></tr>
+<tr><td>75-min truck vs two single-slot trucks</td><td>100</td><td>0</td></tr>
+<tr><td>Hold expires during confirm</td><td>100</td><td>0</td></tr>
+<tr><td>Retries and duplicate messages</td><td>25</td><td>0</td></tr>
+</table>
+</div>
+<p class="foot">make integrity · eval/results/integrity.json · each one-slot race: 1 CONFIRMED, rest refused</p>
+<aside>Real threads, real SQLite file, real transactions. The guarantee is the partial unique index plus BEGIN IMMEDIATE, not the chat code. On Postgres the same design is a unique partial index plus a serialisable transaction. This is also why the demo runs on exactly one Fly machine (D16).</aside>
+</section>

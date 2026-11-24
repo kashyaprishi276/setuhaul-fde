@@ -1,0 +1,13 @@
+<section id="data">
+<p class="eyebrow">What the data told us · top 4 of 30 audit findings</p>
+<h2>Promises are already breaking.</h2>
+<table style="font-size:26px">
+<tr><th style="width:8%">#</th><th style="width:62%">Finding</th><th style="width:30%">Evidence</th></tr>
+<tr><td>1</td><td>No one is told when nothing can be done: the evening reefer case went to an email address that doesn’t exist.</td><td>A22, A30</td></tr>
+<tr><td>2</td><td>Two loads are booked on docks too weak for them; the old chat assistant proposed one.</td><td>A15 · APT1014A</td></tr>
+<tr><td>3</td><td>All 3 yard trucks have no usable booking at 10:15, yet only 8 of 56 usable slots are booked.</td><td>baseline.json</td></tr>
+<tr><td>4</td><td>The “available slots” view lists 17 unusable slots. We never read it.</td><td>A14 · D9</td></tr>
+</table>
+<p class="foot">audit/findings.md: 30 findings (A01–A30), 13 clean checks, each with a numbered SQL query</p>
+<aside>Each finding has a SQL query in audit/. These four shaped the design: escalation must reach a real person (A22), feasibility must check weight and dock type (A15), and we read raw tables instead of the broken view (A14, decision D9).</aside>
+</section>

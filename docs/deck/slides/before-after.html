@@ -1,0 +1,15 @@
+<section id="before-after">
+<p class="eyebrow">Before vs after, on the same 4 Aug snapshot</p>
+<h2>No promise we can’t keep.</h2>
+<table>
+<tr><th style="width:46%">Measure</th><th style="width:27%">Before</th><th style="width:27%">With the service</th></tr>
+<tr><td>Bookings that break a dock or weight rule</td><td>1 of 2 (APT1014A)</td><td>0 of 2</td></tr>
+<tr><td>No-slot cases reaching a real person</td><td>0 (A22)</td><td>1 of 1, marked urgent</td></tr>
+<tr><td>Driver messages to a usable answer (median)</td><td>n/a</td><td>2</td></tr>
+<tr><td>Clarifying questions per conversation</td><td>n/a</td><td>median 0, max 2</td></tr>
+<tr><td>Solved without a coordinator</td><td>n/a</td><td>9 of 9</td></tr>
+<tr><td>Same scenarios with the live model</td><td>n/a</td><td>4 of 6 outcomes, 0 rule breaks</td></tr>
+</table>
+<p class="foot">eval/results/baseline.json · metrics.json (6 scenarios, 13 conversations) · demo-run2/demo.json</p>
+<aside>Scripted-model numbers are from make scenarios. The live-model row is demo run 2: in the 2 misses the model took a valid shorter route (it searched at once on “late by one hour”). The reply check stopped 2 replies before sending: one re-worded, one replaced by the fixed template. No unchecked time or dock reached a driver.</aside>
+</section>

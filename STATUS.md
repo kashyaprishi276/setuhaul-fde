@@ -46,16 +46,19 @@ read-aloud + dictation in Chrome is realistic; Punjabi speech unverified, a 10-m
 Open asks: approve read-only `GET /api/feasibility`; merge the D8 fix for Punjabi word times regardless.
 Aakash also feels the round-1 UI designs aren't strong enough.
 
-**Rishi's shift (2026-11-24 evening): UI direction decided (D17).** E "X-Ray" on board/stage + D's clearance
-card on the phone. `ui-design` and `ui-research-2` merged into `main` (docs only); `wip/ui-design` and
-`wip/ui-research-2` are superseded. Read-only `GET /api/feasibility` approved with D17.
+**Rishi's shift (2026-11-24 evening):** UI direction decided (D17: E "X-Ray" + D's clearance card; read-only
+`GET /api/feasibility` approved). `ui-design` + `ui-research-2` merged (docs). **Voice merged** (D18, `voice` branch
+`6bd1443`): `static/js/voice.js`, `input_mode` in the trace, `/voice-check`. Punjabi → roadmap. Readout filled
+(98.9% now reproducible: `make rescore`). **Deck drafted** (12 slides): [docs/deck/](docs/deck/README.md).
 
 **Next, in order (exact next step first):**
-1. **Voice + UI build:** write `docs/specs/voice-spec.md` and a UI build spec for D17 (in progress, Rishi's shift).
-   Then one fresh Opus agent per spec, separate branches and file ownership. Review, merge, `make test lint integrity
-   scenarios`, push, then `fly deploy --ha=false` and the smoke tests (race, L6, voice).
-2. **Readout and deck (Phase 5):** fill the ⏳ cells in `docs/client-readout.md` from `eval/results/*.json`
-   (multilingual 98.9%, scheduler table, demo run 2), then the 12-slide deck from `docs/deck-outline.md`.
+1. **UI build** (agent #8, branch `ui-build`, [spec](docs/specs/ui-build-spec.md)): review its screenshots, merge,
+   `make test lint integrity scenarios`, push. Then `fly deploy --ha=false` (Fly token from Aakash, privately)
+   and the smoke tests: race DRV006/SHP1006 vs DRV013/SHP1013, L6 DRV015/SHP1015, and voice.
+   **Voice laptop check (10 min, on the deployed `/voice-check`):** Hinglish dictation, the hi-IN reading of 11:50,
+   mic permission sticking on the Fly origin; flip `HINGLISH_TTS` to `hi-IN` only if the Hindi voice reads Latin text well.
+2. **Readout and deck (Phase 5):** readout numbers done; add a voice line after the laptop check. Deck: fill the
+   two placeholders (slide 7 screenshot, slide 11 voice) and refresh `docs/deck/`.
 3. Optional, costs money: rerun `make accuracy` (36 calls) to report the new scorer natively.
    Rerun `make demo` (~85 calls) only if code changed.
 4. Sat: code freeze 15:00, final `fly deploy --ha=false`, both smoke tests (runbook §3 step 4), warm-up.
@@ -104,7 +107,7 @@ Claude orchestrates, running parallel agents in git worktrees, one per track.
 
 | Task | Who | Started | Notes |
 |---|---|---|---|
-| Voice spec + UI build spec (D17), then build agents | Rishi + Claude | 2026-11-24 | UI direction picked: E + D phone card |
+| UI build agent #8 (`ui-build`) | Claude (agent) | 2026-11-24 | voice merged; UI awaiting review |
 
 ## Next up
 

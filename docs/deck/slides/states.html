@@ -1,0 +1,19 @@
+<section id="states" class="alt">
+<p class="eyebrow">State model</p>
+<h2>Shown is not held. Held is not booked.</h2>
+<div class="flow">
+<p class="pill off">shown (no claim)</p><x-shape kind="arrow-right" style="width:56px;height:28px;background:#14213D"></x-shape>
+<p class="pill held">HOLD · 5 min</p><x-shape kind="arrow-right" style="width:56px;height:28px;background:#14213D"></x-shape>
+<p class="pill booked">BOOKING</p>
+</div>
+<div class="flow" style="gap:24px">
+<p class="small">A hold ends as <b>EXPIRED</b> or <b>RELEASED</b>; a booking ends as <b>CANCELLED</b> only when a new one replaces it, in the same transaction.</p>
+</div>
+<div class="cards">
+<div class="card cold"><h3>One claim row per slot</h3><p class="note">At most one ACTIVE claim per slot, enforced by the database (ux_active_claim_per_slot). One index guards holds, bookings and seed bookings.</p></div>
+<div class="card cold d2"><h3>Long unloads claim two slots</h3><p class="note">A 75-min unload on a 60-min grid claims both slots in one transaction: SHP1005, SHP1009, SHP1014.</p></div>
+<div class="card cold d3"><h3>Re-checked at commit</h3><p class="note">Every hold and confirm re-runs feasibility on fresh rows inside the transaction. A shown option can still be refused.</p></div>
+</div>
+<p class="foot">docs/state-model.md · decisions 5, 6, D3, D6</p>
+<aside>Showing options never reserves anything. A hold lasts 5 minutes (D6, a setting, open question U4). Expiry is lazy: every capacity transaction first expires due holds, then claims. No background job to fail.</aside>
+</section>

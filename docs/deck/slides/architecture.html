@@ -1,0 +1,27 @@
+<section id="architecture">
+<p class="eyebrow">Architecture</p>
+<h2>Model words, code decides.</h2>
+<div class="row" style="align-items:stretch">
+<div class="lane words">
+<p class="tag">Model · words only</p>
+<ul>
+<li>Pull facts from messy driver text, in English, Hindi or Hinglish</li>
+<li>Pick one tool from the set the thread’s state allows</li>
+<li>Word the reply</li>
+</ul>
+</div>
+<div style="display:flex;align-items:center"><x-shape kind="arrow-right" style="width:72px;height:36px;background:#14213D"></x-shape></div>
+<div class="lane code d2">
+<p class="tag">Code · decides</p>
+<ul>
+<li>State machine allows only certain tools</li>
+<li>Feasibility: dock, weight, outages, hours</li>
+<li>Holds and bookings: one guarded transaction</li>
+<li>Reply check: times and docks from code</li>
+<li>Hand-off to a person who exists</li>
+</ul>
+</div>
+</div>
+<p class="foot">Python 3.12 · SQLite · FastAPI · Claude via OpenRouter (D13) · decisions D1, D7, D8</p>
+<aside>The worst the model can do is word a reply badly. If it states a time or dock code didn’t supply, the reply check rejects it, re-words once, then falls back to a fixed template. If it asks for a tool its state doesn’t allow, code refuses and logs it.</aside>
+</section>
