@@ -53,7 +53,18 @@ make demo                                              # scenarios against the r
 
 Rough cost: about 3 calls per driver message on `claude-opus-5-5`; the whole step is a few dollars.
 
-## 3. Deploy to Render (Fri)
+## 3. Deploy (Fly.io, decision D16)
+
+```sh
+brew install flyctl && fly auth login          # once, in a browser
+fly apps create setuhaul-fde-demo              # once
+fly secrets set ANTHROPIC_API_KEY=<OpenRouter key> SETUHAUL_DEMO_PASSCODE=<passcode> -a setuhaul-fde-demo
+fly deploy --ha=false                          # ONE machine: never scale above 1
+fly status && curl https://setuhaul-fde-demo.fly.dev/healthz
+```
+Then run the smoke tests in step 4 below on `https://setuhaul-fde-demo.fly.dev`.
+
+### Alternative: Render
 
 1. Render dashboard → **New → Blueprint** → connect `kashyaprishi276/setuhaul-fde` → it reads
    `render.yaml`.

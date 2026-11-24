@@ -1,0 +1,35 @@
+# Fly.io deployment for the hosted demo (decision D16). Exactly ONE always-on machine: the
+# no-double-booking guarantee needs every request to lock the same SQLite file, and the demo clock,
+# holds and turn cap live in one process. Deploy with `fly deploy --ha=false` (never 2 machines).
+# Secrets (set with `fly secrets set`, never committed): ANTHROPIC_API_KEY (the OpenRouter key),
+# SETUHAUL_DEMO_PASSCODE.
+app = "setuhaul-fde-demo"
+primary_region = "bom"  # Mumbai: closest to drivers in India
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  SETUHAUL_LLM_PROVIDER = "openrouter"
+  ANTHROPIC_BASE_URL = "https://openrouter.ai/api"
+  SETUHAUL_LLM_MODEL = "anthropic/claude-opus-5.5"
+  SETUHAUL_MAX_TURNS_PER_SESSION = "30"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"  # stays warm for the demo; a stop would also reset the demo state
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/healthz"
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "20s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
