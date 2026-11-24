@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-24T18:11:52+05:30",
+  "generated_at": "2026-11-24T18:27:36+05:30",
   "runs_per_race": 100,
   "total_runs": 335,
   "total_conflicts": 0,
@@ -19,10 +19,10 @@
       "runs": 100,
       "conflicts": 0,
       "outcomes": {
-        "A:CONFIRMED/B:TAKEN_BY_OTHER": 30,
-        "A:EXPIRED/B:HELD": 70
+        "A:CONFIRMED/B:TAKEN_BY_OTHER": 22,
+        "A:EXPIRED/B:HELD": 78
       },
-      "seconds": 0.68
+      "seconds": 0.58
     },
     "multi_slot_vs_single_slots": {
       "note": "75-min truck on D4 13:00+14:00 vs 45-min trucks on 13:00 and on 14:00",
@@ -30,10 +30,10 @@
       "runs": 100,
       "conflicts": 0,
       "outcomes": {
-        "multi_won": 15,
-        "singles_won": 85
+        "multi_won": 23,
+        "singles_won": 77
       },
-      "seconds": 1.43
+      "seconds": 1.51
     },
     "one_slot_10_drivers": {
       "note": "10 look-alike trucks confirm D4 13:00 at once",
@@ -44,7 +44,7 @@
         "confirm:CONFIRMED": 100,
         "hold:TAKEN_BY_OTHER": 900
       },
-      "seconds": 23.37
+      "seconds": 19.62
     },
     "one_slot_50_drivers": {
       "note": "50 look-alike trucks confirm D4 13:00 at once",
@@ -55,7 +55,7 @@
         "confirm:CONFIRMED": 10,
         "hold:TAKEN_BY_OTHER": 490
       },
-      "seconds": 21.2
+      "seconds": 15.23
     },
     "retries_and_duplicates": {
       "note": "20x same hold key + 1 resend with a new key, then 20x same confirm key",
@@ -66,7 +66,7 @@
         "bookings_created:1": 25,
         "holds_created:1": 25
       },
-      "seconds": 17.75
+      "seconds": 14.78
     }
   }
 }

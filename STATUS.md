@@ -3,7 +3,7 @@
 The shared progress log for this repo. Read it before you start, and update it before you push.
 
 **Last updated:** 2026-11-24 by Rishi
-**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 715 passed · `make integrity` → 335 races, 0 conflicts · `make scenarios` → 6/6 · **Lint:** run `make lint` before pushing
+**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 760 passed · `make integrity` → 335 races, 0 conflicts · `make scenarios` → 6/6 · **Lint:** run `make lint` before pushing
 
 ---
 
@@ -52,8 +52,8 @@ Aakash also feels the round-1 UI designs aren't strong enough.
 (98.9% now reproducible: `make rescore`). **Deck drafted** (12 slides): [docs/deck/](docs/deck/README.md).
 
 **Next, in order (exact next step first):**
-1. **UI build** (agent #8, branch `ui-build`, [spec](docs/specs/ui-build-spec.md)): review its screenshots, merge,
-   `make test lint integrity scenarios`, push. Then `fly deploy --ha=false` (Fly token from Aakash, privately)
+1. **UI build merged** (D17, `45fffe7`; 760 tests; screenshots in `docs/ui/build-screens/`). **Exact next step:**
+   `fly deploy --ha=false` (Fly token from Aakash, privately)
    and the smoke tests: race DRV006/SHP1006 vs DRV013/SHP1013, L6 DRV015/SHP1015, and voice.
    **Voice laptop check (10 min, on the deployed `/voice-check`):** Hinglish dictation, the hi-IN reading of 11:50,
    mic permission sticking on the Fly origin; flip `HINGLISH_TTS` to `hi-IN` only if the Hindi voice reads Latin text well.
@@ -107,7 +107,7 @@ Claude orchestrates, running parallel agents in git worktrees, one per track.
 
 | Task | Who | Started | Notes |
 |---|---|---|---|
-| UI build agent #8 (`ui-build`) | Claude (agent) | 2026-11-24 | voice merged; UI awaiting review |
+| Deploy + smoke tests | Rishi + Claude | 2026-11-24 | voice and UI merged; waiting for the Fly token |
 
 ## Next up
 
