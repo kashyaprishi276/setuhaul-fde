@@ -724,6 +724,7 @@ def _trace(
     facts: DriverFacts | None,
     state_before: ThreadState,
     now: datetime,
+    input_mode: str = "text",
 ) -> dict[str, Any]:
     """What happened this turn, for the UI's trace panel. Display only: built from what the loop
     already did, after the fact. The model's parts are `facts` and each step's `tool`; everything
@@ -749,6 +750,7 @@ def _trace(
         lost = {"result": turn.lost_outcome, **_slot(turn.lost[0]), "reason": turn.lost[1]}
     return {
         "at": now.isoformat(),
+        "input_mode": input_mode,  # D18: label only; the loop never reads it
         "state_before": state_before.value,
         "state_after": th.state.value,
         "facts": facts.model_dump(mode="json", exclude_defaults=True) if facts else None,
@@ -780,6 +782,7 @@ def handle_message(
     llm: LLMClient,
     clock: Clock,
     settings: Settings,
+    input_mode: str = "text",
 ) -> str:
     """Handle one inbound driver message and return the reply text. Creates the chat_threads and
     thread_state rows when missing (web threads: WEB-<8hex>-DRV013). Idempotent per message."""
@@ -868,7 +871,7 @@ def handle_message(
                         f"CM-{key}-0D",
                     ),
                 )
-            trace = _trace(th, turn, new, state_before, now)
+            trace = _trace(th, turn, new, state_before, now, input_mode)
             _save(conn, th, reply=reply, key=key, fp=fp, now=now, trace=trace)
             log.info("turn done state=%s kind=%s", th.state.value, content["kind"])
             return reply

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SetuHaul · voice check</title>
+<style>
+  body { font: 15px/1.45 system-ui, sans-serif; margin: 0 auto; max-width: 860px; padding: 16px; color: #111; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 22px 0 6px; border-bottom: 1px solid #ccc; padding-bottom: 3px; }
+  .muted { color: #666; }
+  .ok { color: #0a6b2d; font-weight: 600; }
+  .bad { color: #a40e0e; font-weight: 600; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 3px 6px; border-bottom: 1px solid #eee; }
+  button { font: inherit; padding: 8px 14px; margin: 4px 4px 4px 0; cursor: pointer; }
+  #talk { padding: 16px 26px; font-size: 17px; user-select: none; touch-action: none; }
+  #talk.on { background: #a40e0e; color: #fff; }
+  textarea { width: 100%; box-sizing: border-box; font: inherit; min-height: 64px; }
+  #interim { min-height: 1.4em; font-style: italic; color: #555; }
+  .line { margin: 8px 0; }
+  code { background: #f3f3f3; padding: 1px 4px; }
+</style>
+</head>
+<body>
+<h1>Voice check</h1>
+<p class="muted">Tests this browser's speech-to-text and text-to-speech for the demo (decision D18). This page
+never sends anything to the chat service.</p>
+
+<h2>Browser</h2>
+<table>
+  <tr><th>Secure context (HTTPS or localhost)</th><td id="secure"></td></tr>
+  <tr><th>SHVoice.supported().listen</th><td id="listen"></td></tr>
+  <tr><th>SHVoice.supported().speak</th><td id="speak"></td></tr>
+  <tr><th>Microphone permission</th><td id="mic"></td></tr>
+  <tr><th>Hinglish replies are spoken with</th><td id="hinglish"></td></tr>
+</table>
+
+<h2>Voice in (hold to talk)</h2>
+<label>Language
+  <select id="lang">
+    <option value="en-IN">en-IN · English</option>
+    <option value="hi-IN">hi-IN · हिन्दी / Hinglish</option>
+    <option value="pa-IN">pa-IN · ਪੰਜਾਬੀ (test only)</option>
+  </select>
+</label>
+<div class="line"><button id="talk" type="button">Hold to talk</button> <span id="listenState" class="muted"></span></div>
+<div id="interim"></div>
+<label for="final">Final transcript (editable, like the chat composer; never sent)</label>
+<textarea id="final"></textarea>
+<div id="listenError" class="bad"></div>
+
+<h2>Voice out</h2>
+<div id="tests"></div>
+
+<h2>Installed voices (<span id="voiceCount">0</span>)</h2>
+<table>
+  <thead><tr><th>Name</th><th>lang</th><th>localService</th><th>default</th></tr></thead>
+  <tbody id="voices"></tbody>
+</table>
+
+<script src="/static/js/voice.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  function yesno(el, v) { el.textContent = v ? "yes" : "no"; el.className = v ? "ok" : "bad"; }
+
+  if (!window.SHVoice) {
+    document.body.insertAdjacentHTML("afterbegin",
+      '<p class="bad">voice.js did not load (/static/js/voice.js).</p>');
+    return;
+  }
+  var V = window.SHVoice;
+  var sup = V.supported();
+  yesno($("secure"), !!window.isSecureContext);
+  yesno($("listen"), sup.listen);
+  yesno($("speak"), sup.speak);
+  $("hinglish").textContent = V.HINGLISH_TTS + " voice (HINGLISH_TTS in voice.js)";
+
+  // Microphone permission (not every browser supports querying it).
+  try {
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions.query({ name: "microphone" }).then(function (st) {
+        var show = function () { $("mic").textContent = st.state; };
+        show();
+        st.onchange = show;
+      }).catch(function () { $("mic").textContent = "unknown (query not supported)"; });
+    } else {
+      $("mic").textContent = "unknown (Permissions API missing)";
+    }
+  } catch (e) { $("mic").textContent = "unknown"; }
+
+  // Installed voices and the test lines.
+  var LINES = [
+    { lang: "en-IN", label: "English", text: "Dock D2 booked. Reach the gate by 11:50. Unloading starts 12:00." },
+    { lang: "hi-IN", label: "हिन्दी", text: "डॉक D2 बुक हो गया। गेट पर 11:50 तक पहुँचें। अनलोडिंग 12:00 बजे शुरू होगी।" },
+    { lang: V.replyLang("hinglish"), label: "Hinglish", text: "Dock D2 book ho gaya. Gate par 11:50 tak pahunchiye." }
+  ];
+
+  function voices() {
+    try { return window.speechSynthesis ? window.speechSynthesis.getVoices() : []; } catch (e) { return []; }
+  }
+
+  function render() {
+    var vs = voices();
+    $("voiceCount").textContent = String(vs.length);
+    var body = $("voices");
+    body.textContent = "";
+    vs.forEach(function (v) {
+      var tr = document.createElement("tr");
+      [v.name, v.lang, String(v.localService), v.default ? "yes" : ""].forEach(function (t) {
+        var td = document.createElement("td"); td.textContent = t; tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    var box = $("tests");
+    box.textContent = "";
+    LINES.forEach(function (line) {
+      var picked = V.pickVoice(vs, line.lang);
+      var div = document.createElement("div"); div.className = "line";
+      var btn = document.createElement("button"); btn.type = "button";
+      btn.textContent = "Speak test line · " + line.label + " (" + line.lang + ")";
+      var who = document.createElement("span");
+      who.className = picked ? "ok" : "bad";
+      who.textContent = picked ? picked.name + " [" + picked.lang + "]" : "no matching voice";
+      var said = document.createElement("div");
+      said.innerHTML = "<code></code>";
+      said.firstChild.textContent = V.cleanForSpeech(line.text);
+      btn.disabled = !sup.speak;
+      btn.addEventListener("click", function () {
+        V.speak(line.text, line.lang).then(function (ok) {
+          if (!ok) { who.className = "bad"; who.textContent = "not spoken: no matching voice"; }
+        });
+      });
+      div.appendChild(btn); div.appendChild(who); div.appendChild(said);
+      box.appendChild(div);
+    });
+  }
+  render();
+  try {
+    if (window.speechSynthesis) window.speechSynthesis.addEventListener("voiceschanged", render);
+  } catch (e) { /* ignore */ }
+
+  // Hold-to-talk.
+  var talk = $("talk");
+  var session = null;
+  if (!sup.listen) {
+    talk.textContent = "Type instead";
+    talk.disabled = true;
+    $("listenState").textContent = V.errorText("unsupported");
+  }
+  function start(ev) {
+    if (!sup.listen || session) return;
+    if (ev && ev.preventDefault) ev.preventDefault();
+    $("listenError").textContent = "";
+    $("interim").textContent = "";
+    talk.classList.add("on");
+    $("listenState").textContent = "listening (" + $("lang").value + ")…";
+    session = V.startListening($("lang").value, function (text) {
+      $("final").value = text;
+      $("final").focus();
+    }, {
+      onInterim: function (t) { $("interim").textContent = t; },
+      onError: function (code, msg) { $("listenError").textContent = code + ": " + msg; },
+      onEnd: function () {
+        talk.classList.remove("on");
+        $("listenState").textContent = "";
+        session = null;
+      }
+    });
+  }
+  function stop() { if (session) session.stop(); }
+  talk.addEventListener("pointerdown", start);
+  talk.addEventListener("pointerup", stop);
+  talk.addEventListener("pointerleave", stop);
+  talk.addEventListener("pointercancel", stop);
+  talk.addEventListener("keydown", function (e) { if ((e.key === " " || e.key === "Enter") && !e.repeat) start(e); });
+  talk.addEventListener("keyup", function (e) { if (e.key === " " || e.key === "Enter") stop(); });
+})();
+</script>
+</body>
+</html>
