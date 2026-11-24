@@ -76,6 +76,12 @@ on the merged result, push). UI branch merges docs only, any time.
 - **Per-turn trace built** (approved by Aakash): `/api/chat` returns `trace` (D14, `fb84e98`): model
   picks vs code decisions, outcome, lost race, reply check. The design agent got the exact shape.
 
+- **Live smoke tests after the D17 + voice deploy** (2026-11-24, `969a62b`): race DRV006/SHP1006 vs DRV013/SHP1013,
+  both picked at the same moment → SHP1006 HELD then CONFIRMED on D2 12:00 (SLOT-JAI-019); the board shows ONE booking.
+  DRV013's option was D2 11:00 (needs SLOT-JAI-018 + 019) → TAKEN_BY_OTHER + 3 new options. DRV006 wrote Hinglish and got
+  Hinglish replies, all D8 `passed`. L6 DRV015/SHP1015 → PERISHABLE_URGENT, URGENT, DELIVERED to the shift manager. Demo reset after.
+  Note: `trace.lost.slot_id` names the option's first slot (018), not the contested one (019); the stage works around it (D17 build report).
+
 ## Paid-call ledger (real model, via OpenRouter)
 
 | When | What | Calls | Approved by |
@@ -86,3 +92,4 @@ on the merged result, push). UI branch merges docs only, any time.
 | 2026-11-24 | `make demo` run 1 | 70 (~97k tokens) | Aakash |
 | 2026-11-24 | `make demo` run 2 | 85 (~124k tokens) | Aakash |
 | 2026-11-24 | Local container check + live smoke tests | ~4 + ~24 | Aakash |
+| 2026-11-24 | Live smoke tests after the D17 + voice deploy (6 driver messages, ~2–3 calls each) | ~15 (approved ≤24) | Rishi |
