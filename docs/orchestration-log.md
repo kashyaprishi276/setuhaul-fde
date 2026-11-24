@@ -52,6 +52,13 @@ on the merged result, push). UI branch merges docs only, any time.
   hinglish 98.3). It's exact, because the gold labels get the same resolution. The one real miss is `vague_time` on
   "paune ek baje tak" (MSG018 hi + hinglish). Not tuned: we don't tune against the test set.
 - **Integrity re-run after the scheduler merge:** 335 races, 0 conflicts (`eval/results/integrity.json`, 2026-11-24 12:00).
+- **Live demo run 1** (`eval/results/demo-run1/`): **2/6 scenarios on outcomes** (L1, L6), and 0 invariant,
+  reply-check, template or LLM failures. Main cause: the real model passed no shipment hint, so
+  DRV006/DRV007 were asked "which shipment?" (broke L3 t2, L4, L5). Fixed by D15 (code narrows from
+  words + ETA), plus prompt rules ("reach the gate by", no pronouns, load type as hint). L2 t1/t6:
+  the model searched straight away on "late by one hour" (allowed by the guard, LOW-confidence ETA)
+  where the script asked first. That's a valid choice, reported as an expectation mismatch, not changed.
+  Next: run 2 after Aakash's OK.
 - **Per-turn trace built** (approved by Aakash): `/api/chat` returns `trace` (D14, `fb84e98`): model
   picks vs code decisions, outcome, lost race, reply check. The design agent got the exact shape.
 
@@ -62,3 +69,4 @@ on the merged result, push). UI branch merges docs only, any time.
 | 2026-11-24 | Phase 0 probe | 2 requests (1 billed) | Aakash |
 | 2026-11-24 | `make test-llm` | 4 | Aakash |
 | 2026-11-24 | `make accuracy` (baseline) | 36 | Aakash |
+| 2026-11-24 | `make demo` run 1 | 70 (~97k tokens) | Aakash |
