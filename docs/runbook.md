@@ -57,8 +57,13 @@ Rough cost: about 3 calls per driver message on `claude-opus-5-5`; the whole ste
 
 1. Render dashboard → **New → Blueprint** → connect `kashyaprishi276/setuhaul-fde` → it reads
    `render.yaml`.
-2. Set the secrets when asked: `ANTHROPIC_API_KEY`, and `SETUHAUL_DEMO_PASSCODE` (pick something
-   to share with the mentors).
+2. Set the secrets when asked: `ANTHROPIC_API_KEY` = **the OpenRouter key** (`sk-or-…`, decision
+   D13; `render.yaml` already sets `ANTHROPIC_BASE_URL`, `SETUHAUL_LLM_PROVIDER=openrouter` and the
+   model id), and `SETUHAUL_DEMO_PASSCODE` (pick something to share with the mentors). Don't set
+   `ANTHROPIC_AUTH_TOKEN`.
+   Before deploying, the image can be checked locally (done 2026-11-24 with OrbStack):
+   `docker build -t setuhaul-demo:local . && docker run -p 18000:10000 -e PORT=10000
+   -e SETUHAUL_DEMO_PASSCODE=x --env-file .env setuhaul-demo:local`.
 3. Deploy, then open `https://<service>.onrender.com/healthz` → `{"ok": true, "now": "2026-08-04T10:15…"}`.
 4. Smoke test:
    - **Two-tab race:** open `/board` plus two `/chat` tabs as DRV006 (SHP1006) and DRV013
@@ -67,7 +72,8 @@ Rough cost: about 3 calls per driver message on `claude-opus-5-5`; the whole ste
    - **L6 escalation:** "Reset demo", then as DRV015 (SHP1015): *"Evening traffic. ETA 6:30. Can
      the reefer unload tonight?"*. You get an urgent hand-off on the board's escalation panel.
      The demo clock starts at 10:15, so the evening case is clearest in the recorded scenario run.
-5. Note the URL and passcode in STATUS.md, but **only on the private repo**.
+5. Note the URL in STATUS.md. Share the passcode with the team out of band. Don't commit it, even
+   to the private repo.
 
 **Check:** both smoke tests pass on the live URL. Record a screen capture of the two-tab race as a
 backup for the presentation.
