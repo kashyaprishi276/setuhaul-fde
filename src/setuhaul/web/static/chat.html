@@ -1,73 +1,132 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SetuHaul · driver chat</title>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
+<title>Driver chat · SetuHaul</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/tokens.css">
+<link rel="stylesheet" href="/static/ui.css">
+<link rel="stylesheet" href="/static/xray.css">
 <style>
-  :root{--green:#0b6e4f;--bg:#efeae2;--me:#d9fdd3;--bot:#fff;--ink:#1c2330;--muted:#5b6472}
-  *{box-sizing:border-box} body{margin:0;font:15px/1.45 system-ui,sans-serif;color:var(--ink);display:flex;height:100vh}
-  aside{width:300px;background:#fff;border-right:1px solid #ddd;overflow:auto}
-  aside h1{font-size:1rem;margin:0;padding:1rem;background:var(--green);color:#fff}
-  aside p{margin:.6rem 1rem;color:var(--muted);font-size:.85rem}
-  .drv{padding:.7rem 1rem;border-bottom:1px solid #eee;cursor:pointer} .drv:hover,.drv.on{background:#f0f6f3}
-  .drv b{display:block} .drv span{color:var(--muted);font-size:.82rem}
-  main{flex:1;display:flex;flex-direction:column;background:var(--bg)}
-  header{background:var(--green);color:#fff;padding:.8rem 1rem;display:flex;gap:1rem;align-items:center}
-  header .st{margin-left:auto;font-size:.8rem;background:#fff2;padding:.2rem .6rem;border-radius:99px}
-  header a{color:#fff;font-size:.85rem}
-  #log{flex:1;overflow:auto;padding:1rem;display:flex;flex-direction:column;gap:.5rem}
-  .m{max-width:70%;padding:.5rem .75rem;border-radius:8px;white-space:pre-wrap;box-shadow:0 1px 1px #0001}
-  .me{align-self:flex-end;background:var(--me)} .bot{align-self:flex-start;background:var(--bot)}
-  .sys{align-self:center;font-size:.8rem;color:var(--muted)}
-  .quick{display:flex;gap:.4rem;padding:.4rem 1rem}
-  .quick button{border:1px solid #c9ced6;background:#fff;border-radius:99px;padding:.3rem .8rem;cursor:pointer}
-  form{display:flex;gap:.5rem;padding:.7rem 1rem;background:#f0f0f0}
-  input{flex:1;font:inherit;padding:.6rem .8rem;border-radius:99px;border:1px solid #ccc}
-  form button{font:inherit;border:0;background:var(--green);color:#fff;border-radius:99px;padding:0 1.2rem;cursor:pointer}
-  button:disabled{opacity:.5}
-</style></head><body>
-<aside>
-  <h1>Pick a driver</h1>
-  <p>Seed drivers on 4 Aug 2026. The service already knows their shipments: type like a driver.</p>
-  <div id="drivers">Loading…</div>
-</aside>
-<main>
-  <header><b id="who">No driver selected</b><span class="st" id="state">—</span>
-    <a href="/board" target="_blank" rel="noopener">Open dock board ↗</a></header>
-  <div id="log"><div class="sys">Try: “Traffic after Shahpura. Reaching around 11:20. Any slot after 12?”</div></div>
-  <div class="quick" id="quick">
-    <button data-t="1">1</button><button data-t="2">2</button><button data-t="3">3</button>
-    <button data-t="YES">YES</button><button data-t="No">No</button></div>
-  <form id="f"><input id="t" placeholder="Type a message" autocomplete="off" disabled>
-    <button id="send" disabled>Send</button></form>
-</main>
-<script>
-let driver=null; const logEl=document.getElementById('log');
-function add(cls,text){const d=document.createElement('div');d.className='m '+cls;d.textContent=text;logEl.append(d);logEl.scrollTop=1e9}
-function sys(text){const d=document.createElement('div');d.className='sys';d.textContent=text;logEl.append(d);logEl.scrollTop=1e9}
-async function loadDrivers(){
-  const r=await fetch('/api/drivers'); if(r.status===401){location='/login';return}
-  const list=await r.json(); const box=document.getElementById('drivers'); box.textContent='';
-  for(const d of list){const el=document.createElement('div');el.className='drv';
-    el.innerHTML=`<b></b><span></span>`;el.querySelector('b').textContent=`${d.name} · ${d.driver_id}`;
-    el.querySelector('span').textContent=d.shipments.map(s=>`${s.shipment_id} → ${s.facility} (${s.dock_type})`).join(' · ');
-    el.onclick=()=>{document.querySelectorAll('.drv').forEach(x=>x.classList.remove('on'));el.classList.add('on');
-      driver=d.driver_id;document.getElementById('who').textContent=d.name;logEl.textContent='';
-      sys(`You are ${d.name}. Messages go to SetuHaul.`);for(const i of ['t','send'])document.getElementById(i).disabled=false;
-      document.getElementById('t').focus()};
-    box.append(el)}
-}
-async function send(text){
-  if(!driver||!text.trim())return; add('me',text);
-  const btn=document.getElementById('send');btn.disabled=true;
-  const body={driver_id:driver,text,client_msg_id:crypto.randomUUID()};
-  for(let attempt=0;attempt<2;attempt++){
-    try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
-      const j=await r.json(); if(!r.ok){sys(j.detail||j.error||'Error');break}
-      add('bot',j.reply); document.getElementById('state').textContent=`${j.state||''} · ${j.turns_left} left`; break}
-    catch(e){if(attempt===1)sys('Network problem: message not delivered.')}  // retry reuses client_msg_id
+  body{height:100vh;display:grid;grid-template-columns:260px minmax(380px,1fr) minmax(360px,440px);overflow:hidden}
+  .presenter{margin:12px;padding:12px;overflow:auto}
+  .presenter p{margin:.4em 0;color:var(--ledger-muted);font-size:var(--fs-xs)}
+  .presenter a{color:var(--ledger-accent)}
+  .stagewrap{display:grid;place-items:center;padding:16px;position:relative;overflow:hidden}
+  .stagewrap .desk-tag{position:absolute;top:14px;left:18px}
+  .seam{border-left:3px dashed var(--ledger-rule-strong);display:flex;flex-direction:column;overflow:auto;background:var(--ledger-bg)}
+  .seam .desk-tag{padding:14px 14px 8px}
+  .seam .tr{background:var(--ledger-surface);margin:0 12px;border:1px solid var(--ledger-rule);flex:0 0 auto}
+  .seam .checklist{margin:12px 12px 0;font-size:14px}
+  .shown{margin:12px;padding:10px 12px;background:var(--ledger-surface);border:1px solid var(--ledger-rule);font-size:var(--fs-sm)}
+  .shown h3{margin:0 0 6px;font:600 var(--fs-xs)/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ledger-muted)}
+  .shown ol{margin:0;padding-left:20px;font-family:var(--font-mono)}
+  .shown .note{color:var(--ledger-muted);font-size:var(--fs-xs);margin:6px 0 0}
+  .demo-toggle{display:none}
+  .banner{position:absolute;left:0;right:0;top:0;z-index:5}
+  @media (max-width:1100px){body{grid-template-columns:240px 1fr}.seam{display:none}}
+  /* the driver's view: 360 px and below, the phone is the whole screen */
+  @media (max-width:720px){
+    body{display:block;height:100vh}
+    .presenter{display:none;position:fixed;inset:44px 8px auto 8px;z-index:20;max-height:70vh;margin:0}
+    body.show-demo .presenter{display:block}
+    .stagewrap{padding:0;height:100vh;display:block}
+    .stagewrap .desk-tag{display:none}
+    .wd-phone{border:0;border-radius:0;width:100%;height:100%;box-shadow:none}
+    .clear .cr b{font-size:36px}
+    .demo-toggle{display:block;position:fixed;top:6px;right:8px;z-index:21;font:700 11px/1 var(--font-mono);padding:6px 8px;background:var(--ledger-surface);border:2px dashed var(--ledger-rule-strong);color:var(--ledger-ink);cursor:pointer}
+    .wd-status{padding-right:72px}
   }
-  btn.disabled=false;
-}
-document.getElementById('f').onsubmit=e=>{e.preventDefault();const t=document.getElementById('t');send(t.value);t.value=''};
-document.getElementById('quick').onclick=e=>{if(e.target.dataset.t)send(e.target.dataset.t)};
-loadDrivers();
-</script></body></html>
+</style>
+</head>
+<body class="desk-words">
+<aside class="presenter tooling" aria-label="Demo control (presenter only)">
+  <div class="tl">Demo control · presenter only</div>
+  <p>Not part of the driver’s product. Drivers never choose who they are: the service knows them from their phone number.</p>
+  <div class="tl" style="margin-top:12px">Act as driver</div>
+  <div id="drivers"><p>Loading seed drivers…</p></div>
+  <div class="tl" style="margin-top:12px">Try saying</div>
+  <div id="says"></div>
+  <p style="margin-top:12px"><a href="/board" target="_blank" rel="noopener">Open dock ledger ↗</a> · <a href="/stage">Stage view</a></p>
+</aside>
+<button class="demo-toggle" id="dt" type="button" aria-expanded="false">DEMO ▾</button>
+<main class="stagewrap">
+  <div class="banner err" id="down" hidden role="alert"></div>
+  <span class="desk-tag words"><i></i>Words desk · what the driver sees</span>
+  <div id="phone"></div>
+</main>
+<aside class="seam desk-ledger" aria-label="This turn: model versus code">
+  <span class="desk-tag ledger"><i></i>The seam · this turn</span>
+  <div id="trace"></div>
+  <div class="checklist off" id="checklist">Code's verdicts for this truck appear after the first reply.</div>
+  <section class="shown" id="shown"><h3>Shown to this driver</h3><p class="note">Nothing shown yet.</p></section>
+</aside>
+<div class="overlay" id="auth" hidden role="dialog" aria-modal="true" aria-labelledby="authh"><div class="card"><h2 id="authh">Demo pass expired</h2><p>The server asked for the passcode again (401). Your last message was not processed, so nothing was held or booked.</p><a href="/login?expired=1">Enter passcode</a></div></div>
+<script src="/static/js/core.js"></script>
+<script src="/static/js/voice.js"></script>
+<script src="/static/js/lens.js"></script>
+<script src="/static/js/phone.js"></script>
+<script src="/static/js/trace.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id), T = SH.time;
+  const SAYS = {
+    DRV006: ['Traffic after Shahpura. Reaching around 11:20. Any slot after 12?', 'Bhai Shahpura ke baad jam hai, 11:20 tak pahunchunga. 12 ke baad koi slot?'],
+    DRV013: ['Late by one hour, reaching 11:00.', 'भाई एक घंटा लेट हूँ, 11:00 तक पहुँचूँगा।'],
+    DRV001: ['What slots are possible after 1 PM if I reach around 12:45?', 'Anything later in the afternoon? I want to compare.'],
+    DRV015: ['Evening traffic. ETA 6:30. Can the reefer unload tonight?'],
+  };
+  const phone = new SH.Phone($('phone'), {
+    voiceLang: 'en-IN',
+    onturn: (t) => { trace.render(t); shown(t); verdicts(t); $('down').hidden = true; },
+    onerror: (k) => {
+      if (k === 'auth') $('auth').hidden = false;
+      if (k === 'down') { const d = $('down'); d.hidden = false; d.innerHTML = '<span class="g">!</span><div><b>Can’t reach the service.</b> The message wasn’t delivered and nothing changed. Tap “retry” on the message: it resends with the same message id, so it can’t run twice.</div>'; }
+    },
+  });
+  const trace = new SH.Trace($('trace'));
+  async function verdicts(t) {
+    const ship = (t.thread && t.thread.shipment_id) || null;
+    if (!ship) return;
+    SH.Lens.checklist($('checklist'), await SH.Lens.load(ship), { shipment: ship });
+  }
+  function shown(t) {
+    const el = $('shown'), th = t.thread;
+    if (!th) { el.innerHTML = '<h3>Shown to this driver</h3><p class="note">Thread view not available on this server (needs GET /api/thread/{id}).</p>'; return; }
+    const held = th.facts_json && th.facts_json.held;
+    el.innerHTML = `<h3>Shown to this driver · ${SH.esc(th.thread_id)} · ${SH.esc(SH.LANG[th.language] || th.language)}</h3>` +
+      (th.options_json.length ? `<ol>${th.options_json.map((o) => `<li>${SH.esc(o.dock_code)} ${T.hhmm(o.slot_start)} · gate by ${T.hhmm(o.report_by)}</li>`).join('')}</ol><p class="note">Shown is not held. Nothing is reserved until the driver picks a number and code places a hold.</p>` : '<p class="note">No options on screen.</p>') +
+      (held && th.state !== 'OPTIONS_SHOWN' ? `<p class="note">${th.state === 'CONFIRMED' ? 'Booked' : 'Held'}: ${SH.esc(held.dock_code)} ${T.hhmm(held.slot_start)} (${SH.esc(held.slot_ids.join(', '))})</p>` : '');
+  }
+  async function loadDrivers() {
+    let list;
+    try { const r = await SH.api('/api/drivers'); if (r.status === 401) { $('auth').hidden = false; return; } list = await r.json(); }
+    catch (e) { $('drivers').innerHTML = '<p>Can’t load drivers: service unreachable. <button class="btn" id="rl">Retry</button></p>'; $('rl').onclick = loadDrivers; return; }
+    const box = $('drivers'); box.innerHTML = '';
+    for (const d of list) {
+      const b = document.createElement('button'); b.className = 'drv-btn'; b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+      b.innerHTML = `<b>${SH.esc(d.name)}</b> · ${SH.esc(d.driver_id)}<small>${d.shipments.map((s) => `${SH.esc(s.shipment_id)} · ${SH.esc(s.dock_type)} · planned ${T.hhmm(s.planned_eta)}`).join('<br>')}</small>`;
+      b.onclick = () => pick(d, b);
+      box.append(b);
+    }
+    const first = list.find((d) => d.driver_id === (new URLSearchParams(location.search).get('driver') || 'DRV006'));
+    if (first) pick(first, box.children[list.indexOf(first)]);
+  }
+  function pick(d, b) {
+    document.querySelectorAll('.drv-btn').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    phone.setDriver(d);
+    $('says').innerHTML = '';
+    for (const s of SAYS[d.driver_id] || []) { const x = document.createElement('button'); x.className = 'say'; x.type = 'button'; x.textContent = s; if (/[ऀ-ॿ]/.test(s)) x.lang = 'hi'; x.onclick = () => { phone.send(s, null, 'text'); document.body.classList.remove('show-demo'); }; $('says').append(x); }
+    document.body.classList.remove('show-demo');
+  }
+  $('dt').onclick = () => { const on = document.body.classList.toggle('show-demo'); $('dt').setAttribute('aria-expanded', String(on)); };
+  const sync = async () => { try { const r = await SH.api('/healthz'); const j = await r.json(); SH.clock.sync(j.now); } catch (e) { /* the phone clock waits */ } };
+  sync(); setInterval(sync, 30000);
+  SH.theme();
+  loadDrivers();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
+<title>Demo stage · SetuHaul</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/tokens.css">
+<link rel="stylesheet" href="/static/ui.css">
+<link rel="stylesheet" href="/static/xray.css">
+<style>
+  body{height:100vh;overflow:hidden;display:grid;grid-template-rows:auto 1fr}
+  .script{display:flex;align-items:center;gap:8px;padding:6px 12px;border-width:0 0 2px 0;min-width:0}
+  .script .tl{margin-right:4px;white-space:nowrap}
+  .script button{font:600 14px/1 var(--font-mono);padding:8px 10px;border:1.5px solid var(--ledger-ink);background:var(--ledger-surface);color:var(--ledger-ink);cursor:pointer;border-radius:var(--r-ledger);white-space:nowrap}
+  .script button:hover{background:var(--ledger-raised)}
+  .script .sp{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .script .clock{font:600 var(--fs-lg)/1 var(--font-mono);color:var(--now);white-space:nowrap}
+  .script a.btn{white-space:nowrap}
+  .stage{display:grid;grid-template-columns:auto 300px minmax(0,1fr);min-height:0}
+  .phones{display:flex;gap:10px;padding:10px;align-items:stretch}
+  .phones .wd-phone{--pw:290px;width:290px;height:calc(100vh - 72px);border-width:6px;border-radius:22px}
+  .phones .wd-phone.b{border-width:9px}
+  .phones .wd-phone .msg{font-size:16px}
+  .phones .clear .cr b{font-size:30px}
+  .phones .wd-head{padding:4px 10px 6px}
+  .phones .wd-head b{font-size:15px}
+  .phones .wd-head small{display:none}
+  .phones .wd-av{width:30px;height:30px;font-size:12px}
+  .trychip{flex:1;text-align:left;border:2px dashed var(--phone-a);background:var(--words-surface);color:var(--words-ink);border-radius:10px;padding:6px 10px;cursor:pointer;font:16px/1.5 var(--font-words)}
+  .trychip small{display:block;font:700 11px/1.2 var(--font-mono);letter-spacing:.08em;color:var(--phone-a);text-transform:uppercase}
+  /* words column: driver said → model read → model worded (wired to cells) → code decided */
+  .words{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-left:3px dashed var(--ledger-rule-strong);border-right:3px dashed var(--ledger-rule-strong);background:var(--ledger-bg);overflow:auto;min-height:0}
+  .words .wh{display:flex;align-items:center;gap:8px;font:700 13px/1.2 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ledger-muted)}
+  .words .who{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:12px}
+  .words .who.a{background:var(--phone-a)} .words .who.b{background:var(--phone-b);border-radius:3px}
+  .words .blk{background:var(--ledger-surface);border:1px solid var(--ledger-rule);padding:8px 10px}
+  .words .blk>small{display:block;font:700 11px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+  .words .said{font:16px/1.5 var(--font-words);background:var(--words-surface);color:var(--words-ink);border-color:var(--words-line)}
+  .words .said>small,.words .worded>small,.words .read>small{color:var(--model)}
+  .words .read .tr-chips .chip{font-size:14px}
+  .words .worded{font:16px/1.55 var(--font-words);background:var(--words-surface);color:var(--words-ink);border:1.5px solid var(--model);border-radius:12px 12px 12px 3px}
+  .words .worded .d8{display:inline-block;margin-top:6px;font:700 14px/1.2 var(--font-mono);color:var(--code);border:1.5px solid var(--code);padding:2px 6px;white-space:nowrap}
+  .words .decided{border:1.5px solid var(--code)}
+  .words .decided>small{color:var(--code)}
+  .words .decided .dec .ds{font-size:17px}
+  .words .decided .dec .de{font-size:12px}
+  .words .empty{font-size:16px}
+  .words :lang(hi){line-height:1.8}
+  .ledger{display:flex;flex-direction:column;gap:8px;padding:10px 12px;min-width:0;overflow:auto}
+  .ledger h2{margin:0;font:700 var(--fs-xs)/1.2 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ledger-muted);display:flex;justify-content:space-between;gap:8px}
+  .ledger .lg-board{--row:50px}
+  .ledger .lg-board .slot{font-size:13px}
+  .ledger .checklist{font-size:17px}
+  .ledger .checklist .cl-why{font-size:13px}
+  .racecap{border:2px solid var(--ledger-ink);background:var(--ledger-surface);padding:8px 12px}
+  .racecap[hidden]{display:none}
+  .racecap .big{font:700 24px/1.25 var(--font-ledger);color:var(--ledger-ink)}
+  .racecap .sm{font:14px/1.4 var(--font-mono);color:var(--ledger-muted);margin-top:4px}
+  .racecap .sm b{color:var(--ledger-ink)}
+  .racecap .lose{color:var(--bad);font-weight:700;white-space:nowrap}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pair .verdict{font-size:13px}.pair .verdict .big{font-size:var(--fs-md)}
+  .pair .ho summary{padding:8px 10px}
+  .pair .ho .why{font-size:15px}
+  .mini-legend{font:13px/1.4 var(--font-mono);color:var(--ledger-muted);margin:0}
+  .banner{margin:0}
+  @media (max-width:1366px){
+    .stage{grid-template-columns:auto 280px minmax(0,1fr)}
+    .phones .wd-phone{--pw:270px;width:270px}
+    .phones .clear .cr b{font-size:27px}
+    .script .tl{display:none}
+    .script button{font-size:13px;padding:7px 8px}
+    .pair{grid-template-columns:1fr}
+  }
+  /* 720p projector: the board and the race caption must fit without scrolling */
+  @media (max-height:800px){
+    .ledger{gap:6px;padding:8px 10px}
+    .ledger .lg-board{--row:40px}
+    .ledger .checklist{font-size:16px;padding:6px 10px}
+    .ledger .checklist .cl-why{font-size:12px;margin-top:2px}
+    .mini-legend{display:none}
+    .racecap .big{font-size:24px}
+    .racecap .sm{font-size:13px}
+    .words{gap:6px;padding:8px 10px}
+    .words .blk{padding:6px 8px}
+    .words .read .tr-chips .chip{font-size:13px}
+  }
+</style>
+</head>
+<body class="desk-ledger">
+<div class="script tooling" role="toolbar" aria-label="Presenter script">
+  <span class="tl">Stage · presenter</span>
+  <button type="button" id="s1">① both report delay</button>
+  <button type="button" id="s2">② both pick 1</button>
+  <button type="button" id="s3">③ winner says YES</button>
+  <button type="button" id="s4">④ B → DRV015 reefer</button>
+  <span class="replay-badge" id="replay" hidden>▶ REPLAY · recorded run 2</span>
+  <span class="sp"><span class="clock" id="clock">--:--:--</span><button type="button" id="theme" aria-label="Switch colour theme">◐</button><a class="btn tool" href="/board">ledger</a><button type="button" id="reset">↺ reset</button></span>
+</div>
+<div class="stage">
+  <section class="phones desk-words" aria-label="Two driver phones">
+    <div id="pa"></div><div id="pb"></div>
+  </section>
+  <section class="words" aria-label="Words to code: the latest turn" id="words">
+    <div class="wh">Words → code</div>
+    <p class="empty">Loading…</p>
+  </section>
+  <section class="ledger" aria-label="Ledger desk">
+    <div class="banner warn" id="stale" hidden role="alert"></div>
+    <div class="checklist off" id="checklist">Code's verdicts light up for whoever speaks.</div>
+    <h2><span>Jaipur · 11:00–14:00 · live from the database</span><span id="fresh"></span></h2>
+    <div id="board"></div>
+    <p class="mini-legend">lit = code says it fits this truck · hatched = refused (hover for code's reason) · ① ② ③ = the phone's buttons · ◔ held · ● booked</p>
+    <div class="racecap" id="race" hidden aria-live="polite"></div>
+    <div class="pair"><div><h2><span>Hand-offs</span><span id="hocount">0</span></h2><div id="handoffs"></div></div><div><h2><span>Proof</span></h2><div class="verdict" id="verdict"></div></div></div>
+  </section>
+</div>
+<div class="overlay" id="auth" hidden role="dialog" aria-modal="true" aria-labelledby="authh"><div class="card"><h2 id="authh">Demo pass expired</h2><p>The server asked for the passcode again (401). Nothing was held or booked by the last action.</p><a href="/login?expired=1">Enter passcode</a></div></div>
+<div class="sr" role="status" aria-live="polite" id="live"></div>
+<script src="/static/js/core.js"></script>
+<script src="/static/js/voice.js"></script>
+<script src="/static/js/board.js"></script>
+<script src="/static/js/lens.js"></script>
+<script src="/static/js/phone.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id), T = SH.time, E = SH.esc;
+  let drivers = [];
+  const turns = { a: null, b: null };
+  let speaker = null, race = null, polls = 0;
+  const board = new SH.Board($('board'), { from: '11:00', to: '14:00', compact: true, legend: false, onsay: (t) => { $('live').textContent = t; }, onhover: (s, on) => board.highlight(s, on) });
+  const handoffs = new SH.Handoffs($('handoffs'), { count: $('hocount'), openFirst: true });
+  const wires = new SH.Wires();
+  const onerror = (k) => { if (k === 'auth') $('auth').hidden = false; };
+  const pa = new SH.Phone($('pa'), { cls: 'a', badge: 'A', voiceLang: 'hi-IN', onturn: (t) => onturn('a', t), onerror });
+  const pb = new SH.Phone($('pb'), { cls: 'b', badge: 'B', voiceLang: 'en-IN', onturn: (t) => onturn('b', t), onerror });
+  const phones = { a: pa, b: pb };
+  const shipOf = (k) => { const t = turns[k]; return (t && t.thread && t.thread.shipment_id) || (phones[k].driver && phones[k].driver.shipments[0] && phones[k].driver.shipments[0].shipment_id) || null; };
+
+  /* ---------- live turns ---------- */
+  async function lenses() {
+    const ks = ['a', 'b'].filter((k) => turns[k]);
+    const got = await Promise.all(ks.map((k) => SH.Lens.load(shipOf(k))));
+    ks.forEach((k, i) => board.setLens(k, got[i]));
+    if (speaker) {
+      board.useLens(speaker);
+      const j = board.lensOf(speaker);
+      SH.Lens.checklist($('checklist'), j, { shipment: shipOf(speaker), badge: speaker.toUpperCase(), cls: speaker });
+    }
+    rewire();
+  }
+  function onturn(k, t) {
+    if (replaying) goLive();
+    t.prev = turns[k] ? turns[k].thread : null;
+    turns[k] = t; speaker = k;
+    const tr = t.res.trace;
+    if (tr && tr.lost) {
+      const prevOpt = t.prevThread && (t.prevThread.options_json || []).find((o) => o.slot_ids[0] === tr.lost.slot_id);
+      race = { loser: k, lost: tr.lost, driver: t.driver.driver_id, ship: shipOf(k), slot_ids: prevOpt ? prevOpt.slot_ids.slice() : [tr.lost.slot_id], dock: tr.lost.dock, start: tr.lost.start };
+    } else if (race && race.loser === k && tr && tr.outcome && tr.outcome.result === 'CONFIRMED') { /* keep the race on screen */ }
+    words(k, t);
+    lenses();
+    poller.tick();
+  }
+  function words(k, t) {
+    const tr = t.res.trace;
+    const facts = tr && tr.facts ? Object.entries(tr.facts).filter(([key]) => ['eta_time', 'delay_minutes', 'delay_reason', 'earliest_wanted', 'intent', 'chosen_option', 'language', 'latest_finish'].includes(key)) : [];
+    const hi = /[ऀ-ॿ]/.test(t.text);
+    $('words').innerHTML = `<div class="wh"><span class="who ${k}">${k.toUpperCase()}</span>${E(t.driver.driver_id)} · ${E(shipOf(k) || '')} · live${t.inputMode === 'voice' ? ' · by voice' : ''}</div>
+      <div class="blk said" lang="${hi ? 'hi' : 'en'}"><small>Driver said</small><span id="wsaid"></span></div>
+      <div class="blk read"><small>Model read</small><div class="tr-chips">${facts.length ? facts.map(([key, v]) => `<span class="chip llm">${E(key)} ${E(SH.LANG[v] && key === 'language' ? SH.LANG[v] : v)}</span>`).join('') : '<span class="mono">no facts (model not used)</span>'}</div></div>
+      <div class="blk worded"><small>Model worded the reply</small><div id="wreply"></div><span class="d8">${E(SH.D8(tr && tr.reply_check))}</span></div>
+      <div class="blk decided"><small>Code decided</small>${SH.decisionsHTML(SH.decisions(tr, t.res.state))}</div>`;
+    $('wsaid').textContent = t.text;
+    rewire();
+  }
+  // Lines only to cells code lit for this truck: its offered ranks, its held/booked slot, the slot it lost.
+  function rewire() {
+    if (!speaker || !turns[speaker]) { wires.set([]); return; }
+    const t = turns[speaker], tr = t.res.trace;
+    const el = $('wreply'); if (!el) return;
+    const cells = [];
+    const L = board.lensOf(speaker);
+    if (L) for (const s of L.slots) if (s.offered_rank && !s.past) cells.push({ slot_id: s.slot_id, dock_code: s.dock_code, hhmm: T.hhmm(s.start) });
+    for (const o of [tr && tr.outcome, tr && tr.lost]) if (o && o.slot_id && o.dock && o.start) cells.push({ slot_id: o.slot_id, dock_code: o.dock, hhmm: o.start });
+    SH.wire(el, t.res.reply, cells);
+    const pairs = [...el.querySelectorAll('.tok.wired')].map((tok) => [tok, board.cell(tok.dataset.slot)]).filter(([, c]) => c);
+    el.style.setProperty('--lens', `var(--phone-${speaker})`);
+    wires.set(pairs, speaker);
+  }
+  // The race, from the loser's trace + the board poll (who holds the contested slot), never click timing.
+  function drawRace(b) {
+    const box = $('race');
+    if (!race || !b) { box.hidden = true; board.setRace(null); return; }
+    const by = new Map(b.slots.map((s) => [s.slot_id, s]));
+    const held = race.slot_ids.map((id) => by.get(id)).filter((s) => s && (s.state === 'HELD' || s.state === 'BOOKED') && s.shipment_id && s.shipment_id !== race.ship);
+    const ids = held.length ? held.map((s) => s.slot_id) : race.slot_ids;
+    const winShip = held.length ? held[0].shipment_id : null;
+    const winKey = ['a', 'b'].find((k) => k !== race.loser && shipOf(k) === winShip) || null;
+    board.setRace({ slot_ids: ids, winner: winKey, winnerShip: winShip });
+    const docks = Object.fromEntries((b.docks || []).map((d) => [d.dock_id, d.dock_code]));
+    const first = by.get(ids[0]);
+    const where = first ? `${docks[first.dock_id] || ''} ${T.hhmm(first.start)} · ${ids.join(' + ')}` : ids.join(', ');
+    box.hidden = false;
+    box.innerHTML = `<div class="big">1 slot · 1 claim row · unique index → the second write is refused</div>
+      <div class="sm"><b>${E(where)}</b>: ${winShip ? `<b>${E(winShip)}</b> holds the claim (${E(held[0].state)})` : 'the winning claim has since gone'} · <span class="lose">${E(race.driver)} refused: ${E(race.lost.result || 'not booked')}</span> · re-checked at commit, inside one transaction</div>`;
+  }
+
+  /* ---------- board ---------- */
+  const poller = new SH.Poller(async () => {
+    const r = await SH.api('/api/board');
+    if (r.status === 401) { $('auth').hidden = false; throw new Error('401'); }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const b = await r.json(); board.update(b); handoffs.update(b.handoffs); $('auth').hidden = true;
+    drawRace(b);
+    if (speaker && ++polls % 3 === 0) lenses();
+  }, 2000);
+  poller.onstatus = (p) => {
+    const stale = p.fails >= 2 || p.ageMs() > 6000;
+    board.setStale(stale && p.lastOk != null);
+    $('fresh').textContent = p.lastOk == null ? '' : `updated ${Math.round(p.ageMs() / 1000)} s ago`;
+    const s = $('stale'); s.hidden = !(stale && p.err && p.err.message !== '401');
+    if (!s.hidden) s.innerHTML = `<span class="g">!</span><div><b>Ledger is stale (${Math.round(p.ageMs() / 1000)} s).</b> The service isn’t answering. Retrying every 2 s.</div>`;
+  };
+  poller.start();
+  setInterval(() => { poller.onstatus(poller); const n = SH.clock.now(); if (n != null) $('clock').textContent = T.hms(T.iso(n)); }, 250);
+  (async () => { try { const r = await SH.api('/api/integrity'); SH.verdict($('verdict'), r.ok ? await r.json() : null, true); } catch (e) { SH.verdict($('verdict'), null); } })();
+
+  /* ---------- attract loop: the recorded L4 race, always badged, never live ---------- */
+  let replaying = false, replayT = null, replayData = null;
+  function replayWords(t, i, n) {
+    const k = t.driver === 'DRV006' ? 'a' : 'b';
+    const chosen = (t.chosen || []).map((c) => c.action).join(', ') || 'no tool';
+    $('words').innerHTML = `<div class="wh"><span class="replay-badge">REPLAY · recorded run 2</span></div>
+      <div class="wh"><span class="who ${k}">${k.toUpperCase()}</span>${E(t.driver)} · L4 turn ${t.index} · as recorded</div>
+      <div class="blk said"><small>Driver said</small><span class="rs"></span></div>
+      <div class="blk worded"><small>Model worded the reply (recorded)</small><div class="rr"></div></div>
+      <div class="blk decided"><small>Recorded outcome</small><div class="dec"><div class="ds">Model picked ${E(chosen)}; code left the thread ${E(t.state)}.</div><div class="de">${E(t.state)} · from ${E(replayData.source)}</div></div></div>
+      <p class="mini-legend">Recorded ${E(replayData.client || '')} run, ${i + 1}/${n}. No request is made. Any click goes live.</p>`;
+    $('words').querySelector('.rs').textContent = t.text;
+    $('words').querySelector('.rr').textContent = t.reply;
+  }
+  function tryChip() {
+    const hi = replayData && replayData.try_saying && replayData.try_saying.text;
+    if (!hi) return;
+    const c = document.createElement('div'); c.setAttribute('role', 'button'); c.tabIndex = 0; c.className = 'trychip'; c.id = 'try'; c.lang = 'hi';
+    c.innerHTML = '<small>Try saying · हिन्दी</small>'; c.append(document.createTextNode(hi));
+    pa.quick.innerHTML = ''; pa.quick.append(c);
+  }
+  async function startReplay() {
+    try { const r = await SH.api('/api/replay/l4'); replayData = r.ok ? await r.json() : null; } catch (e) { replayData = null; }
+    if (!replayData || turns.a || turns.b) { if (!turns.a && !turns.b) $('words').innerHTML = '<div class="wh">Words → code</div><p class="empty">Press ① or type on a phone. Each turn shows here: what the driver said, what the model read and worded, and what code decided.</p>'; return; }
+    replaying = true; $('replay').hidden = false;
+    const seq = replayData.turns.filter((t) => t.driver === 'DRV006' || t.driver === 'DRV013');
+    let i = 0;
+    const step = () => {
+      if (!replaying) return;
+      if (i === 0) { pa.log.innerHTML = ''; pb.log.innerHTML = ''; tryChip(); }
+      const t = seq[i];
+      (t.driver === 'DRV006' ? pa : pb).replayTurn(t);
+      replayWords(t, i, seq.length);
+      i = (i + 1) % seq.length;
+      replayT = setTimeout(step, i === 0 ? 6000 : 3200);
+    };
+    step();
+  }
+  function goLive() {
+    if (!replaying) return;
+    replaying = false; clearTimeout(replayT); $('replay').hidden = true;
+    pa.log.innerHTML = ''; pb.log.innerHTML = ''; pa.quick.innerHTML = '';
+    if (!turns.a && !turns.b) $('words').innerHTML = '<div class="wh">Words → code</div><p class="empty">Live. Each turn shows here.</p>';
+  }
+  // The first presenter click (or any send) resets the stage to live.
+  document.addEventListener('pointerdown', (e) => {
+    if (!replaying) return;
+    const chip = e.target.closest && e.target.closest('#try');
+    const text = chip ? replayData.try_saying.text : null;
+    goLive();
+    if (text) { e.preventDefault(); setTimeout(() => pa.send(text, null, 'text'), 0); }
+  }, true);
+  document.addEventListener('keydown', () => goLive(), true);
+
+  (async () => {
+    try {
+      const r = await SH.api('/api/drivers'); drivers = await r.json();
+      const d = (id) => drivers.find((x) => x.driver_id === id);
+      pa.setDriver(d('DRV006')); pb.setDriver(d('DRV013'));
+    } catch (e) { /* phones show "pick a driver" */ }
+    startReplay();
+  })();
+  const SAY = { DRV006: 'Traffic after Shahpura. Reaching around 11:20. Any slot after 12?', DRV013: 'Late by one hour, reaching 11:00.', DRV015: 'Evening traffic. ETA 6:30. Can the reefer unload tonight?' };
+  $('s1').onclick = () => { pa.send(SAY[pa.driver.driver_id] || 'Running late', null, 'text'); pb.send(SAY[pb.driver.driver_id] || 'Running late', null, 'text'); };
+  $('s2').onclick = () => { race = null; pa.send('1', null, 'text'); pb.send('1', null, 'text'); };
+  $('s3').onclick = () => { const p = pa.state === 'HELD' ? pa : pb.state === 'HELD' ? pb : null; if (p) p.send('YES', null, 'text'); else $('live').textContent = 'Nobody holds a slot right now.'; };
+  $('s4').onclick = () => { const d = drivers.find((x) => x.driver_id === 'DRV015'); if (!d) return; pb.setDriver(d); turns.b = null; race = null; setTimeout(() => pb.send(SAY.DRV015, null, 'text'), 200); };
+  $('reset').onclick = async () => { await SH.api('/api/reset', { method: 'POST' }); location.reload(); };
+  SH.theme($('theme'));
+})();
+</script>
+</body>
+</html>

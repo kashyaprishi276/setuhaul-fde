@@ -19,6 +19,7 @@ from urllib.parse import parse_qs
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from setuhaul import db
@@ -27,6 +28,7 @@ from setuhaul.config import Settings
 from setuhaul.contracts import LLMClient
 from setuhaul.log import bind, get_logger
 from setuhaul.web import board as board_queries
+from setuhaul.web import feasibility_view as views
 
 log = get_logger("web")
 
@@ -50,7 +52,9 @@ def _default_llm_factory(settings: Settings) -> LLMClient:
 
 
 def _page(name: str) -> HTMLResponse:
-    return HTMLResponse(resources.files("setuhaul.web").joinpath("static", name).read_text())
+    return HTMLResponse(
+        resources.files("setuhaul.web").joinpath("static", name).read_text(encoding="utf-8")
+    )
 
 
 def _pass_token(passcode: str) -> str:
@@ -132,6 +136,51 @@ def create_app(
         page = resources.files("setuhaul.web").joinpath("static", "voice-check.html")
         return HTMLResponse(page.read_text(encoding="utf-8"))  # Devanagari test line
 
+    @app.get("/stage")
+    def stage_page() -> HTMLResponse:
+        return _page("stage.html")
+
+    @app.get("/api/feasibility")
+    def feasibility_lens(shipment_id: str, request: Request) -> dict[str, Any]:
+        """D17 X-Ray lens: code's verdict on every slot for one truck. Read-only."""
+        conn = db.connect(s.working_db)
+        try:
+            return views.lens(conn, shipment_id, clk.now(), s, request.cookies.get(SESSION_COOKIE))
+        except KeyError:
+            raise HTTPException(404, f"unknown shipment {shipment_id}") from None
+        finally:
+            conn.close()
+
+    @app.get("/api/thread/{thread_id}")
+    def thread(thread_id: str, request: Request) -> dict[str, Any]:
+        """thread_state of a web thread in the caller's own session only (handoff.md §3.3)."""
+        sid = request.cookies.get(SESSION_COOKIE) or ""
+        if not sid or not thread_id.startswith(f"WEB-{sid[:8]}-"):
+            raise HTTPException(404, "unknown thread")
+        conn = db.connect(s.working_db)
+        try:
+            view = views.thread_view(conn, thread_id)
+        finally:
+            conn.close()
+        if view is None:
+            raise HTTPException(404, "unknown thread")
+        return view
+
+    @app.get("/api/integrity")
+    def integrity() -> dict[str, Any]:
+        report = views.integrity()
+        if report is None:
+            raise HTTPException(404, "integrity report not in this build; run make integrity")
+        return report
+
+    @app.get("/api/replay/l4")
+    def replay_l4() -> dict[str, Any]:
+        """Recorded L4 turns from demo run 2 for the stage's attract loop. Never live."""
+        replay = views.replay_l4()
+        if replay is None:
+            raise HTTPException(404, "recorded run not in this build")
+        return replay
+
     @app.get("/api/drivers")
     def drivers() -> list[dict[str, Any]]:
         conn = db.connect(s.working_db)
@@ -201,4 +250,9 @@ def create_app(
         log.info("demo reset")
         return {"ok": True, "now": clk.now().isoformat()}
 
+    app.mount(
+        "/static",
+        StaticFiles(directory=str(resources.files("setuhaul.web").joinpath("static"))),
+        name="static",
+    )
     return app
