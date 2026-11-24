@@ -14,7 +14,7 @@ import uuid
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from importlib import resources
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import parse_qs
 
 from fastapi import FastAPI, HTTPException, Request
@@ -40,6 +40,7 @@ class ChatIn(BaseModel):
     driver_id: str = Field(pattern=r"^DRV\d{3}$")
     text: str = Field(min_length=1, max_length=1000)
     client_msg_id: str = Field(min_length=8, max_length=64)  # resent on retry → idempotent
+    input_mode: Literal["text", "voice"] = "text"  # D18: a label for the trace, nothing else
 
 
 def _default_llm_factory(settings: Settings) -> LLMClient:
@@ -126,6 +127,11 @@ def create_app(
     def board_page() -> HTMLResponse:
         return _page("board.html")
 
+    @app.get("/voice-check")
+    def voice_check_page() -> HTMLResponse:
+        page = resources.files("setuhaul.web").joinpath("static", "voice-check.html")
+        return HTMLResponse(page.read_text(encoding="utf-8"))  # Devanagari test line
+
     @app.get("/api/drivers")
     def drivers() -> list[dict[str, Any]]:
         conn = db.connect(s.working_db)
@@ -168,6 +174,7 @@ def create_app(
                     llm=llm(),
                     clock=clk,
                     settings=s,
+                    input_mode=body.input_mode,
                 )
             state = conn.execute(
                 "SELECT state FROM thread_state WHERE thread_id = ?", (thread_id,)
