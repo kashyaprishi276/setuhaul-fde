@@ -64,6 +64,12 @@ fly status && curl https://setuhaul-fde-demo.fly.dev/healthz
 ```
 Then run the smoke tests in step 4 below on `https://setuhaul-fde-demo.fly.dev`.
 
+**Deploying from another laptop (Rishi):** Aakash gives you a deploy token for this app only
+(`fly tokens create deploy -a setuhaul-fde-demo --expiry 168h`, sent privately, never committed).
+`brew install flyctl`, then `export FLY_API_TOKEN='FlyV1 …'`, then `fly status -a setuhaul-fde-demo`
+(expect 1 machine `started`). To deploy: `git pull && make test && make lint && fly deploy --ha=false`.
+Logs: `fly logs -a setuhaul-fde-demo`. Revoke after the demo: `fly tokens list` / `fly tokens revoke <id>`.
+
 ### Alternative: Render
 
 1. Render dashboard → **New → Blueprint** → connect `kashyaprishi276/setuhaul-fde` → it reads

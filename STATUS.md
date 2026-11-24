@@ -54,8 +54,8 @@ it has the agent board, every finding, the paid-call ledger and file ownership.
 - Live runs read `.env` (`ANTHROPIC_BASE_URL=https://openrouter.ai/api`, an OpenRouter `sk-or-` key, model
   `anthropic/claude-opus-5.5`).
 - Paid targets: `make test-llm`, `make accuracy`, `make demo` (`ARGS=--dry-run` counts calls for free).
-- Deploy: `brew install flyctl`, `fly auth login` (Aakash's Fly account owns `setuhaul-fde-demo`; ask him
-  to add you to the org, or he deploys).
+- Deploy: Aakash's Fly account owns `setuhaul-fde-demo`. Rishi deploys with an app-scoped **deploy token**
+  that Aakash sends privately (runbook §3, "Deploying from another laptop"). Always `fly deploy --ha=false`.
 
 **How we use agents (decided 2026-11-24)**
 - Delegated build tasks go to **fresh agents on Opus**, not forks. Each one gets a written spec in the repo
