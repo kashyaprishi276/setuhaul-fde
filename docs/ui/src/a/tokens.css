@@ -1,0 +1,46 @@
+/* Direction A "Control Room": cool grey, one type family (Plex), hairlines, 0–2 px radii. No warm desk:
+   the model/code split is carried by the log's WHO column and line style, not by two surfaces. */
+:root{
+  color-scheme:light;
+  --words-bg:#e6e9ed;--words-surface:#ffffff;--words-raised:#f3f5f7;--words-ink:#101418;--words-muted:#4f5a66;--words-line:#cfd5dc;--words-me:#dfe6ee;--words-accent:#101418;
+  --ledger-bg:#e6e9ed;--ledger-surface:#ffffff;--ledger-raised:#f3f5f7;--ledger-ink:#101418;--ledger-muted:#4f5a66;--ledger-rule:#d3d9e0;--ledger-rule-strong:#8a96a3;--ledger-accent:#0b5cad;
+  --model:#5b4f8a;--model-tint:#eeebf7;--code:#101418;--code-tint:#e9edf1;--db:#3c5a2a;--db-tint:#e6eedc;
+  --free-line:#0f6b5f;--free-fill:#ffffff;--free-ink:#0b4d44;
+  --held-line:#a35200;--held-fill:#ffe2b8;--held-ink:#5a2d00;
+  --booked-fill:#22303c;--booked-ink:#ffffff;
+  --blocked-line:#69737e;--blocked-fill:#e1e5ea;--blocked-ink:#323b45;
+  --outage-line:#b42318;--outage-fill:#fadcd8;--outage-ink:#6f150d;
+  --past-wash:rgba(16,20,24,.07);--past-ink:#5b6672;--shown-line:#5b4f8a;
+  --now:#d14b00;--ok:#0f6b5f;--bad:#b42318;--urgent:#b42318;--urgent-tint:#fbe3e0;--warn-tint:#fff0d9;
+  --phone-a:#5b4f8a;--phone-b:#0f6b5f;
+  --font-words:"IBM Plex Sans","Noto Sans Devanagari",system-ui,sans-serif;
+  --font-ledger:"IBM Plex Sans","Noto Sans Devanagari",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --fs-xs:11px;--fs-sm:12px;--fs-md:14px;--fs-lg:16px;--fs-xl:20px;--fs-2xl:28px;--fs-3xl:36px;
+  --lh-latin:1.4;--lh-deva:1.8;
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:28px;
+  --r-ledger:0;--r-words:2px;--r-pill:2px;
+  --m-fast:120ms;--m-commit:240ms;--m-release:400ms;--m-flash:500ms;
+  --ease-spatial:cubic-bezier(.2,.8,.2,1);--ease-effect:linear;
+  --shadow-words:none;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --words-bg:#0b0e11;--words-surface:#13181d;--words-raised:#181e24;--words-ink:#e7ecf1;--words-muted:#9aa6b2;--words-line:#29313a;--words-me:#1d2630;--words-accent:#e7ecf1;
+  --ledger-bg:#0b0e11;--ledger-surface:#13181d;--ledger-raised:#181e24;--ledger-ink:#e7ecf1;--ledger-muted:#9aa6b2;--ledger-rule:#252d36;--ledger-rule-strong:#4b5866;--ledger-accent:#79b4f0;
+  --model:#b9adf0;--model-tint:#221d36;--code:#e7ecf1;--code-tint:#1b232b;--db:#a9cf8a;--db-tint:#1f2c17;
+  --free-line:#4fc3b0;--free-fill:#13181d;--free-ink:#9fe6da;--held-line:#ffb15c;--held-fill:#3b2508;--held-ink:#ffd6a3;
+  --booked-fill:#3d5468;--booked-ink:#ffffff;--blocked-line:#8994a0;--blocked-fill:#1d242b;--blocked-ink:#c3ccd5;
+  --outage-line:#f28b82;--outage-fill:#3a1a18;--outage-ink:#f8c3be;--past-wash:rgba(255,255,255,.05);--past-ink:#8d99a5;--shown-line:#b9adf0;
+  --now:#ff8a3d;--ok:#4fc3b0;--bad:#f28b82;--urgent:#f28b82;--urgent-tint:#3a1a18;--warn-tint:#3b2508;--phone-a:#b9adf0;--phone-b:#4fc3b0;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --words-bg:#0b0e11;--words-surface:#13181d;--words-raised:#181e24;--words-ink:#e7ecf1;--words-muted:#9aa6b2;--words-line:#29313a;--words-me:#1d2630;--words-accent:#e7ecf1;
+  --ledger-bg:#0b0e11;--ledger-surface:#13181d;--ledger-raised:#181e24;--ledger-ink:#e7ecf1;--ledger-muted:#9aa6b2;--ledger-rule:#252d36;--ledger-rule-strong:#4b5866;--ledger-accent:#79b4f0;
+  --model:#b9adf0;--model-tint:#221d36;--code:#e7ecf1;--code-tint:#1b232b;--db:#a9cf8a;--db-tint:#1f2c17;
+  --free-line:#4fc3b0;--free-fill:#13181d;--free-ink:#9fe6da;--held-line:#ffb15c;--held-fill:#3b2508;--held-ink:#ffd6a3;
+  --booked-fill:#3d5468;--booked-ink:#ffffff;--blocked-line:#8994a0;--blocked-fill:#1d242b;--blocked-ink:#c3ccd5;
+  --outage-line:#f28b82;--outage-fill:#3a1a18;--outage-ink:#f8c3be;--past-wash:rgba(255,255,255,.05);--past-ink:#8d99a5;--shown-line:#b9adf0;
+  --now:#ff8a3d;--ok:#4fc3b0;--bad:#f28b82;--urgent:#f28b82;--urgent-tint:#3a1a18;--warn-tint:#3b2508;--phone-a:#b9adf0;--phone-b:#4fc3b0;
+}}

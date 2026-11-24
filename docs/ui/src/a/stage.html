@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stage · SetuHaul (direction A)</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--@css a/tokens.css-->
+<!--@css b/ui.css-->
+<!--@css a/a.css-->
+<style>
+  body{height:100vh;display:flex;flex-direction:column;overflow:hidden;background:var(--ledger-rule)}
+  .cr-grid{flex:1;min-height:0;grid-template-columns:320px 320px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .top{grid-column:1/4}
+  .top .lg-board{--row:40px}
+  .cr-grid>section{display:flex;flex-direction:column;min-height:0}
+  .wd-phone{width:100%;height:100%;border-width:0 0 0 6px!important}
+  .wd-phone .wd-head{padding:4px 10px}
+  .term{flex:1}
+  .race{font:12px/1.5 var(--font-mono);padding:6px 10px;border-bottom:1px solid var(--ledger-rule);white-space:pre;overflow:auto}
+</style>
+</head>
+<body class="desk-ledger">
+<header class="cr-bar"><span class="id">STAGE</span>
+  <span class="sp" style="margin-left:0"><button id="s1">① DELAY ×2</button><button id="s2">② BOTH PICK 1</button><button id="s3">③ WINNER YES</button><button id="s4">④ B → DRV015</button></span>
+  <span class="clk" id="clock" style="margin-left:auto">--:--:--<small>IST DEMO CLOCK</small></span><span class="sp" style="margin-left:0"><a href="board.html">BOARD</a><button id="reset">RESET</button></span></header>
+<main class="cr-grid">
+  <section class="top"><div class="cr-h"><span>Jaipur · 10:00–15:00 zoom</span><span>○ free ◔ held(TTL) ● booked ⊘ blocked · dashed = shown, not held</span></div><div id="board"></div></section>
+  <section><div id="pa"></div></section>
+  <section><div id="pb"></div></section>
+  <section><div class="cr-h"><span>Race · this run</span><span>bars = in flight · verdict = code</span></div><div class="race" id="race">press ② to race both phones for one slot</div><div class="cr-h"><span>Turn log, both phones</span><span>≈ model · ■ code</span></div><div id="log"></div></section>
+</main>
+<!--@js core.js-->
+<!--@js b/board.js-->
+<!--@js b/phone.js-->
+<!--@js a/log.js-->
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id), T = SH.time;
+  const board = new SH.Board($('board'), { from: '10:00', to: '15:00', compact: true, legend: false });
+  const log = new SH.TermLog($('log'));
+  const picks = {}, turns = {};
+  const bar = (k) => { const p = picks[k]; if (!p) return ''; const t0 = Math.min(...Object.values(picks).map((x) => x.sent)); const a = Math.round((p.sent - t0) / 80), w = Math.max(1, Math.round((p.recv - p.sent) / 80)); const tr = p.res.trace; const v = tr && tr.lost ? '✕ ' + tr.lost.result + ' · ' + tr.lost.reason : tr ? '◔ ' + tr.outcome.result + ' ' + (tr.outcome.dock || '') + ' ' + (tr.outcome.start || '') : p.res.state; return `${k.toUpperCase()} ${p.driver.driver_id} ${' '.repeat(a)}${'█'.repeat(w)} ${v}`; };
+  const on = (k) => (t) => { log.add(t); turns[k] = t; if (t.res.trace && t.res.trace.steps.some((s) => s.tool === 'hold_option')) { picks[k] = t; $('race').textContent = [bar('a'), bar('b')].filter(Boolean).join('\n'); } const ids = []; for (const x of Object.values(turns)) if (x.thread && x.thread.state === 'OPTIONS_SHOWN') for (const o of x.thread.options_json) ids.push(...o.slot_ids); board.setShown(ids); p.tick(); };
+  const pa = new SH.Phone($('pa'), { cls: 'a', badge: 'A', onturn: on('a') }), pb = new SH.Phone($('pb'), { cls: 'b', badge: 'B', onturn: on('b') });
+  let drivers = [];
+  SH.api('/api/drivers').then((r) => r.json()).then((d) => { drivers = d; pa.setDriver(d[0]); pb.setDriver(d[1]); });
+  const p = new SH.Poller(async () => { const b = await (await SH.api('/api/board')).json(); board.update(b); }, 2000); p.start();
+  setInterval(() => { const n = SH.clock.now(); if (n != null) $('clock').firstChild.textContent = T.hms(T.iso(n)); }, 250);
+  const SAY = { DRV006: 'Traffic after Shahpura. Reaching around 11:20. Any slot after 12?', DRV013: 'Late by one hour, reaching 11:00.', DRV015: 'Evening traffic. ETA 6:30. Can the reefer unload tonight?' };
+  $('s1').onclick = () => { pa.send(SAY[pa.driver.driver_id]); pb.send(SAY[pb.driver.driver_id]); };
+  $('s2').onclick = () => { delete picks.a; delete picks.b; pa.send('1'); pb.send('1'); };
+  $('s3').onclick = () => { (pa.state === 'HELD' ? pa : pb).send('YES'); };
+  $('s4').onclick = () => { pb.setDriver(drivers.find((d) => d.driver_id === 'DRV015')); setTimeout(() => pb.send(SAY.DRV015), 100); };
+  $('reset').onclick = async () => { await SH.api('/api/reset', { method: 'POST' }); location.reload(); };
+  SH.harness();
+})();
+</script>
+</body>
+</html>

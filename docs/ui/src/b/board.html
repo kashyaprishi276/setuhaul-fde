@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dock ledger · SetuHaul</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--@tokens-->
+<!--@css b/ui.css-->
+<style>
+  body{min-height:100vh;display:flex;flex-direction:column}
+  .wrap{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--sp-5);padding:var(--sp-5)}
+  .lanes-col{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0}
+  .col-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px var(--sp-4)}
+  .col-head h1{margin:0;font-size:var(--fs-xl);letter-spacing:-.01em;white-space:nowrap}
+  .lg-side{display:flex;flex-direction:column;gap:var(--sp-5)}
+  .theme{min-width:84px}
+  @media (max-width:1100px){.wrap{grid-template-columns:1fr}}
+  body.tv{font-size:18px}
+  body.tv .lg-board{--row:70px}
+  body.tv .slot{font-size:16px}
+  body.tv .lg-tools,body.tv .lg-legend{display:none}
+</style>
+</head>
+<body class="desk-ledger">
+<header class="lg-bar">
+  <div class="lg-brand"><span class="mark">SH</span><b>Dock ledger</b><span class="fac" id="fac">loading…</span></div>
+  <div class="lg-clock"><span class="t" id="clock">--:--:--</span><small>IST · demo clock (server)</small></div>
+  <div class="lg-fresh" id="fresh">connecting…</div>
+  <div class="lg-tools">
+    <a class="btn tool" href="stage.html">Stage view</a>
+    <button class="btn theme" id="theme" type="button" aria-label="Switch colour theme">◐ Theme</button>
+    <button class="btn tool" id="reset" type="button" title="Restore the 4 Aug seed snapshot and restart the demo clock">↺ Reset demo</button>
+  </div>
+</header>
+<div class="banner warn" id="stale" hidden role="alert"></div>
+<div class="wrap">
+  <section class="lanes-col" aria-labelledby="h1">
+    <div class="col-head"><h1 id="h1">Jaipur docks, today</h1><p class="seam-note">Ledger desk: everything here comes from the database. Nothing on this board was written by the model.</p></div>
+    <div id="board"></div>
+  </section>
+  <aside class="lg-side">
+    <section><h2>Hand-offs <span class="n" id="hocount">0</span></h2><div id="handoffs"></div></section>
+    <section><h2>Proof</h2><div class="verdict" id="verdict"></div></section>
+  </aside>
+</div>
+<div class="overlay" id="auth" hidden role="dialog" aria-modal="true" aria-labelledby="authh"><div class="card"><h2 id="authh">Demo pass expired</h2><p>The server asked for the passcode again (401). Nothing was changed. The board stops updating until you sign in.</p><a href="login.html?expired=1">Enter passcode</a></div></div>
+<div class="sr" role="status" aria-live="polite" id="live"></div>
+<!--@js core.js-->
+<!--@js b/board.js-->
+<script>
+(function () {
+  'use strict';
+  const T = SH.time, $ = (id) => document.getElementById(id);
+  if (/[?&]tv=1/.test(location.search)) document.body.classList.add('tv');
+  const hl = (ship, on) => { board.highlight(ship, on); document.querySelectorAll('.ho').forEach((e) => e.classList.toggle('hl-ring', !!(on && ship && e.dataset.shipment === ship))); };
+  const board = new SH.Board($('board'), { onsay: (t) => { $('live').textContent = t; }, onhover: hl });
+  const handoffs = new SH.Handoffs($('handoffs'), { count: $('hocount'), onhover: hl });
+  let authed = true, lastNow = null;
+  const poller = new SH.Poller(async () => {
+    const r = await SH.api('/api/board');
+    if (r.status === 401) { authed = false; $('auth').hidden = false; throw new Error('401'); }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const b = await r.json();
+    $('auth').hidden = true;
+    $('fac').textContent = `${b.facility.facility_name} · ${b.facility.facility_id} · open ${b.facility.open_time}–${b.facility.close_time}`;
+    board.update(b); handoffs.update(b.handoffs); lastNow = b.now;
+  }, 2000);
+  poller.onstatus = (p) => {
+    const age = p.ageMs();
+    const stale = p.fails >= 2 || age > 6000;
+    board.setStale(stale && p.lastOk != null);
+    const f = $('fresh');
+    f.classList.toggle('bad', stale);
+    f.innerHTML = p.lastOk == null ? (p.fails ? '<b>no data yet</b> · retrying every 2 s' : 'connecting…') : `updated <b>${Math.round(age / 1000)} s ago</b> · every 2 s`;
+    const s = $('stale');
+    if (stale && p.err && p.err.message !== '401') {
+      s.hidden = false;
+      const secs = p.lastOk == null ? null : Math.round(age / 1000);
+      s.innerHTML = `<span class="g">!</span><div><b>${secs == null ? 'Can’t reach the service.' : `Board is stale: no update for ${secs} s.`}</b> ${lastNow ? `Last good data: ${T.hms(lastNow)} demo clock.` : ''} Slots may have changed since then. Retrying every 2 s; nothing is booked from this screen.</div>`;
+    } else s.hidden = true;
+  };
+  poller.start();
+  setInterval(() => { poller.onstatus(poller); const n = SH.clock.now(); const st = $('board').classList.contains('stale'); if (st && lastNow) $('clock').textContent = T.hms(lastNow) + '?'; else if (n != null) $('clock').textContent = T.hms(T.iso(n)); }, 250);
+  (async () => { try { const r = await SH.api('/api/integrity'); SH.verdict($('verdict'), r.ok ? await r.json() : null); } catch (e) { SH.verdict($('verdict'), null); } })();
+  $('reset').onclick = async () => { if (!confirm('Reset the demo to the 4 Aug 10:15 snapshot? Every hold, booking and hand-off made in the demo is cleared.')) return; await SH.api('/api/reset', { method: 'POST' }); poller.tick(); };
+  const root = document.documentElement;
+  try { const t = localStorage.getItem('sh-theme'); if (t) root.dataset.theme = t; } catch (e) {}
+  $('theme').onclick = () => { const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; root.dataset.theme = dark ? 'light' : 'dark'; try { localStorage.setItem('sh-theme', root.dataset.theme); } catch (e) {} };
+  SH.harness({ onfault: (f, on) => { if (f === 'auth' && !on) poller.tick(); } });
+})();
+</script>
+</body>
+</html>
