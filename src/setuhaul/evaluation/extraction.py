@@ -18,6 +18,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from setuhaul.agent.extraction import to_local_datetime
 from setuhaul.config import REPO_ROOT, Settings
 from setuhaul.contracts import DriverFacts, LLMClient
 from setuhaul.log import get_logger
@@ -54,10 +55,29 @@ def load_gold(path: Path = GOLD_PATH) -> list[GoldItem]:
     ]
 
 
-def score_item(pred: DriverFacts, item: GoldItem) -> dict[str, bool]:
-    """Field → correct? for every scored field of one item."""
+TIME_FIELDS = ("eta_time", "latest_finish", "earliest_wanted")
+SCORING = (
+    "time fields compared after code resolves them (agent.extraction.to_local_datetime at the "
+    "message's time), as the service uses them; raw_accuracy compares the model's strings"
+)
+
+
+def _resolved(hhmm: Any, now: datetime) -> Any:
+    dt = to_local_datetime(hhmm, now) if isinstance(hhmm, str) else None
+    return dt.strftime("%H:%M") if dt is not None else hhmm
+
+
+def score_item(pred: DriverFacts, item: GoldItem, *, resolve_times: bool = True) -> dict[str, bool]:
+    """Field → correct? for every scored field of one item. By default a time field is compared
+    after code resolves it ("06:30" said at 16:24 is 18:30), because that is what the service
+    acts on; `resolve_times=False` compares the model's raw strings."""
     got = pred.model_dump()
-    result = {field: got.get(field) == want for field, want in item.expected.items()}
+    result = {}
+    for field, want in item.expected.items():
+        have = got.get(field)
+        if resolve_times and field in TIME_FIELDS:
+            have, want = _resolved(have, item.now), _resolved(want, item.now)
+        result[field] = have == want
     result["intent"] = pred.intent in item.intent_any
     return result
 
@@ -69,6 +89,7 @@ def evaluate(llm: LLMClient, items: list[GoldItem]) -> dict[str, Any]:
     per_lang_field: dict[str, dict[str, list[bool]]] = defaultdict(lambda: defaultdict(list))
     misses: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
+    raw: list[bool] = []
     for item in items:
         try:
             pred = llm.extract(message=item.text, history=[], now=item.now)
@@ -76,9 +97,11 @@ def evaluate(llm: LLMClient, items: list[GoldItem]) -> dict[str, Any]:
             log.warning("extraction failed", extra={"item": item.id})
             errors.append({"id": item.id, "error": f"{type(exc).__name__}: {exc}"})
             scores = {f: False for f in item.expected} | {"intent": False}
+            raw += list(scores.values())
             pred = None
         else:
             scores = score_item(pred, item)
+            raw += list(score_item(pred, item, resolve_times=False).values())
         for field, ok in scores.items():
             per_lang[item.language].append(ok)
             per_field[field].append(ok)
@@ -101,6 +124,8 @@ def evaluate(llm: LLMClient, items: list[GoldItem]) -> dict[str, Any]:
         "items": len(items),
         "fields_scored": len(every),
         "accuracy": rate(every),
+        "raw_accuracy": rate(raw),
+        "scoring": SCORING,
         "by_language": {k: rate(v) for k, v in sorted(per_lang.items())},
         "by_field": {k: rate(v) for k, v in sorted(per_field.items())},
         "by_language_field": {

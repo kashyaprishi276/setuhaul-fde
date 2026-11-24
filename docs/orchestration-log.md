@@ -8,12 +8,12 @@ Plan and phases: [build-plan §6](build-plan.md#6-remaining-work-in-phases-re-pl
 
 | # | Work | Agent | Branch | Work order | State | Next step |
 |---|---|---|---|---|---|---|
-| 0 | Phase 0: OpenRouter compatibility | orchestrator (no agent) | `main` | build-plan §6 phase 0 | ✅ code done on `main` (587 tests): provider setting, `.env` loading (`LOAD_ENV`), `make accuracy`, render.yaml, D13 | paid runs: `make test-llm` (~4 calls), `make accuracy` (36), each needs Aakash's OK |
-| 1 | `make demo` (real-model scenario runner) | fresh, Opus | `demo-runner` | [specs/demo-spec.md](specs/demo-spec.md) | 🟡 launched 2026-11-24 | review → merge → paid run (~72 calls, needs Aakash's OK) |
-| 2 | P11 scheduler | fresh, Opus | `p11-scheduler` | [scheduler-spec.md](scheduler-spec.md) | 🟡 launched 2026-11-24 | review → merge → `make schedule` → readout row |
-| 3 | P9 reply-check gaps | fresh, Opus | `p9-reply-check` | [specs/p9-reply-check-spec.md](specs/p9-reply-check-spec.md) | 🟡 launched 2026-11-24 | review → merge → accuracy rerun (36 calls, needs OK) |
-| 4 | UI research | fresh, Opus | `ui-design` | [ui/design-brief.md](ui/design-brief.md) | 🟡 launched 2026-11-24 | review research.md → launch design agent |
-| 5 | UI design (3 directions → final) | fresh, Opus | `ui-design` | [ui/design-brief.md](ui/design-brief.md) | ⏳ waits for #4 | review → pick a direction with Aakash |
+| 0 | Phase 0: OpenRouter compatibility | orchestrator (no agent) | `main` | build-plan §6 phase 0 | ✅ merged (`11ae4ed`): provider setting, `LOAD_ENV`, `make accuracy`, render.yaml, D13. `make test-llm` 4/4 live | done |
+| 1 | `make demo` (real-model scenario runner) | fresh, Opus | `demo-runner` | [specs/demo-spec.md](specs/demo-spec.md) | ✅ merged (`7ae29db`). Integration fix: `UsageTap` now wraps `client.messages` (OpenRouter path) | **paid run: ~84–110 calls (dry run floor 72), needs Aakash's OK** |
+| 2 | P11 scheduler | fresh, Opus | `p11-scheduler` | [scheduler-spec.md](scheduler-spec.md) | 🟡 running | review → merge → `make schedule` → readout row |
+| 3 | P9 reply-check gaps | fresh, Opus | `p9-reply-check` | [specs/p9-reply-check-spec.md](specs/p9-reply-check-spec.md) | ✅ merged (66 new tests). Follow-up on `main` (`e74b75f`): driver times allowed in resolved 24h form | accuracy rerun after any extraction prompt change |
+| 4 | UI research | fresh, Opus | `ui-design` | [ui/design-brief.md](ui/design-brief.md) | ✅ `docs/ui/research.md` (`7d2f592`): 41 patterns, shortlist, 3 direction seeds. Gaps answered in brief §7 (`c32edf9`) | done |
+| 5 | UI design (3 directions → final) | fresh, Opus | `ui-design` | [ui/design-brief.md](ui/design-brief.md) | 🟡 running | review → pick a direction with Aakash → build after deploy |
 
 **File ownership (so parallel branches merge cleanly):**
 - #0: `agent/anthropic_llm.py`, `tests/conversation/test_anthropic_llm.py`, `config.py`, `Makefile` (`LOAD_ENV`, `test-llm`), `render.yaml`, `.env.example`
@@ -44,8 +44,20 @@ on the merged result, push). UI branch merges docs only, any time.
 - Scope is frozen: no new features (I1 hourly check-in rejected again, 2026-11-24). The product
   stands out through the UI instead.
 
+- **Real-model results (OpenRouter, `anthropic/claude-opus-5.5`):** `make test-llm` 4/4 pass
+  (incl. Hinglish "dedh ghanta" = 90). Extraction accuracy run (36 msgs, `eval/results/multilingual.json`):
+  **96.0% raw** (en 96.6, hi 96.6, hinglish 94.8). 5 of the 7 misses were 12h strings ("06:30" for
+  18:30) that the prompt *asks* for and code resolves. The scorer now compares times as code resolves
+  them, plus `raw_accuracy`. An offline re-score of the same run gives **98.9%** (en 100, hi 98.3,
+  hinglish 98.3). It's exact, because the gold labels get the same resolution. The one real miss is `vague_time` on
+  "paune ek baje tak" (MSG018 hi + hinglish). Not tuned: we don't tune against the test set.
+- **Open decision for Aakash:** the per-turn trace on `/api/chat` (`{facts, tool, check}`), read-only,
+  needed for the UI's race and "why" panel. Designs have a no-trace fallback.
+
 ## Paid-call ledger (real model, via OpenRouter)
 
 | When | What | Calls | Approved by |
 |---|---|---|---|
 | 2026-11-24 | Phase 0 probe | 2 requests (1 billed) | Aakash |
+| 2026-11-24 | `make test-llm` | 4 | Aakash |
+| 2026-11-24 | `make accuracy` (baseline) | 36 | Aakash |
