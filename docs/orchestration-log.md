@@ -64,6 +64,10 @@ on the merged result, push). UI branch merges docs only, any time.
   vague delay; re-searches after a hold expires) where the script expected a pause in IDENTIFIED. These
   are expectation mismatches, left as they are. (b) L5 t4: one D8 false positive (code-supplied report_by
   rejected → template). Fixed after the run (D8 row). **Phase 1 closed** with run 2 as the reported number.
+- **Deployed (Phase 3, D16):** https://setuhaul-fde-demo.fly.dev on Fly.io (Singapore, exactly 1 machine,
+  always on). The local Docker check passed first. Live smoke tests passed: race → one booking, loser told
+  why plus new options; L6 → urgent hand-off on the board. The passcode is in `var/demo-passcode.txt` on
+  Aakash's laptop (git-ignored); share it out of band. Redeploy: `fly deploy --ha=false`.
 - **Per-turn trace built** (approved by Aakash): `/api/chat` returns `trace` (D14, `fb84e98`): model
   picks vs code decisions, outcome, lost race, reply check. The design agent got the exact shape.
 
@@ -76,3 +80,4 @@ on the merged result, push). UI branch merges docs only, any time.
 | 2026-11-24 | `make accuracy` (baseline) | 36 | Aakash |
 | 2026-11-24 | `make demo` run 1 | 70 (~97k tokens) | Aakash |
 | 2026-11-24 | `make demo` run 2 | 85 (~124k tokens) | Aakash |
+| 2026-11-24 | Local container check + live smoke tests | ~4 + ~24 | Aakash |

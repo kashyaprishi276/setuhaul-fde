@@ -4,7 +4,7 @@
 # Secrets (set with `fly secrets set`, never committed): ANTHROPIC_API_KEY (the OpenRouter key),
 # SETUHAUL_DEMO_PASSCODE.
 app = "setuhaul-fde-demo"
-primary_region = "bom"  # Mumbai: closest to drivers in India
+primary_region = "sin"  # Singapore: nearest region to India (Mumbai "bom" is retired on Fly)
 
 [build]
   dockerfile = "Dockerfile"

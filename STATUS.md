@@ -19,6 +19,8 @@ We work in shifts: Rishi's Claude until his usage limit resets, then Aakash, and
 | `main` | Everything: foundations, Track A (rules, booking, integrity proof), Track B (tools, escalation, chat loop, Anthropic client, scenarios), web app scaffold, metrics, docs | ✅ **integrated**: 582 tests, 335 races with 0 conflicts, scenarios 6/6 |
 | `track-a-capacity`, `track-b-conversation` | the two tracks as their agents left them | merged into `main`; kept for reference |
 
+**Live demo:** https://setuhaul-fde-demo.fly.dev (Fly.io, D16). The passcode is shared out of band, never committed.
+
 **Live agent board and this shift's findings: [docs/orchestration-log.md](docs/orchestration-log.md)** (read it first).
 
 **Next, in order** (phases and call counts in [build-plan §6](docs/build-plan.md#6-remaining-work-in-phases-re-planned-2026-11-24-night-aakashs-shift); steps in [docs/runbook.md](docs/runbook.md)).
