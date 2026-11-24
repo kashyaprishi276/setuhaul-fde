@@ -179,10 +179,11 @@
       }
       if (!r) { body.innerHTML = `<p class="nofield">The full record is stored (handoffs.record_json) but this build doesn’t expose it. Ask the coordinator queue for ${SH.esc(h.handoff_id)}.</p>`; return; }
       const f = r.facts || {};
+      const opt = (o) => (typeof o === 'string' ? o : `${o.dock_code} ${T.hhmm(o.slot_start)}`);
       const row = (k, v) => (v == null || v === '' ? '' : `<dt>${SH.esc(k)}</dt><dd>${SH.esc(v)}</dd>`);
       body.innerHTML = `<div class="next"><b>Next step for the coordinator</b>${SH.esc(r.recommended_action)}</div>
         <p style="margin:0">${SH.esc(r.summary)}</p>
-        <dl>${row('recipient', r.recipient_contact_id ? r.recipient_contact_id + ' · ' + r.delivery_status : 'none on duty · ' + r.delivery_status)}${row('thread', r.thread_id)}${row('driver', f.driver_id)}${row('phone', f.driver_phone)}${row('dock type', f.required_dock_type)}${row('cold chain', f.temperature_control_required ? 'yes' : 'no')}${row('load', f.load_weight_kg != null ? f.load_weight_kg + ' kg' : null)}${row('driver ETA', f.eta_time)}${row('cause', f.delay_reason)}${row('language', f.language)}${row('options tried', (r.options_tried || []).join(', ') || 'none')}${row('needs approval', (r.needs_approval_options || []).join(', ') || 'none')}</dl>`;
+        <dl>${row('recipient', r.recipient_contact_id ? r.recipient_contact_id + ' · ' + r.delivery_status : 'none on duty · ' + r.delivery_status)}${row('thread', r.thread_id)}${row('driver', f.driver_id)}${row('phone', f.driver_phone)}${row('dock type', f.required_dock_type)}${row('cold chain', f.temperature_control_required ? 'yes' : 'no')}${row('load', f.load_weight_kg != null ? f.load_weight_kg + ' kg' : null)}${row('driver ETA', f.eta_time)}${row('cause', f.delay_reason)}${row('language', f.language)}${row('options tried', (r.options_tried || []).map(opt).join(', ') || 'none')}${row('needs approval', (r.needs_approval_options || []).map(opt).join(', ') || 'none')}</dl>`;
     }
   };
 

@@ -47,6 +47,7 @@
   --past-ink: #5d6a77;
   --shown-line: #7a4fd1;
   --now: #c2410c;
+  --now-ink: #ffffff;
   --ok: #2e6b4f;
   --bad: #b3261e;
   --urgent: #b3261e;
@@ -100,7 +101,7 @@
     --blocked-line: #8c97a3; --blocked-fill: #1e2731; --blocked-ink: #c5ced7;
     --outage-line: #f28b82; --outage-fill: #3a1a18; --outage-ink: #f8c3be;
     --past-wash: rgba(255, 255, 255, 0.05); --past-ink: #93a2b1; --shown-line: #b79cf5;
-    --now: #fb923c; --ok: #62c193; --bad: #f28b82; --urgent: #f28b82; --urgent-tint: #3a1a18; --warn-tint: #3a2a0e;
+    --now: #fb923c; --now-ink: #1a0d05; --ok: #62c193; --bad: #f28b82; --urgent: #f28b82; --urgent-tint: #3a1a18; --warn-tint: #3a2a0e;
     --phone-a: #b79cf5; --phone-b: #5ed3c4;
     --shadow-words: 0 1px 0 rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.35);
   }
@@ -116,7 +117,7 @@
   --blocked-line: #8c97a3; --blocked-fill: #1e2731; --blocked-ink: #c5ced7;
   --outage-line: #f28b82; --outage-fill: #3a1a18; --outage-ink: #f8c3be;
   --past-wash: rgba(255, 255, 255, 0.05); --past-ink: #93a2b1; --shown-line: #b79cf5;
-  --now: #fb923c; --ok: #62c193; --bad: #f28b82; --urgent: #f28b82; --urgent-tint: #3a1a18; --warn-tint: #3a2a0e;
+  --now: #fb923c; --now-ink: #1a0d05; --ok: #62c193; --bad: #f28b82; --urgent: #f28b82; --urgent-tint: #3a1a18; --warn-tint: #3a2a0e;
   --phone-a: #b79cf5; --phone-b: #5ed3c4;
   --shadow-words: 0 1px 0 rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.35);
 }

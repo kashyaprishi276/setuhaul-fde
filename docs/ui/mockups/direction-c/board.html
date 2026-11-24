@@ -128,7 +128,7 @@ button{font:inherit;color:inherit}
 .lg-lane{position:relative;background-image:linear-gradient(to right,var(--ledger-rule) 1px,transparent 1px);background-size:var(--hourw) 100%}
 .lg-past{position:absolute;top:0;bottom:0;left:0;background:var(--past-wash);pointer-events:none}
 .lg-now{position:absolute;top:0;bottom:0;width:2px;background:var(--now);z-index:3;pointer-events:none}
-.lg-now span{position:absolute;top:-26px;left:50%;transform:translateX(-50%);background:var(--now);color:#fff;font:600 var(--fs-xs)/1 var(--font-mono);padding:4px 6px;white-space:nowrap;border-radius:var(--r-ledger)}
+.lg-now span{position:absolute;top:-26px;left:50%;transform:translateX(-50%);background:var(--now);color:var(--now-ink,#fff);font:600 var(--fs-xs)/1 var(--font-mono);padding:4px 6px;white-space:nowrap;border-radius:var(--r-ledger)}
 
 .slot{position:absolute;top:5px;bottom:5px;border-radius:var(--r-ledger);padding:2px 5px;display:flex;flex-direction:column;justify-content:center;gap:1px;overflow:hidden;white-space:nowrap;font-size:12.5px;transition:background-color var(--m-commit) var(--ease-effect),border-color var(--m-commit) var(--ease-effect),color var(--m-commit) var(--ease-effect)}
 .slot .g{font:700 var(--fs-md)/1 var(--font-mono);flex:none}
@@ -154,7 +154,7 @@ button{font:inherit;color:inherit}
 .slot.flash{animation:flash var(--m-flash) var(--ease-spatial) 2}
 @keyframes flash{50%{box-shadow:0 0 0 4px var(--now)}}
 .slot.flash .sub{visibility:hidden}
-.slot .cap{position:absolute;right:3px;bottom:2px;font:600 10px/1 var(--font-mono);background:var(--now);color:#fff;padding:2px 4px;border-radius:0 0 2px 2px;transition:opacity 1s linear}
+.slot .cap{position:absolute;right:3px;bottom:2px;font:600 10px/1 var(--font-mono);background:var(--now);color:var(--now-ink,#fff);padding:2px 4px;border-radius:0 0 2px 2px;transition:opacity 1s linear}
 .slot.BOOKED.commit{animation:commit var(--m-commit) var(--ease-spatial)}
 @keyframes commit{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 .lg-board.stale .lg-lane{filter:saturate(.3);opacity:.6}
@@ -1042,10 +1042,11 @@ body{background:var(--ledger-bg);color:var(--ledger-ink);font-family:var(--font-
       }
       if (!r) { body.innerHTML = `<p class="nofield">The full record is stored (handoffs.record_json) but this build doesn’t expose it. Ask the coordinator queue for ${SH.esc(h.handoff_id)}.</p>`; return; }
       const f = r.facts || {};
+      const opt = (o) => (typeof o === 'string' ? o : `${o.dock_code} ${T.hhmm(o.slot_start)}`);
       const row = (k, v) => (v == null || v === '' ? '' : `<dt>${SH.esc(k)}</dt><dd>${SH.esc(v)}</dd>`);
       body.innerHTML = `<div class="next"><b>Next step for the coordinator</b>${SH.esc(r.recommended_action)}</div>
         <p style="margin:0">${SH.esc(r.summary)}</p>
-        <dl>${row('recipient', r.recipient_contact_id ? r.recipient_contact_id + ' · ' + r.delivery_status : 'none on duty · ' + r.delivery_status)}${row('thread', r.thread_id)}${row('driver', f.driver_id)}${row('phone', f.driver_phone)}${row('dock type', f.required_dock_type)}${row('cold chain', f.temperature_control_required ? 'yes' : 'no')}${row('load', f.load_weight_kg != null ? f.load_weight_kg + ' kg' : null)}${row('driver ETA', f.eta_time)}${row('cause', f.delay_reason)}${row('language', f.language)}${row('options tried', (r.options_tried || []).join(', ') || 'none')}${row('needs approval', (r.needs_approval_options || []).join(', ') || 'none')}</dl>`;
+        <dl>${row('recipient', r.recipient_contact_id ? r.recipient_contact_id + ' · ' + r.delivery_status : 'none on duty · ' + r.delivery_status)}${row('thread', r.thread_id)}${row('driver', f.driver_id)}${row('phone', f.driver_phone)}${row('dock type', f.required_dock_type)}${row('cold chain', f.temperature_control_required ? 'yes' : 'no')}${row('load', f.load_weight_kg != null ? f.load_weight_kg + ' kg' : null)}${row('driver ETA', f.eta_time)}${row('cause', f.delay_reason)}${row('language', f.language)}${row('options tried', (r.options_tried || []).map(opt).join(', ') || 'none')}${row('needs approval', (r.needs_approval_options || []).map(opt).join(', ') || 'none')}</dl>`;
     }
   };
 
