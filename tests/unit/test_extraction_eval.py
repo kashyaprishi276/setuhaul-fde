@@ -1,10 +1,13 @@
 """The extraction gold set stays valid against DriverFacts, and the scorer counts correctly."""
 
+import json
+
 import pytest
 
 from setuhaul.agent.llm import FakeLLM
 from setuhaul.contracts import DriverFacts
-from setuhaul.evaluation.extraction import evaluate, load_gold, score_item
+from setuhaul.config import REPO_ROOT
+from setuhaul.evaluation.extraction import evaluate, load_gold, rescore, score_item
 
 pytestmark = pytest.mark.unit
 
@@ -81,3 +84,51 @@ def test_report_carries_both_resolved_and_raw_accuracy():
     assert report["accuracy"] == 1.0
     assert report["raw_accuracy"] < 1.0
     assert report["scoring"].startswith("time fields compared after")
+
+
+# --- rescore: the committed raw-scored baseline, re-scored offline as code resolves times ---
+
+RAW_BASELINE = REPO_ROOT / "eval" / "results" / "multilingual.json"
+
+
+def test_rescore_resolves_12h_time_misses_and_keeps_real_misses():
+    # MSG009 (SHP1015, L6 "ETA 6:30" said at 16:24) → 18:30 once resolved: not a miss.
+    # MSG018 vague_time ("paune ek baje tak") is a real miss and stays one.
+    raw = {
+        "items": 2,
+        "misses": [
+            {"id": "MSG009-en", "field": "eta_time", "expected": "18:30", "got": "06:30"},
+            {"id": "MSG018-hi", "field": "vague_time", "expected": True, "got": False},
+        ],
+        "errors": [],
+    }
+    items = [i for i in GOLD if i.id in ("MSG009-en", "MSG018-hi")]
+    out = rescore(raw, items)
+    fields = sum(len(i.expected) + 1 for i in items)
+    assert out["fields_scored"] == fields
+    assert out["accuracy"] == round((fields - 1) / fields, 4)
+    assert out["raw_accuracy"] == round((fields - 2) / fields, 4)
+    assert [m["id"] for m in out["misses"]] == ["MSG018-hi"]
+    assert out["by_language"]["en"] == 1.0
+
+
+def test_rescore_keeps_a_wrong_time_wrong():
+    raw = {
+        "items": 1,
+        "misses": [{"id": "MSG009-en", "field": "eta_time", "expected": "18:30", "got": "17:30"}],
+        "errors": [],
+    }
+    out = rescore(raw, [i for i in GOLD if i.id == "MSG009-en"])
+    assert len(out["misses"]) == 1
+
+
+def test_rescore_of_the_committed_baseline_matches_the_reported_98_9():
+    out = rescore(json.loads(RAW_BASELINE.read_text()), GOLD)
+    assert out["fields_scored"] == 174
+    assert out["accuracy"] == 0.9885  # 172 / 174
+    assert out["raw_accuracy"] == 0.9598
+    assert out["by_language"] == {"en": 1.0, "hi": 0.9828, "hinglish": 0.9828}
+    assert {(m["id"], m["field"]) for m in out["misses"]} == {
+        ("MSG018-hi", "vague_time"),
+        ("MSG018-hinglish", "vague_time"),
+    }

@@ -4,7 +4,7 @@ LOAD_ENV := set -a; [ -f .env ] && . ./.env; set +a;
 SEED_SQL := data/setuhaul_schema_and_seed.sql
 SEED_DB  := data/setuhaul.sqlite
 
-.PHONY: setup db test test-llm accuracy integrity scenarios demo lint profile audit web schedule
+.PHONY: setup db test test-llm accuracy rescore integrity scenarios demo lint profile audit web schedule
 
 setup:
 	@test -x $(PY) || { echo "error: $(PY) not found; create the .venv in the repo root first"; exit 1; }
@@ -65,6 +65,10 @@ schedule:
 # Extraction accuracy per language: 36 real calls -> eval/results/multilingual.json (costs money).
 accuracy:
 	$(LOAD_ENV) PYTHONPATH=src $(PY) -m setuhaul.evaluation.extraction
+
+# Re-score the stored accuracy report offline (free): eval/results/multilingual-rescored.json.
+rescore:
+	PYTHONPATH=src $(PY) -m setuhaul.evaluation.extraction --rescore eval/results/multilingual.json --out eval/results/multilingual-rescored.json
 
 # Replay scenarios/L1–L6 against the REAL model (costs money; needs .env). The YAML's facts and
 # choices are ignored; outcomes, invariants, calls, tokens and reply-check failures are recorded in

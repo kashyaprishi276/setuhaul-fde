@@ -137,10 +137,61 @@ def evaluate(llm: LLMClient, items: list[GoldItem]) -> dict[str, Any]:
     }
 
 
+def rescore(report: dict[str, Any], items: list[GoldItem]) -> dict[str, Any]:
+    """Re-score a stored report offline, with no model calls: a time-field miss whose value code
+    resolves to the expected time (\"06:30\" said at 16:24 is 18:30) stops being a miss. Used for
+    the 2026-11-24 baseline, which was scored on raw strings. Every other miss stays."""
+    by_id = {i.id: i for i in items if i.id in _report_ids(report, items)}
+
+    def still_wrong(m: dict[str, Any]) -> bool:
+        if m["field"] not in TIME_FIELDS:
+            return True
+        now = by_id[m["id"]].now
+        return _resolved(m["got"], now) != _resolved(m["expected"], now)
+
+    def rate(ok: int, n: int) -> float:
+        return round(ok / n, 4) if n else 0.0
+
+    misses = [m for m in report["misses"] if still_wrong(m)]
+    total = {lang: 0 for lang in sorted({i.language for i in by_id.values()})}
+    for i in by_id.values():
+        total[i.language] += len(i.expected) + 1  # + intent
+    lang_of = {i.id: i.language for i in by_id.values()}
+    n = sum(total.values())
+    out = {k: v for k, v in report.items() if k not in ("by_field", "by_language_field")}
+    out.update(
+        {
+            "fields_scored": n,
+            "accuracy": rate(n - len(misses), n),
+            "raw_accuracy": rate(n - len(report["misses"]), n),
+            "scoring": SCORING + " (re-scored offline from the stored misses: rescore())",
+            "by_language": {
+                lang: rate(t - sum(lang_of[m["id"]] == lang for m in misses), t)
+                for lang, t in total.items()
+            },
+            "misses": misses,
+        }
+    )
+    return out
+
+
+def _report_ids(report: dict[str, Any], items: list[GoldItem]) -> set[str]:
+    """The items a report covers: all of them when it scored the full set, else those named."""
+    if report.get("items") == len(items):
+        return {i.id for i in items}
+    return {m["id"] for m in report["misses"]} | {e["id"] for e in report.get("errors", [])}
+
+
 def main() -> None:  # pragma: no cover - calls the paid API
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=REPO_ROOT / "eval/results/multilingual.json")
+    parser.add_argument("--rescore", type=Path, help="re-score a stored report offline (free)")
     args = parser.parse_args()
+    if args.rescore:
+        report = rescore(json.loads(args.rescore.read_text()), load_gold())
+        args.out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n")
+        log.info("rescored report written", extra={"path": str(args.out)})
+        return
     from setuhaul.agent.anthropic_llm import AnthropicLLM
 
     settings = Settings.from_env()

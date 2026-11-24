@@ -1,0 +1,28 @@
+{
+ "items": 36,
+ "fields_scored": 174,
+ "accuracy": 0.9885,
+ "by_language": {
+  "en": 1.0,
+  "hi": 0.9828,
+  "hinglish": 0.9828
+ },
+ "misses": [
+  {
+   "id": "MSG018-hi",
+   "field": "vague_time",
+   "expected": true,
+   "got": false
+  },
+  {
+   "id": "MSG018-hinglish",
+   "field": "vague_time",
+   "expected": true,
+   "got": false
+  }
+ ],
+ "errors": [],
+ "model": "anthropic/claude-opus-5.5",
+ "raw_accuracy": 0.9598,
+ "scoring": "time fields compared after code resolves them (agent.extraction.to_local_datetime at the message's time), as the service uses them; raw_accuracy compares the model's strings (re-scored offline from the stored misses: rescore())"
+}

@@ -1,8 +1,8 @@
 # Late-truck rebooking service: readout for SetuHaul operations
 
 **For:** the head of operations and the Jaipur warehouse planner
-**From:** the FDE team (Rishi, Aakash) · **Date:** 28 Nov 2026 · **Status:** DRAFT. Numbers marked
-⏳ come from the final test run.
+**From:** the FDE team (Rishi, Aakash) · **Date:** 28 Nov 2026 · **Status:** DRAFT. Every number
+comes from a committed result file in `eval/results/`.
 
 ---
 
@@ -65,7 +65,7 @@ The service:
 ## Results from the test run
 
 The conversation results come from 6 scripted scenarios (13 driver conversations) replayed
-through the real booking code with a scripted language model. ⏳ = still to run against the live model.
+through the real booking code with a scripted language model, then once more with the live model.
 
 | Measure | Target | Result |
 |---|---|---|
@@ -75,8 +75,9 @@ through the real booking code with a scripted language model. ⏳ = still to run
 | Clarifying questions per conversation | median ≤ 2, none about facts we hold | **median 0, max 2** (the max is asking which of a driver's two deliveries they mean) |
 | Driver messages to a usable answer (median) | ≤ 4 | **2** |
 | Cases resolved without a coordinator, of those that could be | 100% | **9 of 9**. The 10th (no slot) went to a person, as it should |
-| Message understanding accuracy: English / Hindi / Hinglish | reported | ⏳ |
-| Facility schedule: suggested order vs first-come (waiting, missed slots, changed promises) | reported | Jaipur at 10:15, 16 trucks to place: suggested order **1005 min waiting, 11 missed, 8 changed** vs first-come **510 min, 13 missed, 11 changed**. On our assumed weights, first-come scores lower (1860 vs 2145): the suggested order keeps more promises but makes trucks already in the yard wait longer. Proposal only, for your planner to decide |
+| Message understanding accuracy: English / Hindi / Hinglish (12 real driver messages from your data, each written in all 3 languages: 174 facts) | reported | **98.9%** overall: English **100%**, Hindi **98.3%**, Hinglish **98.3%**. The one real miss: "paune ek baje tak" ("by quarter to one") was not flagged as a vague time. Counted strictly on the model's raw text it is 96.0%: the other 5 misses were 12-hour times ("06:30" said at 16:24) that the service turns into 18:30 itself |
+| The same scenarios with the live language model | reported | **4 of 6** scenarios end in the expected outcome. In the other 2, the model took a valid shorter route (it searched straight away on "late by one hour" instead of asking first). **0** rule breaks, **0** double bookings, **0** model outages. The reply check stopped 2 replies before they were sent: one was re-worded, the other was replaced by the safe fixed wording. No unchecked time or dock reached a driver |
+| Facility schedule: suggested order vs first-come (waiting, missed slots, changed promises) | reported | Jaipur at 10:15, 16 trucks to place: suggested order **1005 min waiting, 11 missed, 8 changed** vs first-come **510 min, 13 missed, 11 changed**. On our assumed weights, first-come scores lower (1860 vs 2145): the suggested order keeps more promises but makes trucks already in the yard wait longer. Across our 3 test cases, first-come scores lower in 2 (Jaipur; 5 trucks chasing nearby slots: 525 vs 535) and ties in 1. **This is a trade-off for your planner, not a win for either rule:** the weights are ours until you set them (U1, U2). Proposal only, never booked |
 
 ## Limits: what this does not do
 
