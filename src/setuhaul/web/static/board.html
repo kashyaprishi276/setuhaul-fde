@@ -1,69 +1,133 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SetuHaul · live dock board</title>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
+<title>Dock ledger · SetuHaul</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/tokens.css">
+<link rel="stylesheet" href="/static/ui.css">
+<link rel="stylesheet" href="/static/xray.css">
 <style>
-  :root{--free:#e8f5ee;--held:#ffd98a;--booked:#2f6fde;--blocked:#c9ced6;--outage:#f4b4ae;--past:#f4f5f7;--ink:#1c2330;--muted:#5b6472}
-  *{box-sizing:border-box} body{margin:0;font:14px/1.4 system-ui,sans-serif;color:var(--ink);background:#fff}
-  header{display:flex;gap:1rem;align-items:center;padding:.8rem 1.2rem;border-bottom:1px solid #e3e6ea}
-  header h1{font-size:1.05rem;margin:0} #now{font-variant-numeric:tabular-nums;color:var(--muted)}
-  header button{margin-left:auto;font:inherit;border:1px solid #c9ced6;background:#fff;border-radius:6px;padding:.3rem .8rem;cursor:pointer}
-  .wrap{display:grid;grid-template-columns:1fr 300px;gap:1rem;padding:1rem 1.2rem}
-  .grid{position:relative} .row{display:grid;grid-template-columns:110px 1fr;align-items:center;height:46px;border-bottom:1px solid #f0f1f3}
-  .dock b{display:block} .dock span{font-size:.75rem;color:var(--muted)}
-  .lane{position:relative;height:36px}
-  .cell{position:absolute;top:0;bottom:0;border:1px solid #fff;border-radius:4px;font-size:.72rem;padding:2px 4px;overflow:hidden;white-space:nowrap}
-  .FREE{background:var(--free)} .HELD{background:var(--held)} .BOOKED{background:var(--booked);color:#fff}
-  .BLOCKED{background:var(--blocked)} .OUTAGE{background:var(--outage)} .PAST{background:var(--past);color:#aab}
-  .hours{display:grid;grid-template-columns:110px 1fr} .hrs{position:relative;height:20px;font-size:.72rem;color:var(--muted)}
-  .hrs span{position:absolute;transform:translateX(-50%)}
-  #nowline{position:absolute;top:20px;bottom:0;width:2px;background:#d92d20;pointer-events:none}
-  .legend{display:flex;gap:.8rem;flex-wrap:wrap;margin-top:.8rem;font-size:.8rem}
-  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-2px}
-  aside h2{font-size:.95rem;margin:.2rem 0 .6rem} .ho{border:1px solid #e3e6ea;border-radius:8px;padding:.5rem .7rem;margin-bottom:.5rem}
-  .URGENT{border-color:#d92d20} .ho small{color:var(--muted);display:block}
-</style></head><body>
-<header><h1 id="title">Live dock board</h1><span id="now"></span>
-  <button id="reset" title="Restore the 4 Aug seed snapshot">Reset demo</button></header>
-<div class="wrap">
-  <div>
-    <div class="grid" id="grid"></div>
-    <div class="legend">
-      <span><i style="background:var(--free)"></i>Free</span><span><i style="background:var(--held)"></i>Held (5-min hold)</span>
-      <span><i style="background:var(--booked)"></i>Booked</span><span><i style="background:var(--outage)"></i>Dock outage</span>
-      <span><i style="background:var(--blocked)"></i>Blocked</span><span><i style="background:var(--past)"></i>Past</span></div>
+  body{min-height:100vh;display:flex;flex-direction:column}
+  .wrap{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--sp-5);padding:var(--sp-5)}
+  .lanes-col{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0}
+  .col-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px var(--sp-4)}
+  .col-head h1{margin:0;font-size:var(--fs-xl);letter-spacing:-.01em;white-space:nowrap}
+  .lg-side{display:flex;flex-direction:column;gap:var(--sp-5)}
+  .theme{min-width:84px}
+  @media (max-width:1100px){.wrap{grid-template-columns:1fr}}
+  body.tv{font-size:18px}
+  body.tv .lg-board{--row:70px}
+  body.tv .slot{font-size:16px}
+  body.tv .lg-tools,body.tv .lg-legend{display:none}
+</style>
+</head>
+<body class="desk-ledger">
+<header class="lg-bar">
+  <div class="lg-brand"><span class="mark">SH</span><b>Dock ledger</b><span class="fac" id="fac">loading…</span></div>
+  <div class="lg-clock"><span class="t" id="clock">--:--:--</span><small>IST · demo clock (server)</small></div>
+  <div class="lg-fresh" id="fresh">connecting…</div>
+  <div class="lg-tools">
+    <a class="btn tool" href="/stage">Stage view</a>
+    <a class="btn tool" href="/chat">Driver chat</a>
+    <button class="btn theme" id="theme" type="button" aria-label="Switch colour theme">◐ Theme</button>
+    <button class="btn tool" id="reset" type="button" title="Restore the 4 Aug seed snapshot and restart the demo clock">↺ Reset demo</button>
   </div>
-  <aside><h2>Escalations</h2><div id="handoffs"><small>None yet.</small></div></aside>
+</header>
+<div class="banner warn" id="stale" hidden role="alert"></div>
+<div class="wrap">
+  <section class="lanes-col" aria-labelledby="h1">
+    <div class="col-head"><h1 id="h1">Jaipur docks, today</h1><p class="seam-note">Ledger desk: everything here comes from the database. Nothing on this board was written by the model.</p></div>
+    <div class="truckbar" id="trucks" role="toolbar" aria-label="X-Ray: see the board through one truck's eyes"><span class="tl">X-Ray a truck</span><span class="mono" style="color:var(--ledger-muted)">loading…</span></div>
+    <div class="checklist off" id="checklist" aria-live="polite">Pick a truck to see code's verdict on every slot for it.</div>
+    <div class="lens-inspect" id="inspect"></div>
+    <div id="board"></div>
+  </section>
+  <aside class="lg-side">
+    <section><h2>Hand-offs <span class="n" id="hocount">0</span></h2><div id="handoffs"></div></section>
+    <section><h2>Proof</h2><div class="verdict" id="verdict"></div></section>
+  </aside>
 </div>
+<div class="overlay" id="auth" hidden role="dialog" aria-modal="true" aria-labelledby="authh"><div class="card"><h2 id="authh">Demo pass expired</h2><p>The server asked for the passcode again (401). Nothing was changed. The board stops updating until you sign in.</p><a href="/login?expired=1">Enter passcode</a></div></div>
+<div class="sr" role="status" aria-live="polite" id="live"></div>
+<script src="/static/js/core.js"></script>
+<script src="/static/js/board.js"></script>
+<script src="/static/js/lens.js"></script>
 <script>
-const H0=6*60,H1=22*60; const pct=m=>((m-H0)/(H1-H0)*100).toFixed(3)+'%';
-const mins=iso=>{const t=iso.slice(11,16).split(':');return +t[0]*60+ +t[1]};
-async function refresh(){
-  const r=await fetch('/api/board'); if(r.status===401){location='/login';return}
-  const b=await r.json();
-  document.getElementById('title').textContent=`Live dock board · ${b.facility.facility_name}`;
-  document.getElementById('now').textContent=`Now: ${b.now.slice(0,16).replace('T',' ')} IST`;
-  const g=document.getElementById('grid'); g.textContent='';
-  const hours=document.createElement('div');hours.className='hours';hours.innerHTML='<div></div><div class="hrs"></div>';
-  for(let h=6;h<=22;h+=2){const s=document.createElement('span');s.style.left=pct(h*60);s.textContent=`${String(h).padStart(2,'0')}:00`;hours.lastChild.append(s)}
-  g.append(hours);
-  for(const d of b.docks){
-    const row=document.createElement('div');row.className='row';
-    row.innerHTML=`<div class="dock"><b></b><span></span></div><div class="lane"></div>`;
-    row.querySelector('b').textContent=d.dock_code;row.querySelector('span').textContent=`${d.dock_type} · ${(d.max_vehicle_weight_kg/1000)}t`;
-    const lane=row.querySelector('.lane');
-    for(const s of b.slots.filter(x=>x.dock_id===d.dock_id)){
-      const c=document.createElement('div');c.className='cell '+s.state;
-      const a=mins(s.start),z=mins(s.end);c.style.left=pct(a);c.style.width=`calc(${pct(z)} - ${pct(a)})`;
-      c.textContent=s.shipment_id||(s.state==='FREE'?'':s.state.toLowerCase());c.title=`${s.slot_id} ${s.start.slice(11,16)}–${s.end.slice(11,16)} ${s.state} ${s.shipment_id||''} ${s.note||''}`;
-      lane.append(c)}
-    g.append(row)}
-  const nl=document.createElement('div');nl.id='nowline';nl.style.left=`calc(110px + (100% - 110px) * ${(mins(b.now)-H0)/(H1-H0)})`;g.append(nl);
-  const ho=document.getElementById('handoffs');ho.textContent='';
-  if(!b.handoffs.length)ho.innerHTML='<small>None yet.</small>';
-  for(const h of b.handoffs){const e=document.createElement('div');e.className='ho '+h.urgency;
-    e.innerHTML='<b></b><small></small>';e.querySelector('b').textContent=`${h.urgency} · ${h.shipment_id||'unknown shipment'}`;
-    e.querySelector('small').textContent=`${h.reason_code} → ${h.delivery_status} · ${h.created_at.slice(11,16)}`;ho.append(e)}
-}
-document.getElementById('reset').onclick=async()=>{if(confirm('Reset the demo to the 4 Aug snapshot?')){await fetch('/api/reset',{method:'POST'});refresh()}};
-refresh(); setInterval(refresh,2000);
-</script></body></html>
+(function () {
+  'use strict';
+  const T = SH.time, $ = (id) => document.getElementById(id);
+  if (/[?&]tv=1/.test(location.search)) document.body.classList.add('tv');
+  const hl = (ship, on) => { board.highlight(ship, on); document.querySelectorAll('.ho').forEach((e) => e.classList.toggle('hl-ring', !!(on && ship && e.dataset.shipment === ship))); };
+  const board = new SH.Board($('board'), {
+    onsay: (t) => { $('live').textContent = t; }, onhover: hl,
+    oninspect: (v, id, j) => SH.Lens.inspect($('inspect'), v, id, j),
+  });
+  const handoffs = new SH.Handoffs($('handoffs'), { count: $('hocount'), onhover: hl });
+  let lastNow = null, facility = null, picked = null, polls = 0;
+
+  async function lens() {
+    if (!picked) return;
+    const j = await SH.Lens.load(picked);
+    if (!picked) return;
+    if (j) { board.setLens('main', j); board.useLens('main'); } else board.clearLens(); // fallback: plain board
+    SH.Lens.checklist($('checklist'), j, { shipment: picked });
+  }
+  function pick(id, btn) {
+    picked = picked === id ? null : id;
+    document.querySelectorAll('.truck').forEach((b) => b.setAttribute('aria-pressed', String(b === btn && !!picked)));
+    if (!picked) { board.clearLens(); $('checklist').className = 'checklist off'; $('checklist').textContent = 'Pick a truck to see code’s verdict on every slot for it.'; $('inspect').textContent = ''; return; }
+    lens();
+  }
+  async function trucks() {
+    try {
+      const r = await SH.api('/api/drivers'); if (!r.ok) return;
+      const list = await r.json();
+      const box = $('trucks'); box.innerHTML = '<span class="tl">X-Ray a truck</span>';
+      for (const d of list) for (const s of d.shipments) {
+        if (facility && s.facility !== facility) continue;
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'truck'; b.setAttribute('aria-pressed', 'false');
+        b.innerHTML = `${SH.esc(s.shipment_id)}<small>${SH.esc(d.driver_id)} · ${SH.esc(s.dock_type)}</small>`;
+        b.onclick = () => pick(s.shipment_id, b);
+        box.append(b);
+      }
+      const want = new URLSearchParams(location.search).get('shipment');
+      if (want) { const b = [...box.querySelectorAll('.truck')].find((x) => x.textContent.startsWith(want)); if (b) pick(want, b); }
+    } catch (e) { /* chips are optional; the board works without them */ }
+  }
+
+  const poller = new SH.Poller(async () => {
+    const r = await SH.api('/api/board');
+    if (r.status === 401) { $('auth').hidden = false; throw new Error('401'); }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const b = await r.json();
+    $('auth').hidden = true;
+    $('fac').textContent = `${b.facility.facility_name} · ${b.facility.facility_id} · open ${b.facility.open_time}–${b.facility.close_time}`;
+    board.update(b); handoffs.update(b.handoffs); lastNow = b.now;
+    if (!facility) { facility = b.facility.facility_name; trucks(); }
+    if (picked && ++polls % 2 === 0) lens(); // verdicts follow the DB as it changes
+  }, 2000);
+  poller.onstatus = (p) => {
+    const age = p.ageMs();
+    const stale = p.fails >= 2 || age > 6000;
+    board.setStale(stale && p.lastOk != null);
+    const f = $('fresh');
+    f.classList.toggle('bad', stale);
+    f.innerHTML = p.lastOk == null ? (p.fails ? '<b>no data yet</b> · retrying every 2 s' : 'connecting…') : `updated <b>${Math.round(age / 1000)} s ago</b> · every 2 s`;
+    const s = $('stale');
+    if (stale && p.err && p.err.message !== '401') {
+      s.hidden = false;
+      const secs = p.lastOk == null ? null : Math.round(age / 1000);
+      s.innerHTML = `<span class="g">!</span><div><b>${secs == null ? 'Can’t reach the service.' : `Board is stale: no update for ${secs} s.`}</b> ${lastNow ? `Last good data: ${T.hms(lastNow)} demo clock.` : ''} Slots may have changed since then. Retrying every 2 s; nothing is booked from this screen.</div>`;
+    } else s.hidden = true;
+  };
+  poller.start();
+  setInterval(() => { poller.onstatus(poller); const n = SH.clock.now(); const st = $('board').classList.contains('stale'); if (st && lastNow) $('clock').textContent = T.hms(lastNow) + '?'; else if (n != null) $('clock').textContent = T.hms(T.iso(n)); }, 250);
+  (async () => { try { const r = await SH.api('/api/integrity'); SH.verdict($('verdict'), r.ok ? await r.json() : null); } catch (e) { SH.verdict($('verdict'), null); } })();
+  $('reset').onclick = async () => { if (!confirm('Reset the demo to the 4 Aug 10:15 snapshot? Every hold, booking and hand-off made in the demo is cleared.')) return; await SH.api('/api/reset', { method: 'POST' }); poller.tick(); if (picked) lens(); };
+  SH.theme($('theme'));
+})();
+</script>
+</body>
+</html>

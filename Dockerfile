@@ -9,6 +9,11 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src/ src/
+# Read-only UI data (D17): the integrity report, the recorded L4 replay, the Hindi "try saying" line.
+# The endpoints fall back (404, the page says so) if any of these is missing.
+COPY eval/results/integrity.json eval/results/integrity.json
+COPY eval/results/demo-run2/demo.json eval/results/demo-run2/demo.json
+COPY eval/datasets/extraction_gold.json eval/datasets/extraction_gold.json
 COPY scripts/build_db.py scripts/build_db.py
 COPY data/setuhaul_schema_and_seed.sql data/setuhaul_schema_and_seed.sql
 RUN python scripts/build_db.py data/setuhaul_schema_and_seed.sql data/setuhaul.sqlite \

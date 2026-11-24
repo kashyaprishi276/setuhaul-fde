@@ -66,17 +66,18 @@ def board(conn: sqlite3.Connection, facility_id: str, now: datetime) -> dict[str
     slots = []
     for r in conn.execute(_SLOTS_SQL, (*BLOCKING_EVENTS, facility_id)):
         state, shipment = _slot_state(r, now)
-        slots.append(
-            {
-                "slot_id": r["slot_id"],
-                "dock_id": r["dock_id"],
-                "start": r["slot_start_ts"],
-                "end": r["slot_end_ts"],
-                "state": state,
-                "shipment_id": shipment,
-                "note": r["block_reason"] or r["outage"],
-            }
-        )
+        slot = {
+            "slot_id": r["slot_id"],
+            "dock_id": r["dock_id"],
+            "start": r["slot_start_ts"],
+            "end": r["slot_end_ts"],
+            "state": state,
+            "shipment_id": shipment,
+            "note": r["block_reason"] or r["outage"],
+        }
+        if state == "HELD":  # the UI's TTL ring (handoff.md §3.2); never frees a slot itself
+            slot["hold_expires_at"] = r["hold_expires_at"]
+        slots.append(slot)
     handoffs = [
         dict(r)
         for r in conn.execute(

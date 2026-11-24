@@ -1,0 +1,123 @@
+/* SetuHaul "Two Desks" tokens. The Words desk is everything the model touches (driver text, extracted
+   facts, reply wording). The Ledger desk is everything code and the database decide (slots, holds,
+   checks, hand-off records). design-system.md documents every token and its contrast. */
+:root {
+  color-scheme: light;
+  /* Words desk: warm paper, rounded, humanist type */
+  --words-bg: #f4eee3;
+  --words-surface: #fffcf6;
+  --words-raised: #fbf5ea;
+  --words-ink: #2b2219;
+  --words-muted: #65564a;
+  --words-line: #ddd0bc;
+  --words-me: #efe2cd;
+  --words-accent: #9a3d10;
+  /* Ledger desk: cold, ruled, square, mono numbers */
+  --ledger-bg: #eceff3;
+  --ledger-surface: #ffffff;
+  --ledger-raised: #f6f8fa;
+  --ledger-ink: #0e1a26;
+  --ledger-muted: #485665;
+  --ledger-rule: #ccd4dd;
+  --ledger-rule-strong: #8d9bab;
+  --ledger-accent: #1b4f8c;
+  /* the boundary */
+  --model: #9a3d10;
+  --model-tint: #f6e2d4;
+  --code: #1b4f8c;
+  --code-tint: #dce7f5;
+  --db: #3f5b2a;
+  --db-tint: #e3ecd8;
+  /* slot states: shape and glyph first, colour last */
+  --free-line: #2e6b4f;
+  --free-fill: #ffffff;
+  --free-ink: #1d4a35;
+  --held-line: #9a5800;
+  --held-fill: #fbe7c0;
+  --held-ink: #573100;
+  --booked-fill: #1e3a5c;
+  --booked-ink: #ffffff;
+  --blocked-line: #6b7682;
+  --blocked-fill: #e2e6eb;
+  --blocked-ink: #333e49;
+  --outage-line: #b3261e;
+  --outage-fill: #f7dcd9;
+  --outage-ink: #73170f;
+  --past-wash: rgba(14, 26, 38, 0.07);
+  --past-ink: #5d6a77;
+  --shown-line: #7a4fd1;
+  --now: #c2410c;
+  --now-ink: #ffffff;
+  --ok: #2e6b4f;
+  --bad: #b3261e;
+  --urgent: #b3261e;
+  --urgent-tint: #fbe4e1;
+  --warn-tint: #fff1d6;
+  /* stage identities (always paired with a letter and a border style) */
+  --phone-a: #6d28d9;
+  --phone-b: #0f766e;
+  /* type */
+  --font-words: "Mukta", "Noto Sans Devanagari", "Noto Sans", system-ui, sans-serif;
+  --font-ledger: "IBM Plex Sans", "Noto Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 15px;
+  --fs-lg: 18px;
+  --fs-xl: 24px;
+  --fs-2xl: 32px;
+  --fs-3xl: 44px;
+  --lh-latin: 1.45;
+  --lh-deva: 1.8;
+  /* space, radius */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --r-ledger: 2px;
+  --r-words: 14px;
+  --r-pill: 999px;
+  /* motion: spatial vs effect (research F3, F4). No bounce on anything that means "booked". */
+  --m-fast: 160ms;
+  --m-commit: 320ms;
+  --m-release: 480ms;
+  --m-flash: 600ms;
+  --ease-spatial: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-effect: linear;
+  --shadow-words: 0 1px 0 rgba(43, 34, 25, 0.08), 0 6px 18px rgba(43, 34, 25, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --words-bg: #1d1813; --words-surface: #29221b; --words-raised: #231d17; --words-ink: #f3e9db; --words-muted: #c4b39e; --words-line: #43382d; --words-me: #3a2f24; --words-accent: #f2a676;
+    --ledger-bg: #0c1319; --ledger-surface: #131c25; --ledger-raised: #18222c; --ledger-ink: #e4ebf2; --ledger-muted: #9db0c1; --ledger-rule: #283442; --ledger-rule-strong: #4a5a6c; --ledger-accent: #8fb9ee;
+    --model: #f2a676; --model-tint: #3b261a; --code: #8fb9ee; --code-tint: #172a40; --db: #a9cf8a; --db-tint: #1f2c17;
+    --free-line: #62c193; --free-fill: #131c25; --free-ink: #a8e4c6;
+    --held-line: #f2b544; --held-fill: #3a2a0e; --held-ink: #fbd995;
+    --booked-fill: #2f5f96; --booked-ink: #ffffff;
+    --blocked-line: #8c97a3; --blocked-fill: #1e2731; --blocked-ink: #c5ced7;
+    --outage-line: #f28b82; --outage-fill: #3a1a18; --outage-ink: #f8c3be;
+    --past-wash: rgba(255, 255, 255, 0.05); --past-ink: #93a2b1; --shown-line: #b79cf5;
+    --now: #fb923c; --now-ink: #1a0d05; --ok: #62c193; --bad: #f28b82; --urgent: #f28b82; --urgent-tint: #3a1a18; --warn-tint: #3a2a0e;
+    --phone-a: #b79cf5; --phone-b: #5ed3c4;
+    --shadow-words: 0 1px 0 rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.35);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --words-bg: #1d1813; --words-surface: #29221b; --words-raised: #231d17; --words-ink: #f3e9db; --words-muted: #c4b39e; --words-line: #43382d; --words-me: #3a2f24; --words-accent: #f2a676;
+  --ledger-bg: #0c1319; --ledger-surface: #131c25; --ledger-raised: #18222c; --ledger-ink: #e4ebf2; --ledger-muted: #9db0c1; --ledger-rule: #283442; --ledger-rule-strong: #4a5a6c; --ledger-accent: #8fb9ee;
+  --model: #f2a676; --model-tint: #3b261a; --code: #8fb9ee; --code-tint: #172a40; --db: #a9cf8a; --db-tint: #1f2c17;
+  --free-line: #62c193; --free-fill: #131c25; --free-ink: #a8e4c6;
+  --held-line: #f2b544; --held-fill: #3a2a0e; --held-ink: #fbd995;
+  --booked-fill: #2f5f96; --booked-ink: #ffffff;
+  --blocked-line: #8c97a3; --blocked-fill: #1e2731; --blocked-ink: #c5ced7;
+  --outage-line: #f28b82; --outage-fill: #3a1a18; --outage-ink: #f8c3be;
+  --past-wash: rgba(255, 255, 255, 0.05); --past-ink: #93a2b1; --shown-line: #b79cf5;
+  --now: #fb923c; --now-ink: #1a0d05; --ok: #62c193; --bad: #f28b82; --urgent: #f28b82; --urgent-tint: #3a1a18; --warn-tint: #3a2a0e;
+  --phone-a: #b79cf5; --phone-b: #5ed3c4;
+  --shadow-words: 0 1px 0 rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.35);
+}
