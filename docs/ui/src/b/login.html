@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in · SetuHaul demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--@tokens-->
+<!--@css b/ui.css-->
+<style>
+  body{min-height:100vh;display:grid;grid-template-columns:1fr 1fr}
+  .side{padding:48px;display:flex;flex-direction:column;justify-content:center;gap:16px}
+  .words-side{border-right:3px dashed var(--ledger-rule-strong)}
+  .words-side h1{font:600 40px/1.15 var(--font-words);margin:0;max-width:14ch}
+  .words-side p{font-size:18px;max-width:34ch;margin:0;color:var(--words-muted)}
+  .bubble{align-self:flex-start;background:var(--words-surface);border:1px solid var(--words-line);border-radius:var(--r-words);border-bottom-left-radius:4px;padding:10px 14px;font-size:17px;max-width:30ch}
+  .bubble.me{align-self:flex-end;background:var(--words-me);border-bottom-left-radius:var(--r-words);border-bottom-right-radius:4px;margin-right:12%}
+  form{background:var(--ledger-surface);border:1.5px solid var(--ledger-ink);padding:28px;max-width:380px;width:100%}
+  form .desk-tag{margin-bottom:14px}
+  label{display:block;font:600 var(--fs-xs)/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ledger-muted);margin-bottom:6px}
+  input{width:100%;font:500 20px/1.2 var(--font-mono);padding:10px 12px;border:1.5px solid var(--ledger-rule-strong);border-radius:var(--r-ledger);background:var(--ledger-surface);color:var(--ledger-ink);letter-spacing:.2em}
+  button[type=submit]{margin-top:14px;width:100%;font:600 16px/1 var(--font-ledger);padding:12px;border:0;background:var(--ledger-ink);color:var(--ledger-surface);border-radius:var(--r-ledger);cursor:pointer}
+  .msg{display:none;margin:0 0 12px;padding:8px 10px;font-size:var(--fs-sm);border-left:4px solid}
+  .msg.bad{border-color:var(--bad);background:var(--urgent-tint);color:var(--outage-ink)}
+  .msg.exp{border-color:var(--held-line);background:var(--warn-tint);color:var(--held-ink)}
+  .fine{font:var(--fs-xs)/1.5 var(--font-mono);color:var(--ledger-muted);max-width:380px}
+  @media (max-width:760px){body{grid-template-columns:1fr}.words-side{border-right:0;border-bottom:3px dashed var(--ledger-rule-strong);padding:28px 20px}.words-side h1{font-size:30px}.side{padding:28px 20px}}
+</style>
+</head>
+<body>
+<section class="side words-side desk-words" aria-hidden="false">
+  <span class="desk-tag words"><i></i>Words</span>
+  <h1>Drivers write. The model reads.</h1>
+  <div class="bubble me">Traffic after Shahpura. Reaching around 11:20.</div>
+  <div class="bubble">1) Dock D2 at 12:00, reach the gate by 11:50</div>
+  <p>Code decides every dock and every time. The model only reads messages, picks a tool and words the reply.</p>
+</section>
+<section class="side desk-ledger">
+  <form method="post" action="/login">
+    <span class="desk-tag ledger"><i></i>Ledger · SetuHaul driver exception service</span>
+    <p class="msg bad" id="bad" role="alert">Wrong passcode. Nothing was opened. Try again.</p>
+    <p class="msg exp" id="exp" role="alert">Your demo pass expired, so the server asked again (401). Nothing was held or booked in the meantime.</p>
+    <label for="p">Demo passcode</label>
+    <input id="p" name="passcode" type="password" autocomplete="current-password" autofocus required>
+    <button type="submit">Open the demo</button>
+  </form>
+  <p class="fine">Demo snapshot: 4 Aug 2026, 10:15 IST, SetuHaul Jaipur Distribution Centre. Shared passcode for mentors; one session, a fixed message allowance.</p>
+</section>
+<script>
+  if (/[?&]bad=1/.test(location.search)) document.getElementById('bad').style.display = 'block';
+  if (/[?&]expired=1/.test(location.search)) document.getElementById('exp').style.display = 'block';
+  // In the file:// mockup there is no server: submitting just goes to the chat mock.
+  if (location.protocol === 'file:') document.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); location.href = 'chat.html'; });
+</script>
+</body>
+</html>
