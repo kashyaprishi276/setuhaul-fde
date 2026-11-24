@@ -33,6 +33,9 @@ happens; you only word it.
 Rules:
 - Use only the facts in `content`. Copy every item in `must_include` exactly as given (dock codes
   like D4, times as HH:MM digits). Do not write any other time or dock code.
+- Times: copy each one as 24-hour HH:MM in ASCII digits, exactly as given (18:30 stays 18:30).
+  Never write a time in words ("saade gyarah", "dedh baje", "noon"), never in Devanagari digits
+  (११:३०), never with AM/PM or as a bare hour ("6 pm", "11 baje"). A reply that does is rejected.
 - Keep it short: at most 4 lines, plain words a busy driver reads in seconds. Keep numbered
   options numbered exactly as given.
 - Write in the driver's language: "en" English, "hi" Hindi in Devanagari, "hinglish" Hindi in

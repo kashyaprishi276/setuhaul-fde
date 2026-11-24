@@ -8,20 +8,69 @@ import re
 from collections.abc import Iterable
 from typing import Any
 
-_TIME = re.compile(r"(?<![\d:])(\d{1,2})[:.](\d{2})(?!\d)")
-_DOCK = re.compile(r"\bD\d{1,2}\b")
+# ASCII digits only: `\d` would also match Devanagari (and other scripts') digits.
+_TIME = re.compile(r"(?<![0-9:])([0-9]{1,2})[:.]([0-9]{2})(?![0-9])")
+_DOCK = re.compile(r"\bD[0-9]{1,2}\b")
+
+# --- times not written as 24h ASCII HH:MM (D8, P9). We require digits by design, so these are
+# rejected even when they mean a supplied time.
+_DEV = "\u0900-\u097f"  # Devanagari block; its matras aren't \w, so \b is unreliable there.
+_D_START = f"(?<![{_DEV}])"
+_D_END = f"(?![{_DEV}])"
+# Any non-ASCII decimal digit (Devanagari ०-९ and other scripts), as a run like ११:३०.
+_NON_ASCII_DIGITS = re.compile(r"[^\x00-\x7f\D](?:[:.]?[^\x00-\x7f\D])*")
+_HI_NUM = (
+    r"(?:ek|do|teen|tin|char|chaar|paanch|panch|chhe|chhah|che|saat|aath|nau|das|"
+    r"gyarah|gyaarah|gyara|barah|baarah|bara)"
+)
+_HI_FRAC = r"(?:dedh|derh|dhai|dhaai|adhai|dhaayi)"
+_HI_MOD = r"(?:saade|sade|saadhe|sadhe|sawa|sava|savva|paune|pone|paun)"
+_HI_BAJE = r"(?:baje|bajey|bajay|bajkar|baj\s?ke)"
+# ढ़ is written precomposed (U+095D) or as ढ + nukta (U+0922 U+093C); accept both, and plain ढ.
+_RH = "(?:\u095d|\u0922\u093c|\u0922)"
+_DV_NUM = f"(?:एक|दो|तीन|चार|पांच|पाँच|छह|छः|छे|सात|आठ|नौ|दस|ग्यारह|बारह|डे{_RH}|ढाई|अ{_RH}ाई)"
+_DV_MOD = f"(?:सा{_RH}े|सवा|पौने)"
+_DV_BAJE = "(?:बजे|बजकर|बज\\s?के)"
+_EN_NUM = r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
+_WORD_TIMES = [
+    # Hinglish: "saade gyarah", "sawa do", "paune ek"
+    re.compile(rf"\b{_HI_MOD}\s+{_HI_NUM}\b", re.I),
+    # Hinglish: "gyarah baje", "dedh baje", "11 baje" (not "11:30 baje": that is digits)
+    re.compile(rf"(?:\b(?:{_HI_NUM}|{_HI_FRAC})|(?<![0-9:])[0-9]{{1,2}})\s*{_HI_BAJE}\b", re.I),
+    # Devanagari words: "साढ़े ग्यारह", "ग्यारह बजे", "११ बजे" is caught as digits too
+    re.compile(f"{_D_START}{_DV_MOD}\\s+{_DV_NUM}{_D_END}"),
+    re.compile(f"(?:{_D_START}{_DV_NUM}|(?<![0-9:])[0-9]{{1,2}})\\s*{_DV_BAJE}{_D_END}"),
+    # English AM/PM, bare or on HH:MM: "11 am", "6 pm", "1:00 PM", "six p.m."
+    re.compile(
+        rf"(?:(?<![\w:])[0-9]{{1,2}}(?:[:.][0-9]{{2}})?|\b{_EN_NUM})\s*[ap]\.?\s?m\b\.?", re.I
+    ),
+    # English words: "noon", "midnight", "one o'clock", "11 o'clock", "half past", "quarter to"
+    re.compile(r"\b(?:noon|midnight|mid-night|midday|mid-day)\b", re.I),
+    re.compile(rf"(?:\b{_EN_NUM}|(?<![0-9:])[0-9]{{1,2}})\s*o['\u2019]?\s?clock\b", re.I),
+    re.compile(r"\b(?:half|quarter)\s+(?:past|to)\b", re.I),
+]
 
 
-def _minutes_mod12(h: int, m: int) -> int:
-    return (h % 12) * 60 + m
+def _minutes(h: int, m: int) -> int:
+    """Exact 24-hour minutes: 06:30 and 18:30 are different times."""
+    return h * 60 + m
 
 
 def _time_keys(tokens: Iterable[str]) -> set[int]:
     keys = set()
     for tok in tokens:
         for h, m in _TIME.findall(tok):
-            keys.add(_minutes_mod12(int(h), int(m)))
+            keys.add(_minutes(int(h), int(m)))
     return keys
+
+
+def non_digit_times(text: str) -> list[str]:
+    """Time expressions not written as 24h ASCII HH:MM: non-ASCII digits anywhere, Hindi /
+    Hinglish number-word times, and English bare-hour / AM-PM / word times."""
+    found = [m.group(0).rstrip(":.") for m in _NON_ASCII_DIGITS.finditer(text)]
+    for pat in _WORD_TIMES:
+        found += [m.group(0).strip() for m in pat.finditer(text)]
+    return list(dict.fromkeys(found))
 
 
 def _docks(tokens: Iterable[str]) -> set[str]:
@@ -51,7 +100,9 @@ def check(text: str, must_include: Iterable[str], allowed_extra: Iterable[str] =
     """Problems with a worded reply; [] means it may be sent."""
     must = tuple(must_include)
     problems: list[str] = []
-    text_times = {_minutes_mod12(int(h), int(m)) for h, m in _TIME.findall(text)}
+    for expr in non_digit_times(text):
+        problems.append(f"time not in HH:MM digits: {expr}")
+    text_times = {_minutes(int(h), int(m)) for h, m in _TIME.findall(text)}
     text_docks = set(_DOCK.findall(text))
     for tok in must:
         tk = _time_keys([tok])
@@ -63,7 +114,7 @@ def check(text: str, must_include: Iterable[str], allowed_extra: Iterable[str] =
     allowed_times = _time_keys(must) | _time_keys(allowed_extra)
     allowed_docks = _docks(must) | _docks(allowed_extra)
     for h, m in _TIME.findall(text):
-        if _minutes_mod12(int(h), int(m)) not in allowed_times:
+        if _minutes(int(h), int(m)) not in allowed_times:
             problems.append(f"unsupplied time {h}:{m}")
     for d in sorted(text_docks - allowed_docks):
         problems.append(f"unsupplied dock {d}")
