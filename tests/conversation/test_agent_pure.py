@@ -149,3 +149,14 @@ def test_driver_times_include_the_resolved_24h_reading():
     assert replies.check("Noted, ETA 18:30. Checking slots.", (), extra) == []
     # The morning reading of a time code resolved to the evening is not invented support.
     assert loop._driver_times(DriverFacts(eta_time="11:10"), SNAPSHOT_TS) == ("11:10",)
+
+
+def test_prompts_carry_the_live_run_wording_rules():
+    # Live demo run 1: replies said "report by" (I7 requires "reach the gate by"), the L6 reply
+    # guessed a pronoun for the shift manager, and "Heavy trailer" wasn't passed as a hint.
+    from setuhaul.agent import prompts
+
+    assert "reach the gate by" in prompts.WORD_SYSTEM
+    assert "pronoun" in prompts.WORD_SYSTEM
+    hint_rule = extraction.EXTRACTION_SYSTEM.split("shipment_hint:")[1].split("\n- ")[0]
+    assert "heavy" in hint_rule

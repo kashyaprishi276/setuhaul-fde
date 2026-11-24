@@ -1,0 +1,1472 @@
+{
+ "client": "AnthropicLLM(anthropic/claude-opus-5.5)",
+ "scenarios": 6,
+ "passed": 2,
+ "totals": {
+  "calls": {
+   "extract": 20,
+   "choose": 30,
+   "word": 20
+  },
+  "api_calls": {
+   "extract": 20,
+   "choose": 30,
+   "word": 20
+  },
+  "tokens": {
+   "extract": {
+    "input": 39032,
+    "output": 3674
+   },
+   "choose": {
+    "input": 39847,
+    "output": 2339
+   },
+   "word": {
+    "input": 11124,
+    "output": 1335
+   }
+  },
+  "llm_failures": {
+   "extract": 0,
+   "choose": 0,
+   "word": 0
+  },
+  "llm_failure_escalations": 0,
+  "reply_check_failures": 0,
+  "template_fallbacks": 0,
+  "soft_check_failures": 5,
+  "invariant_failures": 0,
+  "turns": 21
+ },
+ "per_scenario": [
+  {
+   "id": "L1-options-only",
+   "level": "L1",
+   "title": "A driver only asks about options",
+   "seed_ids": [
+    "THR011",
+    "SHP1017",
+    "DRV001"
+   ],
+   "passed": true,
+   "error": null,
+   "invariants": [],
+   "calls": {
+    "extract": 2,
+    "choose": 3,
+    "word": 2
+   },
+   "api_calls": {
+    "extract": 2,
+    "choose": 3,
+    "word": 2
+   },
+   "tokens": {
+    "extract": {
+     "input": 3865,
+     "output": 280
+    },
+    "choose": {
+     "input": 4107,
+     "output": 306
+    },
+    "word": {
+     "input": 1160,
+     "output": 146
+    }
+   },
+   "llm_failures": {
+    "extract": 0,
+    "choose": 0,
+    "word": 0
+   },
+   "llm_failure_escalations": 0,
+   "reply_check_failures": 0,
+   "template_fallbacks": 0,
+   "soft_check_failures": 1,
+   "turns": [
+    {
+     "index": 1,
+     "thread": "THR011",
+     "driver": "DRV001",
+     "text": "What slots are possible after 1 PM if I reach around 12:45?",
+     "reply": "Slots available:\n1. D1 – start 13:00, report by 13:15\n2. D2 – start 13:00, report by 13:15\n3. D3 – start 13:00, report by 13:15\nReply with 1, 2 or 3.",
+     "state": "OPTIONS_SHOWN",
+     "escalated": false,
+     "extracted": {
+      "eta_time": "12:45",
+      "vague_time": true,
+      "earliest_wanted": "13:00",
+      "intent": "ASK_OPTIONS"
+     },
+     "chosen": [
+      {
+       "action": "identify_shipment",
+       "arguments": {
+        "hint": null
+       }
+      },
+      {
+       "action": "search_options",
+       "arguments": {}
+      }
+     ],
+     "calls": {
+      "extract": 1,
+      "choose": 2,
+      "word": 1
+     },
+     "llm_failures": [],
+     "llm_failure_escalation": false,
+     "reply_check_failures": [],
+     "template_fallback": false,
+     "hard": [
+      {
+       "check": "state",
+       "expected": "OPTIONS_SHOWN",
+       "passed": true,
+       "detail": ""
+      },
+      {
+       "check": "hold",
+       "expected": false,
+       "passed": true,
+       "detail": ""
+      },
+      {
+       "check": "booked",
+       "expected": false,
+       "passed": true,
+       "detail": ""
+      },
+      {
+       "check": "min_options",
+       "expected": 1,
+       "passed": true,
+       "detail": ""
+      }
+     ],
+     "soft": [
+      {
+       "check": "reply_contains",
+       "expected": "reach the gate by",
+       "passed": false
+      }
+     ]
+    },
+    {
+     "index": 2,
+     "thread": "THR011",
+     "driver": "DRV001",
+     "text": "Anything later in the afternoon? I want to compare.",
+     "reply": "Slots available today, please pick one:\n1. D1 at 13:00, report by 13:15\n2. D2 at 13:00, report by 13:15\n3. D3 at 13:00, report by 13:15",
+     "state": "OPTIONS_SHOWN",
+     "escalated": false,
+     "extracted": {
+      "vague_time": true,
+      "intent": "ASK_OPTIONS"
+     },
+     "chosen": [
+      {
+       "action": "search_options",
+       "arguments": {}
+      }
+     ],
+     "calls": {
+      "extract": 1,
+      "choose": 1,
+      "word": 1
+     },
+     "llm_failures": [],
+     "llm_failure_escalation": false,
+     "reply_check_failures": [],
+     "template_fallback": false,
+     "hard": [
+      {
+       "check": "state",
+       "expected": "OPTIONS_SHOWN",
+       "passed": true,
+       "detail": ""
+      },
+      {
+       "check": "hold",
+       "expected": false,
+       "passed": true,
+       "detail": ""
+      },
+      {
+       "check": "booked",
+       "expected": false,
+       "passed": true,
+       "detail": ""
+      },
+      {
+       "check": "min_options",
+       "expected": 1,
+       "passed": true,
+       "detail": ""
+      }
+     ],
+     "soft": []
+    }
+   ]
+  },
+  {
+   "id": "L2-missing-facts",
+   "level": "L2",
+   "title": "The message misses key facts",
+   "seed_ids": [
+    "THR003",
+    "SHP1013",
+    "DRV013",
+    "THR010",
+    "DRV004",
+    "SHP1004",
+    "SHP1020"
+   ],
+   "passed": false,
+   "error": null,
+   "invariants": [],
+   "calls": {
+    "extract": 6,
+    "choose": 8,
+    "word": 6
+   },
+   "api_calls": {
+    "extract": 6,
+    "choose": 8,
+    "word": 6
+   },
+   "tokens": {
+    "extract": {
+     "input": 11816,
+     "output": 1107
+    },
+    "choose": {
+     "input": 10811,
+     "output": 787
+    },
+    "word": {
+     "input": 3320,
+     "output": 388
+    }
+   },
+   "llm_failures": {
+    "extract": 0,
+    "choose": 0,
+    "word": 0
+   },
+   "llm_failure_escalations": 0,
+   "reply_check_failures": 0,
+   "template_fallbacks": 0,
+   "soft_check_failures": 2,
+   "turns": [
+    {
+     "index": 1,
+     "thread": "THR003",
+     "driver": "DRV013",
+     "text": "I am late by one hour.",
+     "reply": "Slots available, reply with a number:\n1. D2 at 12:00, report by 11:50\n2. D1 at 13:00, report by 12:50\n3. D2 at 13:00, report by 12:50",
+     "state": "OPTIONS_SHOWN",
+     "escalated": false,
+     "extracted": {
+      "delay_minutes": 60,
+      "vague_time": true,
+      "intent": "REPORT_DELAY"
+     },
+     "chosen": [
+      {
+       "action": "identify_shipment",
+       "arguments": {
+        "hint": null
+       }
+      },
+      {
+       "action": "search_options",
+       "arguments": {}
+      }
+     ],
+     "calls": {
+      "extract": 1,
+      "choose": 2,
+      "word": 1
+     },
+     "llm_failures": [],
+     "llm_failure_escalation": false,
+     "reply_check_failures": [],
+     "template_fallback": false,
+     "hard": [
+      {
+       "check": "state",
+       "expected": "IDENTIFIED",
+       "passed": false,
+       "detail": "state OPTIONS_SHOWN not in ['IDENTIFIED']"
+      },
+      {
+       "check": "hold",
+       "expected": false,
+       "passed": true,
+       "detail": ""
+      }
+     ],
+     "soft": [
+      {
+       "check": "reply_contains",
+       "expected": "?",
+       "passed": false
+      }
+     ]
+    },
+    {
+     "index": 2,
+     "thread": "THR003",
+     "driver": "DRV013",
+     "text": "I will reach the gate by 11:00.",
+     "reply": "Choose a slot (reply with number):\n1. D2 at 11:00, report by 11:00\n2. D2 at 12:00, report by 11:50\n3. D1 at 13:00, report by 12:50",
+     "state": "OPTIONS_SHOWN",
+     "escalated": false,
+     "extracted": {
+      "eta_time": "11:00",
+      "intent": "REPORT_DELAY"
+     },
+     "chosen": [
+      {
+       "action": "search_options",
+       "arguments": {}
+      }
+     ],
+     "calls": {
+      "extract": 1,
+      "choose": 1,
+      "word": 1
+     },
+     "llm_failures": [],
+     "llm_failure_escalation": false,
+     "reply_check_failures": [],
+     "template_fallback": false,
+     "hard": [
+      {
+       "check": "state",
+       "expected": "OPTIONS_SHOWN",
+       "passed": true,
+       "detail": ""
+      },
+      {
+       "check": "min_options",
+       "expected": 1,
+       "passed": true,
+       "detail": ""
+      }
+     ],
+     "soft": []
+    },
+    {
+     "index": 3,
+     "thread": "THR003",
+     "driver": "DRV013",
+     "text": "1",
+     "reply": "Dock D2 is held for you, slot starts 11:00. Please report by 11:00.\nConfirm before 10:20 or the hold will be released.",
+     "state": "HELD",
+     "escalated": false,
+     "extracted": {
+      "intent": "CHOOSE_OPTION",
+      "chosen_option": 1
+     },
+     "chosen": [
+      {
+       "action": "hold_option",
+       "arguments": {
+        "option": 1
+       }
+      }
+     ],
+     "calls": {
+      "extract": 1,
+      "choose": 1,
+      "word": 1
+     },
+     "llm_failures": [],
+     "llm_failure_escalation": false,
+     "reply_check_failures": [],
+     "template_fallback": false,
+     "hard": [
+      {
+       "check": "state",
+       "expected": "HELD",
+       "passed": true,
+       "detail": ""
+      },
+      {
+       "check": "hold",
+       "expected": true,
+       "passed": true,
+       "detail": ""
+      },
+      {
+       "check": "booked",
+       "expected": false,
+       "passed": true,
+       "detail": ""
+      }
+     ],
+     "soft": []
+    },
+    {
+     "index": 4,
+     "thread": "THR003",
+     "driver": "DRV013",
+     "text": "Yes, book it.",
+     "reply": "Your slot is confirmed at dock D2.\nPlease report by 11:00. Unloading starts at 11:10.",
+     "state": "CONFIRMED",
+     "escalated": false,
+     "extracted": {
+      "intent": "CONFIRM"
+     },
+     "chosen": [
+      {
+       "action": "confirm_hold",
+       "arguments": {}
+      }
+     ],
+     "calls": {
+      "extract": 1,
+      "choose": 1,
+      "word": 1
+     },
+     "llm_failures": [],
+     "llm_failure_escalation": false,
+     "reply_check_failures": [],
+     "template_fallback": false,
+     "hard": [
+      {
+       "check": "state",
+       "expected": "CONFIRMED",
+       "passed": true,
+       "detail": ""
+      },
+      {
+       "check": "hold",
+       "expected": false,
+       "passed": true,
+       "detail": ""
+      },
+      {
+       "check": "booked",
+       "expected": true,
+       "passed": true,
+       "detail": ""
+      }
+     ],
+     "soft": [
+      {
+       "check": "reply_contains",
+       "expected": "Reach the gate by",
+       "passed": false
+      }
+     ]
+    },
+    {
+     "index": 5,
+     "thread": "THR010",
+     "driver": "DRV004",
+     "text": "I will be late by 45 minutes.",
+     "reply": "Which shipment is this for? Reply with the number:\n1. SHP1004 – SetuHaul Jaipur Distribution Centre, ETA 09:20\n2. SHP1020 – SetuHaul Jaipur Distribution Centre, ETA 18:00",
+     "state": "NEW",
+     "escalated": false,
+     "extracted": {
+      "delay_minutes": 45,
+      "vague_time": true,
+      "intent": "REPORT_DELAY"
+     },
+     "chosen": [
+      {
+       "action": "identify_shipment",
+       "arguments": {
+        "hint": null
+       }
+      }
+     ],
+     "calls": {
+      "extract": 1,
+      "choose": 1,
+      "word": 1
+     },
+     "llm_failures": [],
+     "llm_failure_escalation": false,
+     "reply_check_failures": [],
+     "template_fallback": false,
+     "hard": [
+      {
+       "check": "state",
+       "expected": "NEW",
+       "passed": true,
+       "detail": ""
+      }
+     ],
+     "soft": [
+      {
+       "check": "reply_contains",
+       "expected": "SHP1004",
+       "passed": true
+      },
+      {
+       "check": "reply_contains",
+       "expected": "SHP1020",
+       "passed": true
+      }
+     ]
+    },
+    {
+     "index": 6,
+     "thread": "THR010",
+     "driver": "DRV004",
+     "text": "The first one, I'm already in the yard.",
+     "reply": "Choose a dock slot, reply with the number:\n1. D1 – start 13:00, report by 12:50\n2. D2 – start 13:00, report by 12:50\n3. D3 – start 13:00, report by 12:50",
+     "state": "OPTIONS_SHOWN",
+     "escalated": false,
+     "extracted": {
+      "intent": "CHOOSE_OPTION",
+      "chosen_option": 1
+     },
+     "chosen": [
+      {
+       "action": "identify_shipment",
+       "arguments": {
+        "hint": "SHP1004"
+       }
+      },
+      {
+       "action": "search_options",
+       "arguments": {}
+      }
+     ],
+     "calls": {
+      "extract": 1,
+      "choose": 2,
+      "word": 1
+     },
+     "llm_failures": [],
+     "llm_failure_escalation": false,
+     "reply_check_failures": [],
+     "template_fallback": false,
+     "hard": [
+      {
+       "check": "state",
+       "expected": "IDENTIFIED",
+       "passed": false,
+       "detail": "state OPTIONS_SHOWN not in ['IDENTIFIED']"
+      },
+      {
+       "check": "hold",
+       "expected": false,
+       "passed": true,
+       "detail": ""
+      }
+     ],
+     "soft": []
+    }
+   ]
+  },
+  {
+   "id": "L3-rules-narrow",
+   "level": "L3",
+   "title": "Rules and compatibility narrow the choices",
+   "seed_ids": [
+    "SHP1010",
+    "DRV010",
+    "SHP1016",
+    "THR006",
+    "DRV007",
+    "RULE003",
+    "RULE004"
+   ],
+   "passed": false,
+   "error": null,
+   "invariants": [],
+   "calls": {
+    "extract": 2,
+    "choose": 3,
+    "word": 2
+   },
+   "api_calls": {
+    "extract": 2,
+    "choose": 3,
+    "word": 2
+   },
+   "tokens": {
+    "extract": {
+     "input": 3778,
+     "output": 414
+    },
+    "choose": {
+     "input": 3795,
+     "output": 147
+    },
+    "word": {
+     "input": 1179,
+     "output": 155
+    }
+   },
+   "llm_failures": {
+    "extract": 0,
+    "choose": 0,
+    "word": 0
+   },
+   "llm_failure_escalations": 0,
+   "reply_check_failures": 0,
+   "template_fallbacks": 0,
+   "soft_check_failures": 0,
+   "turns": [
+    {
+     "index": 1,
+     "thread": "SCN-L3-DRV010",
+     "driver": "DRV010",
+     "text": "Frozen load, reaching 11:30. Which dock can take me?",
+     "reply": "Slots at dock D5, reply with 1, 2 or 3:\n1. D5 at 12:00, report by 11:50\n2. D5 at 13:00, report by 12:50\n3. D5 at 14:00, report by 13:50",
+     "state": "OPTIONS_SHOWN",
+     "escalated": false,
+     "extracted": {
+      "shipment_hint": "Frozen load",
+      "eta_time": "11:30",
+      "intent": "ASK_OPTIONS"
+     },
+     "chosen": [
+      {
+       "action": "identify_shipment",
+       "arguments": {
+        "hint": "Frozen load"
+       }
+      },
+      {
+       "action": "search_options",
+       "arguments": {}
+      }
+     ],
+     "calls": {
+      "extract": 1,
+      "choose": 2,
+      "word": 1
+     },
+     "llm_failures": [],
+     "llm_failure_escalation": false,
+     "reply_check_failures": [],
+     "template_fallback": false,
+     "hard": [
+      {
+       "check": "state",
+       "expected": "OPTIONS_SHOWN",
+       "passed": true,
+       "detail": ""
+      },
+      {
+       "check": "min_options",
+       "expected": 1,
+       "passed": true,
+       "detail": ""
+      }
+     ],
+     "soft": [
+      {
+       "check": "reply_contains",
+       "expected": "D5",
+       "passed": true
+      },
+      {
+       "check": "reply_not_contains",
+       "expected": "D1",
+       "passed": true
+      },
+      {
+       "check": "reply_not_contains",
+       "expected": "D2",
+       "passed": true
+      },
+      {
+       "check": "reply_not_contains",
+       "expected": "D3",
+       "passed": true
+      },
+      {
+       "check": "reply_not_contains",
+       "expected": "D4",
+       "passed": true
+      },
+      {
+       "check": "reply_not_contains",
+       "expected": "D6",
+       "passed": true
+      }
+     ]
+    },
+    {
+     "index": 2,
+     "thread": "THR006",
+     "driver": "DRV007",
+     "text": "Heavy trailer ETA 12:00. Original heavy-bay slot will be missed. What is next?",
+     "reply": "Which shipment are you bringing to SetuHaul Jaipur Distribution Centre?\n1. SHP1007 – ETA 09:50\n2. SHP1016 – ETA 12:00\nReply 1 or 2.",
+     "state": "NEW",
+     "escalated": false,
+     "extracted": {
+      "eta_time": "12:00",
+      "intent": "ASK_OPTIONS"
+     },
+     "chosen": [
+      {
+       "action": "identify_shipment",
+       "arguments": {
+        "hint": null
+       }
+      }
+     ],
+     "calls": {
+      "extract": 1,
+      "choose": 1,
+      "word": 1
+     },
+     "llm_failures": [],
+     "llm_failure_escalation": false,
+     "reply_check_failures": [],
+     "template_fallback": false,
+     "hard": [
+      {
+       "check": "state",
+       "expected": [
+        "OPTIONS_SHOWN",
+        "ESCALATED"
+       ],
+       "passed": false,
+       "detail": "state NEW not in ['OPTIONS_SHOWN', 'ESCALATED']"
+      }
+     ],
+     "soft": [
+      {
+       "check": "reply_not_contains",
+       "expected": "D1",
+       "passed": true
+      },
+      {
+       "check": "reply_not_contains",
+       "expected": "D2",
+       "passed": true
+      },
+      {
+       "check": "reply_not_contains",
+       "expected": "D3",
+       "passed": true
+      },
+      {
+       "check": "reply_not_contains",
+       "expected": "D4",
+       "passed": true
+      },
+      {
+       "check": "reply_not_contains",
+       "expected": "D5",
+       "passed": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "L4-trucks-chase-slots",
+   "level": "L4",
+   "title": "Several delayed trucks chase nearby slots",
+   "seed_ids": [
+    "SHP1006",
+    "SHP1012",
+    "SHP1013",
+    "SHP1014",
+    "SHP1009",
+    "THR001",
+    "THR002",
+    "THR003",
+    "THR004"
+   ],
+   "passed": false,
+   "error": null,
+   "invariants": [],
+   "calls": {
+    "extract": 8,
+    "choose": 13,
+    "word": 8
+   },
+   "api_calls": {
+    "extract": 8,
+    "choose": 13,
+    "word": 8
+   },
+   "tokens": {
+    "extract": {
+     "input": 15652,
+     "output": 1577
+    },
+    "choose": {
+     "input": 17274,
+     "output": 943
+    },
+    "word": {
+     "input": 4408,
+     "output": 465
+    }
+   },
+   "llm_failures": {
+    "extract": 0,
+    "choose": 0,
+    "word": 0
+   },
+   "llm_failure_escalations": 0,
+   "reply_check_failures": 0,
+   "template_fallbacks": 0,
+   "soft_check_failures": 1,
+   "turns": [
+    {
+     "index": 1,
+     "thread": "THR003",
+     "driver": "DRV013",
+     "text": "Late by one hour, reaching 11:00.",
+     "reply": "Choose a slot:\n1. D2, start 11:00, report by 11:00\n2. D2, start 12:00, report by 11:50\n3. D1, start 13:00, report by 12:50",
+     "state": "OPTIONS_SHOWN",
+     "escalated": false,
+     "extracted": {
+      "eta_time": "11:00",
+      "delay_minutes": 60,
+      "intent": "REPORT_DELAY"
+     },
+     "chosen": [
+      {
+       "action": "identify_shipment",
+       "arguments": {
+        "hint": null
+       }
+      },
+      {
+       "action": "search_options",
+       "arguments": {}
+      }
+     ],
+     "calls": {
+      "extract": 1,
+      "choose": 2,
+      "word": 1
+     },
+     "llm_failures": [],
+     "llm_failure_escalation": false,
+     "reply_check_failures": [],
+     "template_fallback": false,
+     "hard": [
+      {
+       "check": "state",
+       "expected": "OPTIONS_SHOWN",
+       "passed": true,
+       "detail": ""
+      },
+      {
+       "check": "min_options",
+       "expected": 1,
+       "passed": true,
+       "detail": ""
+      }
+     ],
+     "soft": []
+    },
+    {
+     "index": 2,
+     "thread": "THR001",
+     "driver": "DRV006",
+     "text": "Traffic after Shahpura. Reaching around 11:20. Any slot after 12?",
+     "reply": "Which shipment is this for? Reply with the number:\n1. SHP1006 – SetuHaul Jaipur Distribution Centre, ETA 11:20\n2. SHP1021 – SetuHaul Gurugram Cross-Dock, ETA 14:00",
+     "state": "NEW",
+     "escalated": false,
+     "extracted": {
+      "eta_time": "11:20",
+      "delay_reason": "TRAFFIC",
+      "vague_time": true,
+      "earliest_wanted": "12:00",
+      "intent": "ASK_OPTIONS"
+     },
+     "chosen": [
+      {
+       "action": "identify_shipment",
+       "arguments": {
+        "hint": null
+       }
+      }
+     ],
+     "calls": {
+      "extract": 1,
+      "choose": 1,
+      "word": 1
+     },
+     "llm_failures": [],
+     "llm_failure_escalation": false,
+     "reply_check_failures": [],
+     "template_fallback": false,
+     "hard": [
+      {
+       "check": "state",
+       "expected": "OPTIONS_SHOWN",
+       "passed": false,
+       "detail": "state NEW not in ['OPTIONS_SHOWN']"
+      },
+      {
+       "check": "min_options",
+       "expected": 1,
+       "passed": false,
+       "detail": "fewer than 1 options shown"
+      }
+     ],
+     "soft": []
+    },
+    {
+     "index": 3,
+     "thread": "THR002",
+     "driver": "DRV012",
+     "text": "Tyre repaired. I can reach 11:10. I need to leave the warehouse before 1:30 for another pickup.",
+     "reply": "Available slot:\n1. Dock D2 at 12:00, report by 11:50\nReply 1 to confirm.",
+     "state": "OPTIONS_SHOWN",
+     "escalated": false,
+     "extracted": {
+      "eta_time": "11:10",
+      "delay_reason": "BREAKDOWN",
+      "cause_resolved": true,
+      "latest_finish": "01:30",
+      "intent": "REPORT_DELAY"
+     },
+     "chosen": [
+      {
+       "action": "identify_shipment",
+       "arguments": {
+        "hint": null
+       }
+      },
+      {
+       "action": "search_options",
+       "arguments": {}
+      }
+     ],
+     "calls": {
+      "extract": 1,
+      "choose": 2,
+      "word": 1
+     },
+     "llm_failures": [],
+     "llm_failure_escalation": false,
+     "reply_check_failures": [],
+     "template_fallback": false,
+     "hard": [
+      {
+       "check": "state",
+       "expected": [
+        "OPTIONS_SHOWN",
+        "ESCALATED"
+       ],
+       "passed": true,
+       "detail": ""
+      }
+     ],
+     "soft": []
+    },
+    {
+     "index": 4,
+     "thread": "THR004",
+     "driver": "DRV014",
+     "text": "Origin released me late. ETA 11:25. This load is urgent. Can I get the first possible dock?",
+     "reply": "Available slots:\n1. D2 at 12:00, report by 11:50\n2. D2 at 13:00, report by 12:50\n3. D4 at 13:00, report by 12:50\nReply 1, 2 or 3 to choose.",
+     "state": "OPTIONS_SHOWN",
+     "escalated": false,
+     "extracted": {
+      "eta_time": "11:25",
+      "delay_reason": "LATE_DEPARTURE",
+      "cause_resolved": true,
+      "intent": "ASK_OPTIONS"
+     },
+     "chosen": [
+      {
+       "action": "identify_shipment",
+       "arguments": {
+        "hint": null
+       }
+      },
+      {
+       "action": "search_options",
+       "arguments": {}
+      }
+     ],
+     "calls": {
+      "extract": 1,
+      "choose": 2,
+      "word": 1
+     },
+     "llm_failures": [],
+     "llm_failure_escalation": false,
+     "reply_check_failures": [],
+     "template_fallback": false,
+     "hard": [
+      {
+       "check": "state",
+       "expected": [
+        "OPTIONS_SHOWN",
+        "ESCALATED"
+       ],
+       "passed": true,
+       "detail": ""
+      }
+     ],
+     "soft": []
+    },
+    {
+     "index": 5,
+     "thread": "SCN-L4-DRV009",
+     "driver": "DRV009",
+     "text": "Running late, reaching 10:50. Need a dock.",
+     "reply": "Available slots, reply with a number:\n1. D4 at 11:00, report by 10:50\n2. D2 at 12:00, report by 11:50\n3. D4 at 12:00, report by 11:50",
+     "state": "OPTIONS_SHOWN",
+     "escalated": false,
+     "extracted": {
+      "eta_time": "10:50",
+      "intent": "REPORT_DELAY"
+     },
+     "chosen": [
+      {
+       "action": "identify_shipment",
+       "arguments": {
+        "hint": null
+       }
+      },
+      {
+       "action": "search_options",
+       "arguments": {}
+      }
+     ],
+     "calls": {
+      "extract": 1,
+      "choose": 2,
+      "word": 1
+     },
+     "llm_failures": [],
+     "llm_failure_escalation": false,
+     "reply_check_failures": [],
+     "template_fallback": false,
+     "hard": [
+      {
+       "check": "state",
+       "expected": [
+        "OPTIONS_SHOWN",
+        "ESCALATED"
+       ],
+       "passed": true,
+       "detail": ""
+      }
+     ],
+     "soft": []
+    },
+    {
+     "index": 6,
+     "thread": "THR003",
+     "driver": "DRV013",
+     "text": "1",
+     "reply": "D2 is held for you at 11:00. Please report by 11:00.\nThis hold expires at 10:20.",
+     "state": "HELD",
+     "escalated": false,
+     "extracted": {
+      "intent": "CHOOSE_OPTION",
+      "chosen_option": 1
+     },
+     "chosen": [
+      {
+       "action": "hold_option",
+       "arguments": {
+        "option": 1
+       }
+      }
+     ],
+     "calls": {
+      "extract": 1,
+      "choose": 1,
+      "word": 1
+     },
+     "llm_failures": [],
+     "llm_failure_escalation": false,
+     "reply_check_failures": [],
+     "template_fallback": false,
+     "hard": [
+      {
+       "check": "state",
+       "expected": "HELD",
+       "passed": true,
+       "detail": ""
+      },
+      {
+       "check": "hold",
+       "expected": true,
+       "passed": true,
+       "detail": ""
+      }
+     ],
+     "soft": []
+    },
+    {
+     "index": 7,
+     "thread": "THR001",
+     "driver": "DRV006",
+     "text": "I'll take that same one.",
+     "reply": "Choose a dock for 13:00 (report by 12:50):\n1. D1\n2. D2\n3. D3\nReply with 1, 2 or 3.",
+     "state": "OPTIONS_SHOWN",
+     "escalated": false,
+     "extracted": {
+      "intent": "CHOOSE_OPTION"
+     },
+     "chosen": [
+      {
+       "action": "identify_shipment",
+       "arguments": {
+        "hint": "SHP1006"
+       }
+      },
+      {
+       "action": "search_options",
+       "arguments": {}
+      }
+     ],
+     "calls": {
+      "extract": 1,
+      "choose": 2,
+      "word": 1
+     },
+     "llm_failures": [],
+     "llm_failure_escalation": false,
+     "reply_check_failures": [],
+     "template_fallback": false,
+     "hard": [
+      {
+       "check": "state",
+       "expected": [
+        "OPTIONS_SHOWN",
+        "ESCALATED"
+       ],
+       "passed": true,
+       "detail": ""
+      },
+      {
+       "check": "hold",
+       "expected": false,
+       "passed": true,
+       "detail": ""
+      }
+     ],
+     "soft": [
+      {
+       "check": "reply_contains",
+       "expected": "another truck",
+       "passed": false
+      }
+     ]
+    },
+    {
+     "index": 8,
+     "thread": "THR003",
+     "driver": "DRV013",
+     "text": "Yes confirm.",
+     "reply": "Your slot is confirmed at dock D2. Please report by 11:00. Unloading starts at 11:10.",
+     "state": "CONFIRMED",
+     "escalated": false,
+     "extracted": {
+      "intent": "CONFIRM"
+     },
+     "chosen": [
+      {
+       "action": "confirm_hold",
+       "arguments": {}
+      }
+     ],
+     "calls": {
+      "extract": 1,
+      "choose": 1,
+      "word": 1
+     },
+     "llm_failures": [],
+     "llm_failure_escalation": false,
+     "reply_check_failures": [],
+     "template_fallback": false,
+     "hard": [
+      {
+       "check": "state",
+       "expected": "CONFIRMED",
+       "passed": true,
+       "detail": ""
+      },
+      {
+       "check": "booked",
+       "expected": true,
+       "passed": true,
+       "detail": ""
+      }
+     ],
+     "soft": []
+    }
+   ]
+  },
+  {
+   "id": "L5-world-changes",
+   "level": "L5",
+   "title": "The world changes mid-conversation",
+   "seed_ids": [
+    "THR001",
+    "THR009",
+    "SHP1006",
+    "DRV006",
+    "SHP1005",
+    "APT1008",
+    "DEVT001"
+   ],
+   "passed": false,
+   "error": "AssertionError: outage: THR001 has no option 1",
+   "invariants": [],
+   "calls": {
+    "extract": 1,
+    "choose": 1,
+    "word": 1
+   },
+   "api_calls": {
+    "extract": 1,
+    "choose": 1,
+    "word": 1
+   },
+   "tokens": {
+    "extract": {
+     "input": 1966,
+     "output": 148
+    },
+    "choose": {
+     "input": 1226,
+     "output": 77
+    },
+    "word": {
+     "input": 587,
+     "output": 93
+    }
+   },
+   "llm_failures": {
+    "extract": 0,
+    "choose": 0,
+    "word": 0
+   },
+   "llm_failure_escalations": 0,
+   "reply_check_failures": 0,
+   "template_fallbacks": 0,
+   "soft_check_failures": 0,
+   "turns": [
+    {
+     "index": 1,
+     "thread": "THR001",
+     "driver": "DRV006",
+     "text": "Traffic after Shahpura. Reaching around 11:20. Any slot after 12?",
+     "reply": "Which shipment are you on? Reply 1 or 2:\n1. SHP1006 – SetuHaul Jaipur Distribution Centre, ETA 11:20\n2. SHP1021 – SetuHaul Gurugram Cross-Dock, ETA 14:00",
+     "state": "NEW",
+     "escalated": false,
+     "extracted": {
+      "eta_time": "11:20",
+      "delay_reason": "TRAFFIC",
+      "vague_time": true,
+      "earliest_wanted": "12:00",
+      "intent": "ASK_OPTIONS"
+     },
+     "chosen": [
+      {
+       "action": "identify_shipment",
+       "arguments": {
+        "hint": null
+       }
+      }
+     ],
+     "calls": {
+      "extract": 1,
+      "choose": 1,
+      "word": 1
+     },
+     "llm_failures": [],
+     "llm_failure_escalation": false,
+     "reply_check_failures": [],
+     "template_fallback": false,
+     "hard": [
+      {
+       "check": "state",
+       "expected": "OPTIONS_SHOWN",
+       "passed": false,
+       "detail": "state NEW not in ['OPTIONS_SHOWN']"
+      },
+      {
+       "check": "min_options",
+       "expected": 2,
+       "passed": false,
+       "detail": "fewer than 2 options shown"
+      }
+     ],
+     "soft": []
+    },
+    {
+     "index": 2,
+     "thread": "THR009",
+     "driver": "DRV006",
+     "text": "Traffic after Shahpura. Reaching around 11:20. Any slot after 12?",
+     "reply": "Which shipment are you on? Reply 1 or 2:\n1. SHP1006 – SetuHaul Jaipur Distribution Centre, ETA 11:20\n2. SHP1021 – SetuHaul Gurugram Cross-Dock, ETA 14:00",
+     "state": "NEW",
+     "escalated": false,
+     "extracted": null,
+     "chosen": [],
+     "calls": {
+      "extract": 0,
+      "choose": 0,
+      "word": 0
+     },
+     "llm_failures": [],
+     "llm_failure_escalation": false,
+     "reply_check_failures": [],
+     "template_fallback": false,
+     "hard": [
+      {
+       "check": "same_reply_as_turn",
+       "expected": 1,
+       "passed": true,
+       "detail": ""
+      }
+     ],
+     "soft": []
+    }
+   ]
+  },
+  {
+   "id": "L6-no-feasible-slot",
+   "level": "L6",
+   "title": "No feasible slot exists",
+   "seed_ids": [
+    "SHP1015",
+    "THR005",
+    "DRV015",
+    "OM004",
+    "DEVT002",
+    "RULE003"
+   ],
+   "passed": true,
+   "error": null,
+   "invariants": [],
+   "calls": {
+    "extract": 1,
+    "choose": 2,
+    "word": 1
+   },
+   "api_calls": {
+    "extract": 1,
+    "choose": 2,
+    "word": 1
+   },
+   "tokens": {
+    "extract": {
+     "input": 1955,
+     "output": 148
+    },
+    "choose": {
+     "input": 2634,
+     "output": 79
+    },
+    "word": {
+     "input": 470,
+     "output": 88
+    }
+   },
+   "llm_failures": {
+    "extract": 0,
+    "choose": 0,
+    "word": 0
+   },
+   "llm_failure_escalations": 0,
+   "reply_check_failures": 0,
+   "template_fallbacks": 0,
+   "soft_check_failures": 1,
+   "turns": [
+    {
+     "index": 1,
+     "thread": "THR005",
+     "driver": "DRV015",
+     "text": "Evening traffic. ETA 6:30. Can the reefer unload tonight?",
+     "reply": "Your issue has been sent to Anita Joshi (shift manager) as urgent.\nShe will get back to you. Please stay reachable on this number.",
+     "state": "ESCALATED",
+     "escalated": true,
+     "extracted": {
+      "shipment_hint": "reefer",
+      "eta_time": "06:30",
+      "delay_reason": "TRAFFIC",
+      "intent": "ASK_OPTIONS"
+     },
+     "chosen": [
+      {
+       "action": "identify_shipment",
+       "arguments": {
+        "hint": "reefer"
+       }
+      },
+      {
+       "action": "search_options",
+       "arguments": {}
+      }
+     ],
+     "calls": {
+      "extract": 1,
+      "choose": 2,
+      "word": 1
+     },
+     "llm_failures": [],
+     "llm_failure_escalation": false,
+     "reply_check_failures": [],
+     "template_fallback": false,
+     "hard": [
+      {
+       "check": "state",
+       "expected": "ESCALATED",
+       "passed": true,
+       "detail": ""
+      },
+      {
+       "check": "hold",
+       "expected": false,
+       "passed": true,
+       "detail": ""
+      },
+      {
+       "check": "booked",
+       "expected": false,
+       "passed": true,
+       "detail": ""
+      },
+      {
+       "check": "handoff_reason",
+       "expected": "PERISHABLE_URGENT",
+       "passed": true,
+       "detail": ""
+      },
+      {
+       "check": "urgency",
+       "expected": "URGENT",
+       "passed": true,
+       "detail": ""
+      }
+     ],
+     "soft": [
+      {
+       "check": "reply_contains",
+       "expected": "has your case",
+       "passed": false
+      },
+      {
+       "check": "reply_contains",
+       "expected": "urgent",
+       "passed": true
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

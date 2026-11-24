@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -44,6 +44,9 @@ __all__ = [
 log = get_logger(__name__)
 
 MAX_APPROVAL_OPTIONS = 3
+# Identification by ETA (D15): a stated arrival picks a shipment only when exactly one live
+# shipment's current ETA is this close to it.
+ETA_MATCH_WINDOW = timedelta(minutes=60)
 # Escalations about capacity carry the facility scheduler's proposal (decision 8).
 SCHEDULER_REASONS = frozenset(
     {
@@ -64,6 +67,8 @@ class _In(BaseModel):
 class IdentifyInput(_In):
     driver_id: str
     hint: str | None = None
+    text: str | None = None  # the driver's own message: code matches it against DB facts
+    eta_at: datetime | None = None  # the driver's stated arrival, resolved by code
 
 
 class IdentifyOutput(_In):
@@ -160,6 +165,33 @@ def _matches(hint: str, sc: ShipmentContext) -> bool:
     return bool((words | city | load) & tokens)
 
 
+def _narrow_from_db(
+    live: list[ShipmentContext], text: str | None, eta_at: datetime | None
+) -> ShipmentContext | None:
+    """D15: tell a driver's live shipments apart from DB facts before asking (rule 2). The
+    driver's own words (load type, destination city, product, shipment id) and a stated ETA
+    that matches exactly one shipment's current ETA. If they point at different shipments, or
+    neither is unique, return None and the agent asks (A18)."""
+    by_text = {s.shipment_id for s in live if text and _matches(text, s)}
+    by_eta: set[str] = set()
+    if eta_at is not None:
+        by_eta = {
+            s.shipment_id
+            for s in live
+            if abs((s.latest_eta or s.original_eta) - eta_at) <= ETA_MATCH_WINDOW
+        }
+    everyone = {s.shipment_id for s in live}
+    # A signal that matches nothing or everyone tells the shipments apart no better than none.
+    informative = [ids for ids in (by_text, by_eta) if ids and ids != everyone]
+    if not informative:
+        return None
+    agreed = set.intersection(*informative)
+    if len(agreed) != 1:
+        return None  # still more than one, or words and ETA disagree: ask, don't guess
+    chosen = agreed.pop()
+    return next(s for s in live if s.shipment_id == chosen)
+
+
 # --------------------------------------------------------------------------- tools
 
 
@@ -177,6 +209,9 @@ def identify_shipment(ctx: ToolContext, inp: IdentifyInput, *, key: str) -> Iden
             return IdentifyOutput(status="RESOLVED", shipment=live[0])
         if not live:
             return IdentifyOutput(status="NONE")
+        picked = _narrow_from_db(live, inp.text, inp.eta_at)
+        if picked is not None:
+            return IdentifyOutput(status="RESOLVED", shipment=picked)
         return IdentifyOutput(status="AMBIGUOUS", candidates=tuple(live))
 
     return run_idempotent(ctx, "identify_shipment", key, IdentifyOutput, run)

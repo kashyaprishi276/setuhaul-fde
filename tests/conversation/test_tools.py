@@ -63,6 +63,72 @@ def test_identify_hint_by_load_type_thr006(tctx, fake_repo):
     assert out.status == "RESOLVED" and out.shipment.shipment_id == "SHP1016"
 
 
+def test_identify_uses_the_drivers_own_words_when_the_model_gives_no_hint(tctx, fake_repo):
+    # Live demo run 1, L3 THR006: the real model passed hint=None for "Heavy trailer ETA 12:00".
+    # The DB says SHP1016 is the heavy load (RULE004), so code resolves it; asking would be a
+    # question about a fact the DB holds (rule 2).
+    out = tools.identify_shipment(
+        tctx,
+        tools.IdentifyInput(
+            driver_id="DRV007",
+            text="Heavy trailer ETA 12:00. Original heavy-bay slot will be missed. What is next?",
+        ),
+        key="k-txt",
+    )
+    assert out.status == "RESOLVED" and out.shipment.shipment_id == "SHP1016"
+
+
+def test_identify_uses_a_unique_eta_match(tctx, fake_repo):
+    # Live demo run 1, L4/L5: DRV006 "Reaching around 11:20" has SHP1006 (Jaipur, planned 11:20)
+    # and SHP1021 (Gurugram, planned 14:00). Only SHP1006 is within the match window.
+    out = tools.identify_shipment(
+        tctx,
+        tools.IdentifyInput(
+            driver_id="DRV006",
+            text="Traffic after Shahpura. Reaching around 11:20. Any slot after 12?",
+            eta_at=SNAPSHOT_TS.replace(hour=11, minute=20),
+        ),
+        key="k-eta",
+    )
+    assert out.status == "RESOLVED" and out.shipment.shipment_id == "SHP1006"
+
+
+def test_identify_still_asks_when_nothing_tells_them_apart(tctx, fake_repo):
+    # L2 DRV004 "late by 45 minutes": no time, no load words -> ask (A18).
+    out = tools.identify_shipment(
+        tctx,
+        tools.IdentifyInput(driver_id="DRV004", text="I will be late by 45 minutes."),
+        key="k-amb",
+    )
+    assert out.status == "AMBIGUOUS"
+
+
+def test_identify_asks_when_the_eta_matches_neither(tctx, fake_repo):
+    # DRV007's current ETAs: SHP1007 09:50 (plan) and SHP1016 12:00 (declared at 09:40). At 10:51
+    # both are more than 60 min away, so the ETA tells them apart no better than nothing.
+    out = tools.identify_shipment(
+        tctx,
+        tools.IdentifyInput(driver_id="DRV007", eta_at=SNAPSHOT_TS.replace(hour=10, minute=51)),
+        key="k-amb2",
+    )
+    assert out.status == "AMBIGUOUS"
+
+
+def test_identify_asks_when_words_and_eta_disagree(tctx, fake_repo):
+    # "heavy" points at SHP1016, but 09:10 is within 60 min of SHP1007 (09:50) only. Code doesn't
+    # guess between conflicting signals; it asks.
+    out = tools.identify_shipment(
+        tctx,
+        tools.IdentifyInput(
+            driver_id="DRV007",
+            text="heavy load, reaching 9:10",
+            eta_at=SNAPSHOT_TS.replace(hour=9, minute=10),
+        ),
+        key="k-amb3",
+    )
+    assert out.status == "AMBIGUOUS"
+
+
 def test_identify_no_live_shipment(tctx, fake_repo):
     out = tools.identify_shipment(tctx, tools.IdentifyInput(driver_id="DRV008"), key="k4")
     assert out.status == "NONE"  # SHP1008 and SHP1019 are both cancelled

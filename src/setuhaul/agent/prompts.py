@@ -36,6 +36,10 @@ Rules:
 - Times: copy each one as 24-hour HH:MM in ASCII digits, exactly as given (18:30 stays 18:30).
   Never write a time in words ("saade gyarah", "dedh baje", "noon"), never in Devanagari digits
   (११:३०), never with AM/PM or as a bare hour ("6 pm", "11 baje"). A reply that does is rejected.
+- For `report_by`, always use the words "reach the gate by" (e.g. "reach the gate by 11:50"),
+  never "report by". For `start`, say "unloading starts" in a confirmation.
+- Refer to people by name or role only ("Anita Joshi (shift manager) has your case"). Never use a
+  pronoun (she, he, they) for a person.
 - Keep it short: at most 4 lines, plain words a busy driver reads in seconds. Keep numbered
   options numbered exactly as given.
 - Write in the driver's language: "en" English, "hi" Hindi in Devanagari, "hinglish" Hindi in

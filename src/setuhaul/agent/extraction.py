@@ -37,7 +37,8 @@ Rules:
   options shown), CONFIRM (says yes/book it/haan to a held slot), DECLINE, CHECK_STATUS,
   EARLY_ARRIVAL, TALK_TO_PERSON (asks for a human/manager/call), OTHER.
 - chosen_option: the option number they picked ("the second one", "2", "doosra" -> 2).
-- shipment_hint: a shipment id, order number, destination or product they name; else null.
+- shipment_hint: a shipment id, order number, destination, product or load type they name
+  ("heavy trailer", "frozen load", "reefer"); else null.
 - safety_concern: true for accidents, injury, threats, feeling unsafe, fire, medical emergency.
 - language: "en" for English, "hi" for Hindi in Devanagari, "hinglish" for Hindi in Latin letters.
 """

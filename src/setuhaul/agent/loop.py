@@ -75,6 +75,7 @@ class _Thread:
 @dataclass
 class _Turn:
     key: str
+    text: str = ""  # the driver's message, for code-side identification (D15)
     refused: list[str] = field(default_factory=list)
     events: list[dict[str, Any]] = field(default_factory=list)
     searched: bool = False
@@ -348,7 +349,14 @@ def _execute(
         if th.candidates and facts.chosen_option and facts.chosen_option <= len(th.candidates):
             hint = th.candidates[facts.chosen_option - 1]["shipment_id"]
         out = tools.identify_shipment(
-            tctx, tools.IdentifyInput(driver_id=th.driver_id, hint=hint), key=key
+            tctx,
+            tools.IdentifyInput(
+                driver_id=th.driver_id,
+                hint=hint,
+                text=turn.text or None,
+                eta_at=extraction.to_local_datetime(facts.eta_time, now),
+            ),
+            key=key,
         )
         turn.events.append({"tool": action, "status": out.status})
         if out.status == "RESOLVED" and out.shipment is not None:
@@ -797,7 +805,7 @@ def handle_message(
 
         th = _load(conn, thread_id, driver_id)
         tctx = tools.ToolContext(conn=conn, clock=clock, settings=settings, thread_id=thread_id)
-        turn = _Turn(key=key)
+        turn = _Turn(key=key, text=text)
         state_before = th.state
         with bind(shipment_id=th.shipment_id):
             if th.turns >= settings.max_turns_per_session:

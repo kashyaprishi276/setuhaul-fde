@@ -519,3 +519,23 @@ def test_trace_is_stored_with_the_reply_and_survives_replay(world, say, working_
     say(FakeLLM(), "yes", ext="tr-rep")  # replay: no LLM call, same stored trace
     assert loop.turn_trace(working_db, "tr-rep") == first
     assert loop.turn_trace(working_db, "never-sent") is None
+
+
+def test_l4_drv006_is_identified_from_eta_without_asking(world, say, working_db):
+    # Live demo run 1: the real model called identify_shipment with no hint, and DRV006 (SHP1006
+    # Jaipur 11:20, SHP1021 Gurugram 14:00) was asked "which shipment?". The ETA settles it (D15).
+    world.options = [fakes.option("SHP1006", "D2", NOON)]
+    llm = FakeLLM(
+        facts=[DriverFacts(eta_time="11:20", earliest_wanted="12:00", intent="ASK_OPTIONS")],
+        choices=[c("identify_shipment", hint=None), c("search_options")],
+    )
+    say(
+        llm,
+        "Traffic after Shahpura. Reaching around 11:20. Any slot after 12?",
+        thread="SCN-L4-DRV006",
+        driver="DRV006",
+    )
+    st = working_db.execute(
+        "SELECT state, shipment_id FROM thread_state WHERE thread_id = 'SCN-L4-DRV006'"
+    ).fetchone()
+    assert tuple(st) == ("OPTIONS_SHOWN", "SHP1006")
