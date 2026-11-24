@@ -7,63 +7,55 @@ The shared progress log for this repo. Read it before you start, and update it b
 
 ---
 
-## 🔁 HAND-OFF: start here (shift change 2026-11-24, Aakash → Rishi)
+## 🔁 HAND-OFF: start here (end of Rishi's shift, 2026-11-24 evening)
 
-**Deadline: Sat 28 Nov evening** ([build-plan §6](docs/build-plan.md#6-remaining-work-in-phases-re-planned-2026-11-24-night-aakashs-shift) has the phases).
-**Live demo:** https://setuhaul-fde-demo.fly.dev (`/chat`, `/board`). Fly.io, Singapore, exactly 1 machine (D16).
-Aakash shares the passcode out of band; it's never committed. **Read [docs/orchestration-log.md](docs/orchestration-log.md) next:**
-it has the agent board, every finding, the paid-call ledger and file ownership.
+**Deadline: Sat 28 Nov evening.** **The MVP is built, deployed and smoke-tested.** What's left is the Saturday runbook.
+**Live demo:** https://setuhaul-fde-demo.fly.dev, Fly.io Singapore, **exactly 1 machine** (D16), deployed from `ca5ebc1`.
+Pages: `/stage` (projector), `/board` (dock board + X-Ray + Reset demo), `/chat` (one driver), `/voice-check`.
+The passcode is shared out of band, never committed. **Read next:** [docs/orchestration-log.md](docs/orchestration-log.md)
+(agent board, findings, paid-call ledger).
 
-**Done this shift (Aakash):** Phases 0–3 plus the P9 code.
-- **LLM via OpenRouter** (D13). `make test-llm` 4/4 live. Extraction accuracy **98.9%** (raw 96.0%), `eval/results/multilingual.json`.
-- **P9 reply check merged:** no Devanagari digits, no word times, exact 24h. Plus a follow-up fix for driver-stated times.
-- **`make demo` built**, live run 2 **4/6 on outcomes** (L4 race passes live), 0 safety failures (`eval/results/demo-run2/`).
-  L2 and L5 t5 are valid shorter paths, not bugs (orchestration log).
-- **Fixes the live runs found:**
-  - D15: code identifies the shipment from the driver's words or ETA before asking.
-  - D8: code-supplied content counts as supplied.
-  - Prompt wording: "reach the gate by", no pronouns.
-- **P11 scheduler merged.** FCFS scores lower in 2 of 3 cases (honest result, in readout §8). A scheduler error can't block a hand-off.
-- **Per-turn trace on `/api/chat`** (D14): model picks vs code decisions, for the UI.
-- **Deployed on Fly.io** (D16). Live smoke tests passed: race → one booking; L6 → urgent hand-off.
-- `main`: **715 tests**, lint clean, integrity 335 races / 0 conflicts, scenarios 6/6.
+**State of `main` (`ca5ebc1`):** 760 tests, lint clean, integrity 335 races / 0 conflicts, scenarios 6/6.
+All six hand-ins are done (table below). Decision register D0–D18.
 
-**Where things stopped:**
-- **UI design is finished** on branch `ui-design` (`34b930f`; not merged, docs only). It has three
-  click-through directions, **B "Two Desks" recommended** (the "Model · words only" / "Code · decides" seam
-  maps the D14 trace), plus `final/` (board, chat, stage, login, tokens.css), `design-system.md` and
-  `handoff.md`. They were checked in headless Chrome at 1440/1280/360px. `wip/ui-design` is an older rescue copy,
-  superseded and safe to delete.
-- **Open decision for Aakash:** the design asks for `GET /api/handoff/{id}` (the full hand-off record,
-  read-only). It isn't on the approved list; the card works collapsed without it.
+**Done on Rishi's shift (2026-11-24 evening):**
+- **UI direction D17:** E "X-Ray" on board/stage + D's clearance card on the phone (research: `docs/ui/research-2.md`).
+  `ui-design` and `ui-research-2` merged (docs).
+- **Voice D18** (agent #7): `static/js/voice.js` (`SHVoice`), `input_mode` in the trace, `/voice-check`. Speech becomes text
+  and runs the unchanged pipeline. The transcript is editable and never auto-sent; YES is a tap. Only D8-checked replies are
+  read aloud, never in a wrong-language voice. After Rishi's laptop check, Hinglish uses the hi-IN voice.
+  **Punjabi dropped to roadmap** (frozen `contracts.py` enum, no Punjabi TTS voice, no native checker).
+- **UI build D17** (agent #8): X-Ray lens + `GET /api/feasibility`, words wired to cells, clearance card, race caption,
+  attract loop (`/api/replay/l4`, badged REPLAY), voice controls, `/api/thread/{id}`, `/api/integrity`, `hold_expires_at`.
+  `/api/handoff/{id}` left on its fallback. Screenshots: `docs/ui/build-screens/`.
+- **Readout filled** from `eval/results`. 98.9% is now reproducible offline: `make rescore` →
+  `multilingual-rescored.json`. Voice is added.
+- **Deck:** 12 slides, Claude Slides artifact (Rishi's, private): https://claude.ai/artifact/K7sVjKksc23UGdqYnv6tDV.
+  Source copy in [docs/deck/](docs/deck/README.md). No placeholders left.
+- **Deployed twice** (`fly deploy --ha=false`). **Live smoke tests passed:**
+  - Race DRV006/SHP1006 vs DRV013/SHP1013: one booking (SHP1006 on D2 12:00, SLOT-JAI-019); the loser got TAKEN_BY_OTHER and 3 new options.
+  - L6 DRV015/SHP1015: PERISHABLE_URGENT hand-off, DELIVERED.
+  - About 15 paid calls (ledger).
 
-**Scope change agreed by Aakash and Rishi (2026-11-24, late):** voice IN and voice OUT in the driver chat
-is now in scope (driving makes typing hard). Languages: English, Hindi, Hinglish; **Punjabi only if feasible**;
-Bhojpuri and Marathi dropped. Not built yet, and no spec yet. **Research is DONE** on branch `ui-research-2`
-(`aca91ac`, `docs/ui/research-2.md`; ignore `wip/ui-research-2`). It covers: a round-1 critique, new directions D "Tower" and
-E "X-Ray" (recommended: E on the board/stage, D's clearance card on the phone), voice verdict (hi-IN/en-IN
-read-aloud + dictation in Chrome is realistic; Punjabi speech unverified, a 10-minute check), and a 13 h package.
-Open asks: approve read-only `GET /api/feasibility`; merge the D8 fix for Punjabi word times regardless.
-Aakash also feels the round-1 UI designs aren't strong enough.
-
-**Rishi's shift (2026-11-24 evening):** UI direction decided (D17: E "X-Ray" + D's clearance card; read-only
-`GET /api/feasibility` approved). `ui-design` + `ui-research-2` merged (docs). **Voice merged** (D18, `voice` branch
-`6bd1443`): `static/js/voice.js`, `input_mode` in the trace, `/voice-check`. Punjabi → roadmap. Readout filled
-(98.9% now reproducible: `make rescore`). **Deck drafted** (12 slides): [docs/deck/](docs/deck/README.md).
+**Where things stopped:** nothing in progress. No open branches to merge.
+`wip/ui-design` and `wip/ui-research-2` are superseded and safe to delete.
 
 **Next, in order (exact next step first):**
-1. **UI build merged** (D17, `45fffe7`; 760 tests) and **deployed** 2026-11-24 from `969a62b` (`fly deploy --ha=false`,
-   1 machine, healthz OK, passcode gate on all new routes). **Live smoke tests passed** (race → one booking; L6 → urgent hand-off; orchestration log).
-   **Voice laptop check done** (Rishi): Hindi voice reads Hinglish well → `HINGLISH_TTS = "hi-IN"` (D18), redeployed.
-   Readout and deck have no gaps left. (Fly token from Aakash, privately)
-   and the smoke tests: race DRV006/SHP1006 vs DRV013/SHP1013, L6 DRV015/SHP1015, and voice.
-   **Voice laptop check (10 min, on the deployed `/voice-check`):** Hinglish dictation, the hi-IN reading of 11:50,
-   mic permission sticking on the Fly origin; flip `HINGLISH_TTS` to `hi-IN` only if the Hindi voice reads Latin text well.
-2. **Readout and deck (Phase 5):** readout numbers done; add a voice line after the laptop check. Deck: fill the
-   two placeholders (slide 7 screenshot, slide 11 voice) and refresh `docs/deck/`.
-3. Optional, costs money: rerun `make accuracy` (36 calls) to report the new scorer natively.
-   Rerun `make demo` (~85 calls) only if code changed.
-4. Sat: code freeze 15:00, final `fly deploy --ha=false`, both smoke tests (runbook §3 step 4), warm-up.
+1. **Sat 28 Nov, morning:**
+   - On a fresh pull, run `make test && make lint && make integrity && make scenarios`.
+   - If code changed since `ca5ebc1`, run `fly deploy --ha=false`.
+   - Code freeze is 15:00.
+2. **Live smoke tests** (runbook §3 step 4): the two-tab race and L6, then Reset demo. About 15 paid calls; say so first.
+3. **Warm-up (runbook §4):**
+   - 10 min before: open `/healthz` and press Reset demo.
+   - In Chrome, open `/voice-check` and allow the mic for the Fly origin.
+   - Projector shows `/stage`; keep `/board` in a second tab.
+4. **After the demo:**
+   - Revoke the Fly deploy token (`fly tokens list` / `fly tokens revoke <id>`) and delete `var/fly-token`.
+   - Change the demo passcode (`fly secrets set SETUHAUL_DEMO_PASSCODE=…`): it was pasted into a chat on 24 Nov.
+5. **Optional, costs money (ask first):**
+   - `make accuracy` (36 calls), to report the resolved-time scorer natively instead of via `make rescore`.
+   - `make demo` (~85 calls), only if the conversation code changes.
 
 **How to run things:**
 - Live runs read `.env` (`ANTHROPIC_BASE_URL=https://openrouter.ai/api`, an OpenRouter `sk-or-` key, model
@@ -71,6 +63,8 @@ Aakash also feels the round-1 UI designs aren't strong enough.
 - Paid targets: `make test-llm`, `make accuracy`, `make demo` (`ARGS=--dry-run` counts calls for free).
 - Deploy: Aakash's Fly account owns `setuhaul-fde-demo`. Rishi deploys with an app-scoped **deploy token**
   that Aakash sends privately (runbook §3, "Deploying from another laptop"). Always `fly deploy --ha=false`.
+  On Rishi's laptop: `flyctl` is installed (Homebrew); the token is in `var/fly-token` (git-ignored, mode 600), used as
+  `FLY_API_TOKEN="$(cat var/fly-token)" fly …`. An `export` in another terminal does not reach Claude's shell.
 
 **How we use agents (decided 2026-11-24)**
 - Delegated build tasks go to **fresh agents on Opus**, not forks. Each one gets a written spec in the repo
@@ -93,12 +87,12 @@ Aakash also feels the round-1 UI designs aren't strong enough.
 |---|---|---|---|
 | 1a | Data audit | ✅ Done | [audit/findings.md](audit/findings.md): 30 findings (A01–A30), 13 clean checks (C01–C13), ladder L1–L7 |
 | 1b | Problem Definition Sheet | ✅ Done | [docs/problem-definition.md](docs/problem-definition.md), plus [discovery-script.md](docs/discovery-script.md) and [mentor-qa.md](docs/mentor-qa.md) |
-| 2 | Decision register | 🟡 Brief decisions answered; D0–D16 with evidence (D13 OpenRouter, D14 trace, D15 identification, D16 Fly) | [docs/decision-register.md](docs/decision-register.md) |
+| 2 | Decision register | ✅ D0–D18 with evidence (D17 UI direction, D18 voice) | [docs/decision-register.md](docs/decision-register.md) |
 | — | State model doc | ✅ Done | [docs/state-model.md](docs/state-model.md): claims, holds, thread states, what the driver sees |
-| 3 | Working prototype | ✅ Built, scheduler included, and **deployed** at https://setuhaul-fde-demo.fly.dev. New UI still to build | `src/setuhaul/`, `fly.toml` |
+| 3 | Working prototype | ✅ Deployed with the D17 UI and D18 voice; live smoke tests passed 2026-11-24 | `src/setuhaul/`, https://setuhaul-fde-demo.fly.dev |
 | 4 | Scenario run | ✅ Offline 6/6; live model run 2 4/6 on outcomes, 0 safety failures | `eval/results/metrics.json`, `eval/results/demo-run{1,2}/` |
 | 5 | Integrity proof | ✅ 335 concurrent runs across 5 race types, 0 conflicts | `make integrity` → [eval/results/integrity.json](eval/results/integrity.json) |
-| 6 | Client readout | 🟡 All numbers in from `eval/results` (98.9% from `make rescore` → `multilingual-rescored.json`, live run 2, scheduler 2-of-3 trade-off); voice to add after merge; then the deck | [docs/client-readout.md](docs/client-readout.md) |
+| 6 | Client readout | ✅ Every number from `eval/results` (98.9% via `make rescore`), voice added. Deck: 12 slides | [docs/client-readout.md](docs/client-readout.md), [docs/deck/](docs/deck/README.md) |
 
 Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔒 blocked
 
@@ -113,8 +107,8 @@ Claude orchestrates, running parallel agents in git worktrees, one per track.
 
 ## Next up
 
-Fri: integrate, `eval/` metrics, P11 scheduling tool, web app and Render deploy. Sat: P9
-Hindi/Hinglish, demo recordings, readout, deck. See build-plan §3.
+Sat 28 Nov: code freeze 15:00, final checks, live smoke tests, warm-up, demo. Then revoke the token and change the passcode.
+The exact order is in the hand-off at the top.
 
 ## Open questions (we can't decide these from the data)
 
@@ -167,6 +161,25 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 
 Newest first. One entry per working session: what you did, what's left half-done, and
 anything the next person must know.
+
+### 2026-11-24 · Claude (orchestrator, Rishi's shift) · UI round 2, voice, deploy, readout, deck
+- **Start:** 715 tests green. The research agent had already finished (`ui-research-2`), so no new agent was needed.
+- **Decisions:**
+  - D17 UI: Rishi picked E + D's phone card.
+  - D18 voice: I3 revised.
+  - Punjabi to roadmap: frozen enum, no TTS voice, no native checker.
+- **Merges:** `ui-design` + `ui-research-2` (docs; lint fixes in `docs/ui/tools/assemble.py`).
+- **Specs → fresh Opus agents** in parallel, each branch reviewed before merge: `docs/specs/voice-spec.md` → `voice`;
+  `docs/specs/ui-build-spec.md` → `ui-build`.
+  - Read-only checks: the feasibility view only calls `repo` reads and pure domain code; the row-count test passes.
+  - Local smoke of every route passed.
+- **Readout fix:** 98.9% wasn't in any results file (only in the log). Added a tested `rescore()` and `make rescore` (free).
+- **Slip:** one commit was pushed with an import-order lint error, because `make lint | tail` hid the exit code. Fixed in
+  the next commit. Check exit codes, not tails.
+- **Deploy:** installed `flyctl`; the token is in a git-ignored file. Deployed twice, still 1 machine.
+  - Live smoke passed: race → one booking; L6 → urgent hand-off. About 15 paid calls.
+  - Rishi's voice laptop check passed → `HINGLISH_TTS = "hi-IN"`.
+- **Stopped at:** nothing in progress; MVP complete. Next: Saturday runbook (hand-off "Next" above).
 
 ### 2026-11-24 · Claude (orchestrator, Aakash's shift) · OpenRouter, real-model runs, P9, P11, deploy
 - Re-planned the remaining work in phases (build-plan §6). Parallel fresh Opus agents worked from specs:
