@@ -98,3 +98,26 @@ endpoint. If a design needs a new read-only field, list it in `handoff.md` §API
 - Cite every external pattern with a URL. Don't copy any product's branding or proprietary assets.
 - Done = all §5 files exist, every mockup opens from `file://` with no console errors, and each
   direction is clearly different (not three colourways of one layout).
+
+## 7. Orchestrator answers to the research gaps (2026-11-24, after `research.md` 7d2f592)
+
+1. **Demo clock ticks.** The web app uses `SimulatedClock`: it starts at 10:15 on 4 Aug and moves
+   with real time, and "Reset demo" restarts it. A hold's 5-minute TTL really counts down, so the
+   **TTL ring is truthful**. Drive it from the server's `expires_at` and `now`, never a local timer.
+2. **Allowed read-only additions** (list each in `handoff.md` §API with its exact JSON). They only
+   display what the DB already holds, and they add no product behaviour:
+   - `hold_expires_at` on HELD slots in `/api/board`
+   - `GET /api/integrity`, serving `eval/results/integrity.json` with its run date (or inline it at build time)
+   - `GET /api/thread/{thread_id}`: `state`, `options_json` (what was *shown*, not held), `facts_json`, `language`
+   - the per-turn trace on `/api/chat`: `{facts, tool, check:{result, reason_code, slot_id, at}}`.
+     **Aakash hasn't approved this yet.** Design the race and the trace panel to use it, and give
+     every screen a no-trace fallback (the race shown from the two chat replies plus the board).
+3. **Demo stage at 1280 px:** phones may shrink to 320 px, and the board on the stage may zoom to
+   a time window (e.g. 11:00–14:00). Stage only, never on the real `/chat` and `/board`.
+4. **Driver picker** is a presenter control, styled as demo tooling, not as part of the driver's product.
+5. **Failure states are required** on every surface: API down, stale board (show its age), 401
+   mid-demo, 429 turn cap, LLM unavailable (the service escalates; show that honestly).
+6. **Board renderer:** our own lane renderer, updating only the slots that changed (keyed by
+   `slot_id`). No FullCalendar Premium, no vis-timeline.
+7. Use `research.md` as the evidence base. Build the three directions from its seeds (Control
+   Room, Two Desks, Gate Pass), unless you can name a stronger direction and say why.
