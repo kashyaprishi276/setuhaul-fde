@@ -60,8 +60,13 @@ scenarios:
 accuracy:
 	$(LOAD_ENV) PYTHONPATH=src $(PY) -m setuhaul.evaluation.extraction
 
+# Replay scenarios/L1–L6 against the REAL model (costs money; needs .env). The YAML's facts and
+# choices are ignored; outcomes, invariants, calls, tokens and reply-check failures are recorded in
+# eval/out/demo/transcripts/*.md and eval/results/demo.json. `make demo ARGS=--dry-run` only
+# prints the call count; `ARGS="--only L4"` runs one scenario.
 demo:
-	@echo "not implemented yet"
+	@test -f $(SEED_DB) || { echo "error: $(SEED_DB) not found; run 'make db' first"; exit 1; }
+	$(LOAD_ENV) PYTHONPATH=src $(PY) -m setuhaul.demo $(ARGS)
 
 # Hosted demo locally: driver chat at /chat, live dock board at /board.
 web:
