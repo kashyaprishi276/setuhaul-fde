@@ -39,8 +39,11 @@ it has the agent board, every finding, the paid-call ledger and file ownership.
 
 **Scope change agreed by Aakash and Rishi (2026-11-24, late):** voice IN and voice OUT in the driver chat
 is now in scope (driving makes typing hard). Languages: English, Hindi, Hinglish; **Punjabi only if feasible**;
-Bhojpuri and Marathi dropped. Not built yet, and no spec yet. A research agent (branch `ui-research-2`,
-spec `docs/specs/ui-round2-research-spec.md`) was looking at UI round 2 plus voice when the shift ended.
+Bhojpuri and Marathi dropped. Not built yet, and no spec yet. **Research is DONE** on branch `ui-research-2`
+(`aca91ac`, `docs/ui/research-2.md`; ignore `wip/ui-research-2`). It covers: a round-1 critique, new directions D "Tower" and
+E "X-Ray" (recommended: E on the board/stage, D's clearance card on the phone), voice verdict (hi-IN/en-IN
+read-aloud + dictation in Chrome is realistic; Punjabi speech unverified, a 10-minute check), and a 13 h package.
+Open asks: approve read-only `GET /api/feasibility`; merge the D8 fix for Punjabi word times regardless.
 Aakash also feels the round-1 UI designs aren't strong enough.
 
 **Next, in order (exact next step first):**
