@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Control room · SetuHaul (direction A)</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--@css a/tokens.css-->
+<!--@css b/ui.css-->
+<!--@css a/a.css-->
+<style>
+  body{min-height:100vh;display:flex;flex-direction:column;background:var(--ledger-rule)}
+  .cr-grid{flex:1;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 330px;grid-template-rows:auto 1fr}
+  .lanes{grid-column:1/4}
+  .side{padding:8px 10px;display:flex;flex-direction:column;gap:10px}
+  .term{max-height:280px}
+</style>
+</head>
+<body class="desk-ledger">
+<header class="cr-bar"><span class="id">SETUHAUL · CONTROL ROOM</span><span>JAIPUR DC · FAC-JAI-01</span><span class="clk" id="clock">--:--:--<small>IST DEMO CLOCK</small></span><span class="fresh" id="fresh">connecting</span>
+  <span class="sp"><a href="stage.html">STAGE</a><button id="theme" type="button">THEME</button><button id="reset" type="button">RESET DEMO</button></span></header>
+<div class="banner warn" id="stale" hidden role="alert"></div>
+<main class="cr-grid">
+  <section class="lanes"><div class="cr-h"><span>Docks × hours · today</span><span>○ free ◔ held ● booked ⊘ blocked ⚠ outage</span></div><div id="board"></div></section>
+  <section><div class="cr-h"><span>Arrivals · departure-board view</span><span>from /api/drivers + /api/board</span></div><div id="arr"></div></section>
+  <section><div class="cr-h"><span>Slot change log</span><span>code only</span></div><div id="log"></div></section>
+  <section class="side lg-side"><h2>Hand-offs <span class="n" id="hocount">0</span></h2><div id="handoffs"></div><div class="verdict" id="verdict"></div></section>
+</main>
+<div class="overlay" id="auth" hidden role="dialog" aria-modal="true"><div class="card"><h2>401 · passcode required</h2><p>The board stopped updating. Nothing was changed.</p><a href="#">Enter passcode</a></div></div>
+<!--@js core.js-->
+<!--@js b/board.js-->
+<!--@js a/log.js-->
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id), T = SH.time;
+  const board = new SH.Board($('board'), { legend: false, hourMin: 84, onhover: (s, on) => { board.highlight(s, on); document.querySelectorAll('.arr tr').forEach((r) => r.classList.toggle('hl', !!(on && r.dataset.shipment === s))); } });
+  const ho = new SH.Handoffs($('handoffs'), { count: $('hocount') });
+  const log = new SH.diffLog($('log'));
+  let drivers = [], last = null;
+  SH.api('/api/drivers').then((r) => r.json()).then((d) => { drivers = d; });
+  const p = new SH.Poller(async () => {
+    const r = await SH.api('/api/board'); if (r.status === 401) { $('auth').hidden = false; throw new Error('401'); }
+    const b = await r.json(); $('auth').hidden = true; board.update(b); ho.update(b.handoffs); log.update(b); SH.arrivals($('arr'), drivers, b); last = b.now;
+  }, 2000);
+  p.onstatus = (q) => { const st = q.fails >= 2 || q.ageMs() > 6000; board.setStale(st && q.lastOk != null); $('fresh').textContent = q.lastOk == null ? 'NO DATA' : `UPDATED ${Math.round(q.ageMs() / 1000)}s AGO · 2s POLL`; $('fresh').className = 'fresh' + (st ? ' bad' : ''); const s = $('stale'); s.hidden = !(st && q.err && q.err.message !== '401'); if (!s.hidden) s.innerHTML = `<span class="g">!</span><div><b>STALE ${Math.round(q.ageMs() / 1000)} s.</b> Last good ${last ? T.hms(last) : '—'}. Service not answering; retrying.</div>`; };
+  p.start();
+  setInterval(() => { p.onstatus(p); const n = SH.clock.now(); if (n != null) $('clock').firstChild.textContent = T.hms(T.iso(n)); }, 250);
+  SH.api('/api/integrity').then((r) => r.json()).then((j) => SH.verdict($('verdict'), j, true)).catch(() => SH.verdict($('verdict'), null));
+  $('reset').onclick = async () => { await SH.api('/api/reset', { method: 'POST' }); location.reload(); };
+  $('theme').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark'; };
+  SH.harness({ extra: '<p>Tip: open chat.html and stage.html in this folder for the race.</p><button data-a="seed">seed a hold + escalation</button>', on: async (a) => { if (a !== 'seed') return; const c = (d, t) => SH.api('/api/chat', { method: 'POST', body: JSON.stringify({ driver_id: d, text: t, client_msg_id: String(Math.random()) }) }); await c('DRV013', 'Late by one hour, reaching 11:00.'); await c('DRV013', '1'); await c('DRV015', 'Evening traffic. ETA 6:30. Can the reefer unload tonight?'); } });
+})();
+</script>
+</body>
+</html>

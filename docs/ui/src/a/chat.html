@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Driver console · SetuHaul (direction A)</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<!--@css a/tokens.css-->
+<!--@css b/ui.css-->
+<!--@css a/a.css-->
+<style>
+  body{height:100vh;display:flex;flex-direction:column;overflow:hidden}
+  .cr-grid{flex:1;min-height:0;grid-template-columns:300px 400px minmax(0,1fr)}
+  .cr-grid>section{display:flex;flex-direction:column;min-height:0}
+  .phonecol{align-items:center;justify-content:center;background:var(--ledger-bg)!important}
+  .phonecol .wd-phone{height:calc(100vh - 80px);width:360px}
+  .term{flex:1}
+  table.drv{width:100%;border-collapse:collapse;font:12px/1.3 var(--font-mono)}
+  table.drv td{padding:7px 10px;border-bottom:1px solid var(--ledger-rule);cursor:pointer}
+  table.drv tr[aria-selected="true"] td{background:var(--ledger-ink);color:var(--ledger-surface)}
+  .tooling{margin:8px;padding:8px}
+  @media (max-width:720px){body{display:block}.cr-bar,.cr-grid>section:not(.phonecol){display:none}.cr-grid{display:block}.phonecol .wd-phone{width:100%;height:100vh;border:0}}
+</style>
+</head>
+<body class="desk-ledger">
+<header class="cr-bar"><span class="id">SETUHAUL · DRIVER CONSOLE</span><span class="clk" id="clock">--:--:--<small>IST DEMO CLOCK</small></span><span class="sp"><a href="board.html">BOARD</a><a href="stage.html">STAGE</a></span></header>
+<main class="cr-grid">
+  <section><div class="cr-h"><span>Demo · act as driver</span><span>presenter only</span></div><table class="drv" id="drv"></table><div class="tooling" id="says"><div class="tl">Try saying</div></div></section>
+  <section class="phonecol"><div id="phone"></div></section>
+  <section><div class="cr-h"><span>Turn log</span><span>≈ model · ■ code</span></div><div id="log"></div></section>
+</main>
+<!--@js core.js-->
+<!--@js b/phone.js-->
+<!--@js a/log.js-->
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id), T = SH.time;
+  const SAYS = { DRV006: ['Traffic after Shahpura. Reaching around 11:20. Any slot after 12?'], DRV013: ['Late by one hour, reaching 11:00.', 'भाई एक घंटा लेट हूँ, 11:00 तक पहुँचूँगा।'], DRV001: ['What slots are possible after 1 PM if I reach around 12:45?', 'Anything later in the afternoon? I want to compare.'], DRV015: ['Evening traffic. ETA 6:30. Can the reefer unload tonight?'] };
+  const log = new SH.TermLog($('log'));
+  const phone = new SH.Phone($('phone'), { onturn: (t) => log.add(t), onerror: (k) => k === 'down' && log.root.insertAdjacentHTML('beforeend', '<div class="ln code no"><span class="t"></span><span class="who">net</span><span class="what">request failed · message kept · retry resends the same client_msg_id</span></div>') });
+  SH.api('/healthz').then((r) => r.json()).then((j) => SH.clock.sync(j.now));
+  setInterval(() => { const n = SH.clock.now(); if (n != null) $('clock').firstChild.textContent = T.hms(T.iso(n)); }, 500);
+  SH.api('/api/drivers').then((r) => r.json()).then((list) => {
+    const tb = $('drv');
+    list.forEach((d, i) => { const tr = document.createElement('tr'); tr.innerHTML = `<td><b>${SH.esc(d.driver_id)}</b> ${SH.esc(d.name)}<br>${d.shipments.map((s) => SH.esc(s.shipment_id) + ' · ' + SH.esc(s.dock_type) + ' · ' + T.hhmm(s.planned_eta)).join('<br>')}</td>`; tr.onclick = () => pick(d, tr); tb.append(tr); if (i === 0) pick(d, tr); });
+  });
+  function pick(d, tr) { document.querySelectorAll('#drv tr').forEach((x) => x.setAttribute('aria-selected', String(x === tr))); phone.setDriver(d); const s = $('says'); s.innerHTML = '<div class="tl">Try saying</div>'; for (const t of SAYS[d.driver_id] || []) { const b = document.createElement('button'); b.className = 'say'; b.textContent = t; b.onclick = () => phone.send(t); s.append(b); } }
+  SH.harness({ onfault: (f, on) => { if (f === 'cap' && !on) phone.unlock(); } });
+})();
+</script>
+</body>
+</html>

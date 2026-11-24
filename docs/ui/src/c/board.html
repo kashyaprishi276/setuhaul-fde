@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gate book · SetuHaul (direction C)</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=Mukta:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<!--@css c/tokens.css-->
+<!--@css b/ui.css-->
+<!--@css c/c.css-->
+<style>
+  main{padding:16px 20px;display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto auto;gap:16px 20px}
+  .rails{grid-column:1/3}
+  .key{display:flex;gap:16px;flex-wrap:wrap;font:12px/1.3 var(--font-mono);color:var(--ledger-muted);margin-top:4px}
+</style>
+</head>
+<body>
+<header class="gp-bar"><h1>Gate book · Jaipur DC</h1><div class="clk" id="clock">--:--:--<small>IST · demo clock, from the server</small></div><span id="fresh" style="font:12px var(--font-mono)"></span>
+  <span class="sp"><a href="stage.html">stage</a><button id="theme">theme</button><button id="reset">reset demo</button></span></header>
+<div class="banner warn" id="stale" hidden role="alert"></div>
+<main>
+  <section class="rails"><p class="gp-h">Tickets on each dock rail · today</p><div id="rail"></div>
+    <p class="key"><span>┄ dashed = open</span><span>┅ dotted = shown in a chat, not held</span><span>torn + ring = held 5 min, not booked</span><span>solid pass = booked</span><span>struck VOID = blocked</span></p></section>
+  <section class="lg-side"><h2>Hand-off slips <span class="n" id="hocount">0</span></h2><div id="handoffs"></div></section>
+  <section class="lg-side"><h2>Certificate</h2><div class="verdict" id="verdict"></div></section>
+</main>
+<!--@js core.js-->
+<!--@js b/board.js-->
+<!--@js b/phone.js-->
+<!--@js c/rail.js-->
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id), T = SH.time;
+  const rail = new SH.Rail($('rail')); const ho = new SH.Handoffs($('handoffs'), { count: $('hocount') });
+  let last = null;
+  const p = new SH.Poller(async () => { const r = await SH.api('/api/board'); if (!r.ok) throw new Error(r.status); const b = await r.json(); rail.update(b); ho.update(b.handoffs); last = b.now; }, 2000);
+  p.onstatus = (q) => { const st = q.fails >= 2 || q.ageMs() > 6000; $('fresh').textContent = q.lastOk == null ? '' : 'updated ' + Math.round(q.ageMs() / 1000) + ' s ago'; const s = $('stale'); s.hidden = !st; if (st) s.innerHTML = '<span class="g">!</span><div><b>Gate book is stale.</b> Last good ' + (last ? T.hms(last) : '—') + '. Retrying every 2 s.</div>'; };
+  p.start(); setInterval(() => { p.onstatus(p); const n = SH.clock.now(); if (n != null) $('clock').firstChild.textContent = T.hms(T.iso(n)); }, 250);
+  SH.api('/api/integrity').then((r) => r.json()).then((j) => SH.verdict($('verdict'), j));
+  $('reset').onclick = async () => { await SH.api('/api/reset', { method: 'POST' }); location.reload(); };
+  $('theme').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark'; };
+  SH.harness({ extra: '<button data-a="seed">seed a hold + escalation</button>', on: async (a) => { if (a !== 'seed') return; const c = (d, t) => SH.api('/api/chat', { method: 'POST', body: JSON.stringify({ driver_id: d, text: t, client_msg_id: String(Math.random()) }) }); await c('DRV013', 'Late by one hour, reaching 11:00.'); await c('DRV013', '1'); await c('DRV015', 'Evening traffic. ETA 6:30. Can the reefer unload tonight?'); } });
+})();
+</script>
+</body>
+</html>

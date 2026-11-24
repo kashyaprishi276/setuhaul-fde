@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Driver chat · SetuHaul (direction C)</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=Mukta:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<!--@css c/tokens.css-->
+<!--@css b/ui.css-->
+<!--@css c/c.css-->
+<style>
+  body{height:100vh;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:24px;padding:0 24px;overflow:hidden}
+  .wd-phone{height:calc(100vh - 32px)}
+  .left{align-self:start;padding-top:20px}
+  .right{align-self:stretch;padding:20px 0;display:flex;flex-direction:column;min-height:0}
+  .receipt{flex:0 1 auto;max-height:100%}
+  @media (max-width:900px){body{display:block;padding:0}.left,.right{display:none}.wd-phone{width:100%;height:100vh;border:0;border-radius:0}}
+</style>
+</head>
+<body>
+<aside class="left tooling" style="padding:10px"><div class="tl">Demo · act as driver (presenter only)</div><div id="drivers"></div><div class="tl" style="margin-top:10px">Try saying</div><div id="says"></div><p><a href="board.html">gate book</a> · <a href="stage.html">stage</a></p></aside>
+<div id="phone"></div>
+<aside class="right"><p class="gp-h">This turn, printed</p><div id="receipt"></div></aside>
+<!--@js core.js-->
+<!--@js b/phone.js-->
+<!--@js c/rail.js-->
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id), T = SH.time;
+  const SAYS = { DRV006: ['Traffic after Shahpura. Reaching around 11:20. Any slot after 12?'], DRV013: ['Late by one hour, reaching 11:00.', 'भाई एक घंटा लेट हूँ, 11:00 तक पहुँचूँगा।'], DRV001: ['What slots are possible after 1 PM if I reach around 12:45?'], DRV015: ['Evening traffic. ETA 6:30. Can the reefer unload tonight?'] };
+  const rc = new SH.Receipt($('receipt'));
+  const phone = new SH.PassPhone($('phone'), { onturn: (t) => rc.render(t) });
+  SH.api('/healthz').then((r) => r.json()).then((j) => SH.clock.sync(j.now));
+  SH.api('/api/drivers').then((r) => r.json()).then((list) => { list.forEach((d, i) => { const b = document.createElement('button'); b.className = 'drv-btn'; b.innerHTML = '<b>' + SH.esc(d.name) + '</b> · ' + d.driver_id + '<small>' + d.shipments.map((s) => s.shipment_id + ' · ' + s.dock_type).join(' ') + '</small>'; b.onclick = () => pick(d, b); $('drivers').append(b); if (i === 1) pick(d, b); }); });
+  function pick(d, b) { document.querySelectorAll('.drv-btn').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); phone.setDriver(d); $('says').innerHTML = ''; for (const t of SAYS[d.driver_id] || []) { const x = document.createElement('button'); x.className = 'say'; x.textContent = t; x.onclick = () => phone.send(t); $('says').append(x); } }
+  SH.harness({ onfault: (f, on) => { if (f === 'cap' && !on) phone.unlock(); } });
+})();
+</script>
+</body>
+</html>

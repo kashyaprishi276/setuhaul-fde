@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stage · SetuHaul (direction C)</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=Mukta:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<!--@css c/tokens.css-->
+<!--@css b/ui.css-->
+<!--@css c/c.css-->
+<style>
+  body{height:100vh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+  .mid{display:grid;grid-template-columns:320px minmax(0,1fr) 320px;gap:12px;padding:10px 12px;min-height:0}
+  .wd-phone{width:320px;height:100%;border-width:5px}
+  .wd-phone.a{border-color:var(--phone-a)} .wd-phone.b{border-color:var(--phone-b);border-style:double;border-width:7px}
+  .wd-quick button{min-height:44px}.wd-quick button .t{font-size:18px}.wd-quick button .n{font-size:24px}
+  .center{display:flex;flex-direction:column;gap:8px;min-height:0}
+  .receipt{flex:1;min-height:0}
+  .bottom{padding:0 12px 10px}
+  .bottom .rail-row{margin-bottom:4px}.bottom .rail-track{min-height:40px}.bottom .tk{padding:3px 8px;flex-direction:row;align-items:center;gap:10px}.bottom .tk .tm{font-size:18px}.bottom .tk .stamp{display:none}
+  .bottom .rail-dock{flex-direction:row;gap:6px;align-items:center;padding:2px 8px}.bottom .rail-dock b{font-size:20px}.bottom .rail-dock small{display:none}
+  .bottom .tk .ring{position:static}.bottom .tk .ttl{position:static}
+</style>
+</head>
+<body>
+<header class="gp-bar"><h1>Stage</h1><span class="sp" style="margin-left:0"><button id="s1">① both report delay</button><button id="s2">② both pick 1</button><button id="s3">③ winner YES</button><button id="s4">④ B → DRV015</button></span><div class="clk" id="clock" style="margin-left:auto">--:--:--</div><span class="sp" style="margin-left:0"><button id="reset">reset</button></span></header>
+<div class="mid"><div id="pa"></div><div class="center"><p class="gp-h" style="margin:0">One slot, one gate · this run</p><div id="ts"></div><div id="receipt"></div></div><div id="pb"></div></div>
+<div class="bottom"><div id="rail"></div></div>
+<!--@js core.js-->
+<!--@js b/phone.js-->
+<!--@js c/rail.js-->
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id), T = SH.time;
+  const rail = new SH.Rail($('rail'), { from: '11:00', to: '14:00' }); const ts = new SH.Turnstile($('ts')); const rc = new SH.Receipt($('receipt'));
+  const turns = {};
+  const on = (k) => (t) => { rc.render(t); turns[k] = t; if (t.res.trace && t.res.trace.steps.some((s) => s.tool === 'hold_option')) ts.set(k, t); const ids = []; for (const x of Object.values(turns)) if (x.thread && x.thread.state === 'OPTIONS_SHOWN') for (const o of x.thread.options_json) ids.push(...o.slot_ids); rail.setShown(ids); p.tick(); };
+  const pa = new SH.PassPhone($('pa'), { cls: 'a', badge: 'A', onturn: on('a') }), pb = new SH.PassPhone($('pb'), { cls: 'b', badge: 'B', onturn: on('b') });
+  let drivers = [];
+  SH.api('/api/drivers').then((r) => r.json()).then((d) => { drivers = d; pa.setDriver(d[0]); pb.setDriver(d[1]); });
+  const p = new SH.Poller(async () => { rail.update(await (await SH.api('/api/board')).json()); }, 2000); p.start();
+  setInterval(() => { const n = SH.clock.now(); if (n != null) $('clock').textContent = T.hms(T.iso(n)); }, 250);
+  const SAY = { DRV006: 'Traffic after Shahpura. Reaching around 11:20. Any slot after 12?', DRV013: 'Late by one hour, reaching 11:00.', DRV015: 'Evening traffic. ETA 6:30. Can the reefer unload tonight?' };
+  $('s1').onclick = () => { pa.send(SAY[pa.driver.driver_id]); pb.send(SAY[pb.driver.driver_id]); };
+  $('s2').onclick = () => { ts.clear(); pa.send('1'); pb.send('1'); };
+  $('s3').onclick = () => { (pa.state === 'HELD' ? pa : pb).send('YES'); };
+  $('s4').onclick = () => { pb.setDriver(drivers.find((d) => d.driver_id === 'DRV015')); setTimeout(() => pb.send(SAY.DRV015), 100); };
+  $('reset').onclick = async () => { await SH.api('/api/reset', { method: 'POST' }); location.reload(); };
+  SH.harness();
+})();
+</script>
+</body>
+</html>
