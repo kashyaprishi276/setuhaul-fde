@@ -15,6 +15,8 @@ Plan and phases: [build-plan §6](build-plan.md#6-remaining-work-in-phases-re-pl
 | 4 | UI research | fresh, Opus | `ui-design` | [ui/design-brief.md](ui/design-brief.md) | ✅ `docs/ui/research.md` (`7d2f592`): 41 patterns, shortlist, 3 direction seeds. Gaps answered in brief §7 (`c32edf9`) | done |
 | 5 | UI design (3 directions → final) | fresh, Opus | `ui-design` | [ui/design-brief.md](ui/design-brief.md) | ✅ done (`34b930f`), merged to `main`; superseded as the build target by D17 (E + D card, keeps B's palette and components): A Control Room, **B Two Desks (recommended)**, C Gate Pass; `final/`, `design-system.md`, `handoff.md`; headless-Chrome checked. Asks for `GET /api/handoff/{id}` (needs Aakash's OK) | pick a direction → merge docs → fresh Opus build agent from `docs/ui/handoff.md` → `fly deploy --ha=false` |
 | 6 | UI round 2 + voice/languages research | fresh, Opus | `ui-research-2` | [specs/ui-round2-research-spec.md](specs/ui-round2-research-spec.md) | ✅ done (`aca91ac`, `docs/ui/research-2.md`), merged to `main` (docs only). Rishi picked **E X-Ray + D's phone clearance card** (D17); voice scope agreed (I3 revised) | voice spec + UI build spec → fresh Opus build agents |
+| 7 | Voice in/out (`voice.js`, `input_mode` in trace, `/voice-check`) | fresh, Opus | `voice` | [specs/voice-spec.md](specs/voice-spec.md) | 🟡 launched 2026-11-24 (Rishi's shift) | review → merge **before** #8 → D18 |
+| 8 | UI build: D17 X-Ray lens + clearance card + race hero + attract loop, on round-1 B | fresh, Opus | `ui-build` | [specs/ui-build-spec.md](specs/ui-build-spec.md) + [ui/handoff.md](ui/handoff.md) | 🟡 launched 2026-11-24 (Rishi's shift) | review screenshots → merge after #7 → `fly deploy --ha=false` |
 
 **File ownership (so parallel branches merge cleanly):**
 - #0: `agent/anthropic_llm.py`, `tests/conversation/test_anthropic_llm.py`, `config.py`, `Makefile` (`LOAD_ENV`, `test-llm`), `render.yaml`, `.env.example`
@@ -22,6 +24,8 @@ Plan and phases: [build-plan §6](build-plan.md#6-remaining-work-in-phases-re-pl
 - #2: `scheduling/`, `tools` propose_sequence, `agent/state.py`, prompts **tool definitions**, Makefile `schedule`, decision register §8
 - #3: `agent/replies.py`, prompts **`WORD_SYSTEM` only**, `tests/conversation/test_replies_p9.py`, decision register D8
 - #4/#5: `docs/ui/**` only
+- #7: `static/js/voice.js`, `static/voice-check.html`, `tests/js/`, voice tests; `app.py` `ChatIn` + `handle_message` call + `/voice-check`; `loop.py` `input_mode` pass-through + trace line; D18, D14 shape
+- #8: rest of `web/static/`, `web/board.py`, feasibility view, `app.py` routes + `/static`, `Dockerfile` COPY, UI tests, D17 evidence. Shared: `app.py` (separate regions; merge #7 first)
 
 Expected merge friction: `Makefile` (three targets) and `docs/decision-register.md` (different
 sections). Resolve by keeping both sides.
