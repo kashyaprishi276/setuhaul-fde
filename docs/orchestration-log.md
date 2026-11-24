@@ -10,7 +10,7 @@ Plan and phases: [build-plan §6](build-plan.md#6-remaining-work-in-phases-re-pl
 |---|---|---|---|---|---|---|
 | 0 | Phase 0: OpenRouter compatibility | orchestrator (no agent) | `main` | build-plan §6 phase 0 | ✅ merged (`11ae4ed`): provider setting, `LOAD_ENV`, `make accuracy`, render.yaml, D13. `make test-llm` 4/4 live | done |
 | 1 | `make demo` (real-model scenario runner) | fresh, Opus | `demo-runner` | [specs/demo-spec.md](specs/demo-spec.md) | ✅ merged (`7ae29db`). Integration fix: `UsageTap` now wraps `client.messages` (OpenRouter path) | **paid run: ~84–110 calls (dry run floor 72), needs Aakash's OK** |
-| 2 | P11 scheduler | fresh, Opus | `p11-scheduler` | [scheduler-spec.md](scheduler-spec.md) | 🟡 running | review → merge → `make schedule` → readout row |
+| 2 | P11 scheduler | fresh, Opus | `p11-scheduler` | [scheduler-spec.md](scheduler-spec.md) | ✅ merged (701 tests; `make schedule` deterministic). Review fix on `main` (`77aecc1`): a scheduler error can no longer block an escalation hand-off (rule 6). **FCFS has the lower total in 2 of 3 cases** (Jaipur 1860 vs 2145, L4 525 vs 535, L7 tie): scored dispatch keeps more promises (2 fewer missed, 3 fewer changed at Jaipur) but makes yard trucks wait. Reported honestly in readout and §8 | readout/deck framing: "the planner's weights decide; here is the trade-off" (U1, U2) |
 | 3 | P9 reply-check gaps | fresh, Opus | `p9-reply-check` | [specs/p9-reply-check-spec.md](specs/p9-reply-check-spec.md) | ✅ merged (66 new tests). Follow-up on `main` (`e74b75f`): driver times allowed in resolved 24h form | accuracy rerun after any extraction prompt change |
 | 4 | UI research | fresh, Opus | `ui-design` | [ui/design-brief.md](ui/design-brief.md) | ✅ `docs/ui/research.md` (`7d2f592`): 41 patterns, shortlist, 3 direction seeds. Gaps answered in brief §7 (`c32edf9`) | done |
 | 5 | UI design (3 directions → final) | fresh, Opus | `ui-design` | [ui/design-brief.md](ui/design-brief.md) | 🟡 running | review → pick a direction with Aakash → build after deploy |
@@ -51,6 +51,7 @@ on the merged result, push). UI branch merges docs only, any time.
   them, plus `raw_accuracy`. An offline re-score of the same run gives **98.9%** (en 100, hi 98.3,
   hinglish 98.3). It's exact, because the gold labels get the same resolution. The one real miss is `vague_time` on
   "paune ek baje tak" (MSG018 hi + hinglish). Not tuned: we don't tune against the test set.
+- **Integrity re-run after the scheduler merge:** 335 races, 0 conflicts (`eval/results/integrity.json`, 2026-11-24 12:00).
 - **Open decision for Aakash:** the per-turn trace on `/api/chat` (`{facts, tool, check}`), read-only,
   needed for the UI's race and "why" panel. Designs have a no-trace fallback.
 
