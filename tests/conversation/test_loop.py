@@ -431,3 +431,91 @@ def test_turn_cap(world, working_db, settings):
     loop.handle_message(working_db, text="a", external_message_id="x1", **kw)
     reply = loop.handle_message(working_db, text="b", external_message_id="x2", **kw)
     assert "limit" in reply
+
+
+# --------------------------------------------------------------------------- per-turn trace (UI)
+
+
+def test_trace_separates_model_picks_from_code_decisions(world, say, working_db):
+    # THR011/SHP1017/DRV001: the model picks hold_option; code runs it and decides HELD.
+    world.options = [fakes.option("X", "D4", NOON), fakes.option("X", "D1", ONE)]
+    llm = FakeLLM(
+        facts=[
+            DriverFacts(eta_time="11:20", intent="REPORT_DELAY"),
+            DriverFacts(intent="CHOOSE_OPTION", chosen_option=2),
+        ],
+        choices=[c("identify_shipment"), c("search_options"), c("hold_option", option=2)],
+    )
+    say(llm, "Reaching 11:20", ext="tr-1")
+    say(llm, "2", ext="tr-2")
+    tr = loop.turn_trace(working_db, "tr-2")
+    assert tr["state_before"] == "OPTIONS_SHOWN" and tr["state_after"] == "HELD"
+    assert tr["facts"]["intent"] == "CHOOSE_OPTION" and tr["facts"]["chosen_option"] == 2
+    step = tr["steps"][0]
+    assert step == {
+        "tool": "hold_option",
+        "picked_by": "model",
+        "decided_by": "code",
+        "verdict": "ran",
+        "result": {"outcome": "HELD"},
+    }
+    assert tr["outcome"]["result"] == "HELD"
+    assert tr["outcome"]["slot_id"] == "SLOT-D1-1300"
+    assert tr["outcome"]["dock"] == "D1" and tr["outcome"]["start"] == "13:00"
+    assert tr["reply_check"]["result"] == "passed"
+    assert tr["at"].startswith("2026-08-04T10:15")
+
+
+def test_trace_shows_code_refusing_a_model_pick(world, say, working_db):
+    llm = FakeLLM(facts=[DriverFacts(intent="CONFIRM")], choices=[c("confirm_hold"), c("reply")])
+    say(llm, "yes", ext="tr-ref")
+    step = loop.turn_trace(working_db, "tr-ref")["steps"][0]
+    assert step["tool"] == "confirm_hold" and step["verdict"] == "refused"
+    assert "not allowed in NEW" in step["why"]
+
+
+def test_trace_shows_the_lost_race(world, say, working_db):
+    # L4 shape: the slot was taken by another truck between showing and holding.
+    world.options = [fakes.option("X", "D4", NOON), fakes.option("X", "D1", ONE)]
+    world.hold_outcomes = [HoldOutcome.TAKEN_BY_OTHER]
+    llm = FakeLLM(
+        facts=[
+            DriverFacts(eta_time="11:20", intent="REPORT_DELAY"),
+            DriverFacts(intent="CHOOSE_OPTION", chosen_option=1),
+        ],
+        choices=[
+            c("identify_shipment"),
+            c("search_options"),
+            c("hold_option"),
+            c("search_options"),
+        ],
+    )
+    say(llm, "Reaching 11:20", ext="race-1")
+    world.options = [fakes.option("X", "D1", ONE)]
+    say(llm, "1", ext="race-2")
+    tr = loop.turn_trace(working_db, "race-2")
+    lost = tr["lost"]
+    assert lost["result"] == "TAKEN_BY_OTHER" and lost["slot_id"] == "SLOT-D4-1200"
+    assert lost["reason"] == "another truck just took it"
+    assert tr["outcome"]["result"] == "OPTIONS_SHOWN" and tr["outcome"]["options"] == 1
+
+
+def test_trace_reports_reply_check_fallback(world, say, working_db):
+    world.options = [fakes.option("X", "D4", NOON)]
+    llm = FakeLLM(
+        facts=[DriverFacts(eta_time="11:20", intent="REPORT_DELAY")],
+        choices=[c("identify_shipment"), c("search_options")],
+        words=["Go to D2 at 12:00", "Go to D9 at 14:15"],
+    )
+    say(llm, "Reaching 11:20", ext="tr-d8")
+    check = loop.turn_trace(working_db, "tr-d8")["reply_check"]
+    assert check["result"] == "template" and any("D9" in p for p in check["problems"])
+
+
+def test_trace_is_stored_with_the_reply_and_survives_replay(world, say, working_db):
+    llm = FakeLLM(facts=[DriverFacts(intent="CONFIRM")], choices=[c("reply")])
+    say(llm, "yes", ext="tr-rep")
+    first = loop.turn_trace(working_db, "tr-rep")
+    say(FakeLLM(), "yes", ext="tr-rep")  # replay: no LLM call, same stored trace
+    assert loop.turn_trace(working_db, "tr-rep") == first
+    assert loop.turn_trace(working_db, "never-sent") is None

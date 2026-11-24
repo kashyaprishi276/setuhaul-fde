@@ -85,6 +85,10 @@ class _Turn:
     released: bool = False
     status: tools.StatusOutput | None = None
     handoff: HandoffRecord | None = None
+    # Per-turn trace for the UI (read-only): what the model picked, what code decided.
+    steps: list[dict[str, Any]] = field(default_factory=list)
+    lost_outcome: str | None = None
+    reply_check: dict[str, Any] = field(default_factory=dict)
 
 
 def _hhmm(dt: datetime | None) -> str:
@@ -209,6 +213,7 @@ def _save(
     key: str,
     fp: str,
     now: datetime,
+    trace: dict[str, Any] | None = None,
 ) -> None:
     extra = {
         "facts": th.facts.model_dump(mode="json") if th.facts else None,
@@ -254,7 +259,7 @@ def _save(
             (
                 f"msg:{key}",
                 fp,
-                json.dumps({"reply": reply, "state": th.state.value}),
+                json.dumps({"reply": reply, "state": th.state.value, "trace": trace}),
                 now.isoformat(),
             ),
         )
@@ -423,6 +428,8 @@ def _execute(
             turn.held = res
             return True
         turn.lost = (opt, _LOST_REASON[res.outcome])
+        turn.lost_outcome = res.outcome.value
+        turn.lost_outcome = res.outcome.value
         th.options = [o for o in th.options if o.option_id != opt.option_id]
         th.state = ThreadState.IDENTIFIED  # the agent must search again
         return False
@@ -523,19 +530,33 @@ def _run_steps(llm: LLMClient, tctx: tools.ToolContext, th: _Thread, turn: _Turn
             return
         if choice.action == "reply":
             return
+        step_rec: dict[str, Any] = {
+            "tool": choice.action,
+            "picked_by": "model",
+            "decided_by": "code",
+        }
+        turn.steps.append(step_rec)
         if not states.is_allowed(th.state, choice.action):
+            step_rec |= {"verdict": "refused", "why": f"not allowed in {th.state.value}"}
             turn.refused.append(f"{choice.action}: not allowed in {th.state.value}")
             log.warning("refused tool %s in state %s", choice.action, th.state.value)
             continue
         why = _guard(choice, th)
         if why:
+            step_rec |= {"verdict": "refused", "why": why}
             turn.refused.append(f"{choice.action}: {why}")
             log.warning("guarded tool %s: %s", choice.action, why)
             continue
+        n_events = len(turn.events)
         try:
-            if _execute(tctx, choice, th, turn, step):
+            done = _execute(tctx, choice, th, turn, step)
+            step_rec["verdict"] = "ran"
+            results = [{k: v for k, v in e.items() if k != "tool"} for e in turn.events[n_events:]]
+            step_rec["result"] = results[0] if len(results) == 1 else results
+            if done:
                 return
         except tools.ToolError as exc:
+            step_rec |= {"verdict": "refused", "why": str(exc)}
             turn.refused.append(f"{choice.action}: {exc}")
             log.warning("tool error %s: %s", choice.action, exc)
 
@@ -639,27 +660,93 @@ def _driver_times(facts: DriverFacts | None, now: datetime) -> tuple[str, ...]:
     return tuple(dict.fromkeys(out))
 
 
-def _word(llm: LLMClient, th: _Thread, content: dict[str, Any], now: datetime) -> str:
+def _word(llm: LLMClient, th: _Thread, content: dict[str, Any], now: datetime, turn: _Turn) -> str:
     must = replies.required_facts(content)
     extra = _driver_times(th.facts, now)
     slot = content.get("current_slot")
     if slot:
         extra += (slot["dock"], slot["start"])
-    for _attempt in (1, 2):
+    seen: list[str] = []
+    for attempt in (1, 2):
         try:
             text = llm.word(
                 state=th.state, language=th.language, content=content, must_include=must
             )
         except LLMFailure:
+            seen.append("LLM unavailable")
             break
         problems = replies.check(text, must, extra)
         if not problems:
+            turn.reply_check = {
+                "result": "passed" if attempt == 1 else "reworded",
+                "problems": seen,
+            }
             return text
+        seen += problems
         log.warning("reply rejected by D8 check: %s", "; ".join(problems))
+    turn.reply_check = {"result": "template", "problems": seen}
     return replies.template(content, th.language)
 
 
 # --------------------------------------------------------------------------- entry point
+
+
+def _slot(o: SlotOption | None) -> dict[str, Any]:
+    if o is None:
+        return {}
+    return {"slot_id": o.slot_ids[0], "dock": o.dock_code, "start": _hhmm(o.slot_start)}
+
+
+def _trace(
+    th: _Thread,
+    turn: _Turn,
+    facts: DriverFacts | None,
+    state_before: ThreadState,
+    now: datetime,
+) -> dict[str, Any]:
+    """What happened this turn, for the UI's trace panel. Display only: built from what the loop
+    already did, after the fact. The model's parts are `facts` and each step's `tool`; everything
+    under `verdict`, `result`, `outcome`, `lost` and `reply_check` was decided by code."""
+    if turn.confirmed is not None and turn.confirmed.option is not None:
+        outcome = {"result": "CONFIRMED", **_slot(turn.confirmed.option)}
+    elif turn.held is not None:
+        outcome = {"result": "HELD", **_slot(turn.held.option)}
+        if turn.held.expires_at:
+            outcome["expires_at"] = turn.held.expires_at.isoformat()
+    elif turn.handoff is not None:
+        outcome = {
+            "result": "ESCALATED",
+            "reason_code": turn.handoff.reason.value,
+            "urgency": turn.handoff.urgency.value,
+        }
+    elif th.state is ThreadState.OPTIONS_SHOWN and turn.searched:
+        outcome = {"result": "OPTIONS_SHOWN", "options": len(th.options)}
+    else:
+        outcome = {"result": th.state.value}
+    lost = None
+    if turn.lost is not None:
+        lost = {"result": turn.lost_outcome, **_slot(turn.lost[0]), "reason": turn.lost[1]}
+    return {
+        "at": now.isoformat(),
+        "state_before": state_before.value,
+        "state_after": th.state.value,
+        "facts": facts.model_dump(mode="json", exclude_defaults=True) if facts else None,
+        "steps": turn.steps,
+        "outcome": outcome,
+        "lost": lost,
+        "reply_check": turn.reply_check or {"result": "not_worded", "problems": []},
+    }
+
+
+def turn_trace(conn: sqlite3.Connection, external_message_id: str) -> dict[str, Any] | None:
+    """The stored trace of one handled message (read-only; replays return the same one)."""
+    row = conn.execute(
+        "SELECT result_json FROM idempotency WHERE idem_key = ?", (f"msg:{external_message_id}",)
+    ).fetchone()
+    if not row or not row[0]:
+        return None
+    trace: dict[str, Any] | None = json.loads(row[0]).get("trace")
+    return trace
 
 
 def handle_message(
@@ -711,12 +798,14 @@ def handle_message(
         th = _load(conn, thread_id, driver_id)
         tctx = tools.ToolContext(conn=conn, clock=clock, settings=settings, thread_id=thread_id)
         turn = _Turn(key=key)
+        state_before = th.state
         with bind(shipment_id=th.shipment_id):
             if th.turns >= settings.max_turns_per_session:
                 reply = replies.template({"kind": "limit"}, th.language)
                 _save(conn, th, reply=reply, key=key, fp=fp, now=now)
                 return reply
             th.turns += 1
+            new: DriverFacts | None = None
             try:
                 new = llm.extract(message=text, history=_history(conn, thread_id), now=now)
             except LLMFailure:
@@ -743,7 +832,7 @@ def handle_message(
                     )
                     _escalate(tctx, th, turn, reason)
                     content = _compose(conn, th, turn)
-            reply = _word(llm, th, content, now)
+            reply = _word(llm, th, content, now, turn)
             with transaction(conn):
                 conn.execute(
                     "UPDATE chat_messages SET parsed_intent = ?, extracted_eta_ts = ? "
@@ -758,7 +847,8 @@ def handle_message(
                         f"CM-{key}-0D",
                     ),
                 )
-            _save(conn, th, reply=reply, key=key, fp=fp, now=now)
+            trace = _trace(th, turn, new, state_before, now)
+            _save(conn, th, reply=reply, key=key, fp=fp, now=now, trace=trace)
             log.info("turn done state=%s kind=%s", th.state.value, content["kind"])
             return reply
 

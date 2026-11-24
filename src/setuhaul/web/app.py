@@ -172,6 +172,8 @@ def create_app(
             state = conn.execute(
                 "SELECT state FROM thread_state WHERE thread_id = ?", (thread_id,)
             ).fetchone()
+            # Display only: what the model picked vs what code decided this turn (UI trace).
+            trace = loop.turn_trace(conn, f"{thread_id}:{body.client_msg_id}")
         finally:
             conn.close()
         return {
@@ -179,6 +181,7 @@ def create_app(
             "reply": reply,
             "state": state[0] if state else None,
             "turns_left": s.max_turns_per_session - turns[sid],
+            "trace": trace,
         }
 
     @app.post("/api/reset")

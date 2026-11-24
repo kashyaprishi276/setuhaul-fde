@@ -118,3 +118,26 @@ def test_reset_restores_seed(settings):
         assert not any(s["state"] == "BOOKED" for s in c.get("/api/board").json()["slots"])
         assert c.post("/api/reset").json()["ok"]
         assert any(s["state"] == "BOOKED" for s in c.get("/api/board").json()["slots"])
+
+
+def test_chat_returns_the_turn_trace(settings, monkeypatch):
+    # The UI's "why" panel and race view read the per-turn trace (read-only) from /api/chat.
+    import setuhaul.agent.loop as loop
+
+    seen = {}
+
+    def fake_handle(conn, **kw):
+        seen["ext"] = kw["external_message_id"]
+        return "Noted."
+
+    monkeypatch.setattr(loop, "handle_message", fake_handle, raising=False)
+    monkeypatch.setattr(
+        loop,
+        "turn_trace",
+        lambda conn, ext: {"outcome": {"result": "HELD"}} if ext == seen.get("ext") else None,
+        raising=False,
+    )
+    with make_client(settings) as c:
+        body = {"driver_id": "DRV013", "text": "1", "client_msg_id": "m-trace1"}
+        r = c.post("/api/chat", json=body).json()
+    assert r["trace"] == {"outcome": {"result": "HELD"}}
