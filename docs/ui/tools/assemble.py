@@ -5,7 +5,8 @@
 Markers in a src page:
   <!--@tokens-->       final/: <link> to tokens.css;  mockups/: tokens inlined
   <!--@css path-->     inline <style> from docs/ui/src/<path>
-  <!--@js path-->      inline <script> from docs/ui/src/<path>; core.js is preceded by SH_MOCK = true
+  <!--@js path-->      inline <script> from docs/ui/src/<path>;
+                       core.js is preceded by SH_MOCK = true
 Every output opens from file:// with no server. In production, drop the SH_MOCK line and serve the
 same JS as static files (see handoff.md).
 """
@@ -18,7 +19,9 @@ from pathlib import Path
 
 UI = Path(__file__).resolve().parents[1]
 SRC = UI / "src"
-MOCK_FLAG = "<script>window.SH_MOCK = true; /* mockup: answers from the in-page mock server */</script>\n"
+MOCK_FLAG = (
+    "<script>window.SH_MOCK = true; /* mockup: answers from the in-page mock server */</script>\n"
+)
 
 
 def build(src: Path, dst: Path, tokens: str) -> None:
@@ -36,13 +39,14 @@ def build(src: Path, dst: Path, tokens: str) -> None:
     if tokens == "link":
         html = html.replace("<!--@tokens-->", '<link rel="stylesheet" href="tokens.css">')
     else:
-        html = html.replace("<!--@tokens-->", "<style>\n" + (SRC / "b/tokens.css").read_text() + "</style>")
+        inline = "<style>\n" + (SRC / "b/tokens.css").read_text() + "</style>"
+        html = html.replace("<!--@tokens-->", inline)
     html = re.sub(r"<!--@css (\S+)-->", css, html)
     html = re.sub(r"<!--@js (\S+)-->", js, html)
     assert "<!--@" not in html, src
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(html)
-    print("wrote", dst.relative_to(UI))
+    print("wrote", dst.relative_to(UI))  # noqa: T201 (CLI docs tool, not src/)
 
 
 def main() -> None:

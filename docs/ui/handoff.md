@@ -39,8 +39,14 @@ Link changes inside the pages: `board.html` → `/board`, `chat.html` → `/chat
 `app.py` changes (display only, no product behaviour):
 
 ```python
-from fastapi.staticfiles import StaticFiles      # starlette, already a FastAPI dependency
-app.mount("/static", StaticFiles(directory=resources.files("setuhaul.web").joinpath("static")), name="static")
+from fastapi.staticfiles import StaticFiles  # starlette, already a FastAPI dependency
+
+app.mount(
+    "/static",
+    StaticFiles(directory=resources.files("setuhaul.web").joinpath("static")),
+    name="static",
+)
+
 
 @app.get("/stage")
 def stage_page() -> HTMLResponse:

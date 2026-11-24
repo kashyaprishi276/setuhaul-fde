@@ -2,7 +2,7 @@
 
 The shared progress log for this repo. Read it before you start, and update it before you push.
 
-**Last updated:** 2026-11-24 by Aakash
+**Last updated:** 2026-11-24 by Rishi
 **Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 715 passed · `make integrity` → 335 races, 0 conflicts · `make scenarios` → 6/6 · **Lint:** run `make lint` before pushing
 
 ---
@@ -46,13 +46,14 @@ read-aloud + dictation in Chrome is realistic; Punjabi speech unverified, a 10-m
 Open asks: approve read-only `GET /api/feasibility`; merge the D8 fix for Punjabi word times regardless.
 Aakash also feels the round-1 UI designs aren't strong enough.
 
+**Rishi's shift (2026-11-24 evening): UI direction decided (D17).** E "X-Ray" on board/stage + D's clearance
+card on the phone. `ui-design` and `ui-research-2` merged into `main` (docs only); `wip/ui-design` and
+`wip/ui-research-2` are superseded. Read-only `GET /api/feasibility` approved with D17.
+
 **Next, in order (exact next step first):**
-1. **UI:** `git fetch --all && git checkout ui-design`. Open `docs/ui/directions.md` and the mockups in
-   `docs/ui/mockups/direction-{a,b,c}/` from file://. Confirm direction B with Aakash, then merge
-   `ui-design` into `main` (docs only). Then give a **fresh Opus agent** `docs/ui/handoff.md` + `docs/ui/final/` as the
-   work order to build the real UI in `src/setuhaul/web/static/`. The read-only APIs still to add:
-   `hold_expires_at` on `/api/board`, `/api/integrity`, `/api/thread/{id}` (brief §7). Review it, merge it,
-   then `fly deploy --ha=false`.
+1. **Voice + UI build:** write `docs/specs/voice-spec.md` and a UI build spec for D17 (in progress, Rishi's shift).
+   Then one fresh Opus agent per spec, separate branches and file ownership. Review, merge, `make test lint integrity
+   scenarios`, push, then `fly deploy --ha=false` and the smoke tests (race, L6, voice).
 2. **Readout and deck (Phase 5):** fill the ⏳ cells in `docs/client-readout.md` from `eval/results/*.json`
    (multilingual 98.9%, scheduler table, demo run 2), then the 12-slide deck from `docs/deck-outline.md`.
 3. Optional, costs money: rerun `make accuracy` (36 calls) to report the new scorer natively.
@@ -103,7 +104,7 @@ Claude orchestrates, running parallel agents in git worktrees, one per track.
 
 | Task | Who | Started | Notes |
 |---|---|---|---|
-| (nothing claimed: UI design finished on `ui-design`, awaiting a direction pick) | | | |
+| Voice spec + UI build spec (D17), then build agents | Rishi + Claude | 2026-11-24 | UI direction picked: E + D phone card |
 
 ## Next up
 
@@ -134,7 +135,7 @@ confirm (U13–U15).
 |---|---|---|---|
 | I1 | "Are you on time?" check-in (WhatsApp buttons) | **Roadmap only** | It's a good product idea but isn't scored: brief scenarios start with the driver, and it adds a scheduler, non-reply handling and outbound repeat-message logic. "Yes" taps are weak data. Stretch goal: one scripted scenario with a `SYSTEM` message starting the thread, only if everything else is done |
 | I2 | ETA confidence becomes a time range | **Core** | Answers decision 3. Code sets the level (an exact time with the cause fixed is HIGH, a vague time is LOW, an unfixed breakdown means we ask the driver). Feasibility uses the **late end**. Buffers *assumed* HIGH +0, MEDIUM +15, LOW +30. Scenario: SHP1013 "late by one hour" |
-| I3 | Voice notes | **Roadmap only** | Speech-to-text is a separate service with untestable failure modes (Hindi number words). No unused `type=voice` stub: mentors see through stubs |
+| I3 | Voice notes | **Revised 2026-11-24 (Aakash and Rishi): browser voice in the demo, WhatsApp voice notes roadmap** | Voice IN (browser speech-to-text into an editable composer, never auto-sent, YES stays a tap) and voice OUT (read aloud only replies that passed D8). Languages en-IN / hi-IN (Hinglish uses hi-IN); Punjabi only if it passes a measured test. Desktop Chrome on the presenter laptop is the demo-safe path ([research-2.md](docs/ui/research-2.md) §4.1). Speech becomes text and runs the unchanged pipeline, so nothing new decides capacity. The earlier worry (untestable STT failure modes) is handled by showing the transcript before sending. Spec: `docs/specs/voice-spec.md` |
 | I4 | Dock turnover buffer | **Core, as a setting, default 0** | The data argues against 10 min: heavy dock D6 has 90-min slots for 90-min heavy unloads, so +10 makes **every heavy load unbookable**, and 13 of 21 shipments stop fitting. In the readout we ask the planner for the real value (U14) instead of inventing it |
 | I5 | Unloads longer than one slot | **Core, needs Aakash to agree** | Real even at turnover 0: SHP1005, SHP1009 and SHP1014 need 75 min on 60-min slots, and SHP1009 and SHP1014 are L4 trucks. Design: **one claim row per slot**, with a unique rule of one active claim per slot, all written in one transaction. If the next slot isn't free, we don't offer that start. The concurrency proof covers it |
 | I6 | Late-evening approval | **Core, simplified** | A start after 21:00 (RULE005) or a finish after 22:00 (*assumed*) is **never offered as bookable**. If those are the only options, we escalate: the hand-off lists them as "needs approval" and recommends the earliest morning start. Reefer/perishable is **urgent** (SHP1015, L6). We do **not** book the next day automatically: the snapshot has no 5 Aug slots, so that would mean inventing capacity |
