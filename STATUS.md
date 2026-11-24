@@ -29,15 +29,18 @@ it has the agent board, every finding, the paid-call ledger and file ownership.
 - `main`: **715 tests**, lint clean, integrity 335 races / 0 conflicts, scenarios 6/6.
 
 **Where things stopped:**
-- **UI design agent was still running** when the shift ended, on branch `ui-design`. Its worktree is
-  `.claude/worktrees/ui-research` on Aakash's laptop. Already pushed: research (41 patterns), brief §7,
-  directions A/B/C mockups and a first `final/`. It had **uncommitted edits** to `docs/ui/final/*` and
-  the mockups. On Aakash's laptop, `scripts/rescue_worktrees.sh --push` saves them to `wip/ui-design`.
+- **UI design is finished** on branch `ui-design` (`34b930f`; not merged, docs only). It has three
+  click-through directions, **B "Two Desks" recommended** (the "Model · words only" / "Code · decides" seam
+  maps the D14 trace), plus `final/` (board, chat, stage, login, tokens.css), `design-system.md` and
+  `handoff.md`. They were checked in headless Chrome at 1440/1280/360px. `wip/ui-design` is an older rescue copy,
+  superseded and safe to delete.
+- **Open decision for Aakash:** the design asks for `GET /api/handoff/{id}` (the full hand-off record,
+  read-only). It isn't on the approved list; the card works collapsed without it.
 
 **Next, in order (exact next step first):**
-1. **UI:** `git fetch --all`, check `origin/ui-design` (and `wip/ui-design` if it exists). Open
-   `docs/ui/directions.md` and the mockups in `docs/ui/mockups/direction-{a,b,c}/` from file://. Pick a
-   direction with Aakash. Then give a **fresh Opus agent** `docs/ui/handoff.md` + `docs/ui/final/` as the
+1. **UI:** `git fetch --all && git checkout ui-design`. Open `docs/ui/directions.md` and the mockups in
+   `docs/ui/mockups/direction-{a,b,c}/` from file://. Confirm direction B with Aakash, then merge
+   `ui-design` into `main` (docs only). Then give a **fresh Opus agent** `docs/ui/handoff.md` + `docs/ui/final/` as the
    work order to build the real UI in `src/setuhaul/web/static/`. The read-only APIs still to add:
    `hold_expires_at` on `/api/board`, `/api/integrity`, `/api/thread/{id}` (brief §7). Review it, merge it,
    then `fly deploy --ha=false`.
@@ -91,7 +94,7 @@ Claude orchestrates, running parallel agents in git worktrees, one per track.
 
 | Task | Who | Started | Notes |
 |---|---|---|---|
-| UI design (3 directions → final) | fresh Opus agent, launched by Aakash | 2026-11-24 | branch `ui-design`; was still running at hand-off (see the hand-off section) |
+| (nothing claimed: UI design finished on `ui-design`, awaiting a direction pick) | | | |
 
 ## Next up
 
