@@ -52,8 +52,8 @@ on the merged result, push). UI branch merges docs only, any time.
   hinglish 98.3). It's exact, because the gold labels get the same resolution. The one real miss is `vague_time` on
   "paune ek baje tak" (MSG018 hi + hinglish). Not tuned: we don't tune against the test set.
 - **Integrity re-run after the scheduler merge:** 335 races, 0 conflicts (`eval/results/integrity.json`, 2026-11-24 12:00).
-- **Open decision for Aakash:** the per-turn trace on `/api/chat` (`{facts, tool, check}`), read-only,
-  needed for the UI's race and "why" panel. Designs have a no-trace fallback.
+- **Per-turn trace built** (approved by Aakash): `/api/chat` returns `trace` (D14, `fb84e98`): model
+  picks vs code decisions, outcome, lost race, reply check. The design agent got the exact shape.
 
 ## Paid-call ledger (real model, via OpenRouter)
 
