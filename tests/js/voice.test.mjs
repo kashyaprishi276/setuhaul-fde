@@ -26,7 +26,7 @@ test("replyLang maps DriverFacts.language to a speech tag", () => {
   assert.equal(V.replyLang("en"), "en-IN");
   assert.equal(V.replyLang("hi"), "hi-IN");
   assert.equal(V.replyLang("hinglish"), V.HINGLISH_TTS);
-  assert.equal(V.HINGLISH_TTS, "en-IN");
+  assert.equal(V.HINGLISH_TTS, "hi-IN"); // laptop check 2026-11-24: Google हिन्दी reads Latin Hinglish well
   assert.equal(V.replyLang(undefined), "en-IN"); // trace facts omit the default "en"
   assert.equal(V.replyLang("pa"), null); // not a supported reply language: never guess
   assert.equal(V.replyLang("bho"), null);

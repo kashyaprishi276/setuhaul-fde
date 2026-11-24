@@ -15,9 +15,9 @@
     { code: "hi-IN", label: "हिन्दी / Hinglish" },
   ];
 
-  // Hinglish replies are Latin script; the Google हिन्दी voice is untested on Latin text.
-  // One constant, so it can be flipped to "hi-IN" after the demo-laptop check (voice-check page).
-  var HINGLISH_TTS = "en-IN";
+  // Hinglish replies are Latin script. The demo-laptop check (2026-11-24, /voice-check) found the
+  // Google हिन्दी voice reads Latin Hinglish well, and far better than an English voice does.
+  var HINGLISH_TTS = "hi-IN";
 
   var SPEAKABLE_RESULTS = ["passed", "reworded", "template"]; // D8 outcomes that may be spoken
   var VOICES_WAIT_MS = 1500;

@@ -24,6 +24,11 @@ The service:
 4. **Hands the case to a person when there is no safe answer**, with everything that person needs
    to decide in one go.
 
+**Drivers can speak instead of type.** In English, Hindi or Hinglish, the driver holds a button and
+talks. They see the words and can correct them before sending, and the reply is read aloud. The spoken
+words go through exactly the same checks as typed ones, and a booking still needs the driver's "yes".
+Today this works in the Chrome browser chat. Voice notes on WhatsApp are the next step, not built yet.
+
 ## What you can rely on
 
 - **One slot, one truck. Always.** Two drivers can see the same free slot, but only one can book
@@ -84,6 +89,8 @@ through the real booking code with a scripted language model, then once more wit
 - It doesn't track trucks. With no GPS, an arrival time is only as good as the driver's word.
   We plan against the late end of what they say.
 - It doesn't decide penalties, compensation or customer promises. Those stay with your team.
+- Voice works in the browser demo only, in English, Hindi and Hinglish. WhatsApp voice notes and other
+  languages (Punjabi, Marathi) need a pilot and a native-speaker check first.
 - It doesn't create capacity. It won't book tomorrow's slots or open a dock after hours on its own.
 - It was tested on one day's snapshot of 2 facilities and 21 shipments. Before going live, it
   should be replayed on 2–4 weeks of real data.

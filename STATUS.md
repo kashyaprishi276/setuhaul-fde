@@ -54,7 +54,8 @@ Aakash also feels the round-1 UI designs aren't strong enough.
 **Next, in order (exact next step first):**
 1. **UI build merged** (D17, `45fffe7`; 760 tests) and **deployed** 2026-11-24 from `969a62b` (`fly deploy --ha=false`,
    1 machine, healthz OK, passcode gate on all new routes). **Live smoke tests passed** (race → one booking; L6 → urgent hand-off; orchestration log).
-   **Exact next step:** Rishi's 10-min voice check in Chrome on `/voice-check` and `/stage` (Fly token from Aakash, privately)
+   **Voice laptop check done** (Rishi): Hindi voice reads Hinglish well → `HINGLISH_TTS = "hi-IN"` (D18), redeployed.
+   Readout and deck have no gaps left. (Fly token from Aakash, privately)
    and the smoke tests: race DRV006/SHP1006 vs DRV013/SHP1013, L6 DRV015/SHP1015, and voice.
    **Voice laptop check (10 min, on the deployed `/voice-check`):** Hinglish dictation, the hi-IN reading of 11:50,
    mic permission sticking on the Fly origin; flip `HINGLISH_TTS` to `hi-IN` only if the Hindi voice reads Latin text well.
@@ -108,7 +109,7 @@ Claude orchestrates, running parallel agents in git worktrees, one per track.
 
 | Task | Who | Started | Notes |
 |---|---|---|---|
-| Voice laptop check, then deck slide 11 + readout voice line | Rishi | 2026-11-24 | deployed + smoke-tested |
+| (nothing claimed: MVP deployed and smoke-tested; Sat runbook §4 remains) | | | |
 
 ## Next up
 
