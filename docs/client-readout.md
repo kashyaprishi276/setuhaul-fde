@@ -76,7 +76,7 @@ through the real booking code with a scripted language model. ⏳ = still to run
 | Driver messages to a usable answer (median) | ≤ 4 | **2** |
 | Cases resolved without a coordinator, of those that could be | 100% | **9 of 9**. The 10th (no slot) went to a person, as it should |
 | Message understanding accuracy: English / Hindi / Hinglish | reported | ⏳ |
-| Facility schedule: suggested order vs first-come (waiting, missed slots, changed promises) | reported | ⏳ |
+| Facility schedule: suggested order vs first-come (waiting, missed slots, changed promises) | reported | Jaipur at 10:15, 16 trucks to place: suggested order **1005 min waiting, 11 missed, 8 changed** vs first-come **510 min, 13 missed, 11 changed**. On our assumed weights, first-come scores lower (1860 vs 2145): the suggested order keeps more promises but makes trucks already in the yard wait longer. Proposal only, for your planner to decide |
 
 ## Limits: what this does not do
 
