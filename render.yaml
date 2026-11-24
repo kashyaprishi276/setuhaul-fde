@@ -8,11 +8,15 @@ services:
     healthCheckPath: /healthz
     autoDeploy: false
     envVars:
-      - key: ANTHROPIC_API_KEY
+      - key: ANTHROPIC_API_KEY   # the OpenRouter key (sk-or-...)
         sync: false
       - key: SETUHAUL_DEMO_PASSCODE
         sync: false
       - key: SETUHAUL_LLM_MODEL
-        value: claude-opus-5-5
+        value: anthropic/claude-opus-5.5   # OpenRouter model id (decision D13)
+      - key: SETUHAUL_LLM_PROVIDER
+        value: openrouter
+      - key: ANTHROPIC_BASE_URL
+        value: https://openrouter.ai/api
       - key: SETUHAUL_MAX_TURNS_PER_SESSION
         value: "30"

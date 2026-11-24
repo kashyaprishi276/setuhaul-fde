@@ -8,7 +8,7 @@ Plan and phases: [build-plan §6](build-plan.md#6-remaining-work-in-phases-re-pl
 
 | # | Work | Agent | Branch | Work order | State | Next step |
 |---|---|---|---|---|---|---|
-| 0 | Phase 0: OpenRouter compatibility | orchestrator (no agent) | `main` | build-plan §6 phase 0 | 🟡 probe done, adapter change in progress | provider setting in `AnthropicLLM`, `.env` loading, render.yaml, decision register |
+| 0 | Phase 0: OpenRouter compatibility | orchestrator (no agent) | `main` | build-plan §6 phase 0 | ✅ code done on `main` (587 tests): provider setting, `.env` loading (`LOAD_ENV`), `make accuracy`, render.yaml, D13 | paid runs: `make test-llm` (~4 calls), `make accuracy` (36), each needs Aakash's OK |
 | 1 | `make demo` (real-model scenario runner) | fresh, Opus | `demo-runner` | [specs/demo-spec.md](specs/demo-spec.md) | 🟡 launched 2026-11-24 | review → merge → paid run (~72 calls, needs Aakash's OK) |
 | 2 | P11 scheduler | fresh, Opus | `p11-scheduler` | [scheduler-spec.md](scheduler-spec.md) | 🟡 launched 2026-11-24 | review → merge → `make schedule` → readout row |
 | 3 | P9 reply-check gaps | fresh, Opus | `p9-reply-check` | [specs/p9-reply-check-spec.md](specs/p9-reply-check-spec.md) | 🟡 launched 2026-11-24 | review → merge → accuracy rerun (36 calls, needs OK) |

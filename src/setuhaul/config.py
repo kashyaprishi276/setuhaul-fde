@@ -19,6 +19,9 @@ DEFAULT_HOLD_TTL_SECONDS = 300
 DEFAULT_LLM_MODEL = "claude-opus-5-5"
 DEFAULT_LLM_EFFORT = "medium"
 LLM_EFFORTS = ("low", "medium", "high", "xhigh", "max")
+# Where the Anthropic SDK sends requests (decision D13). "openrouter" = OpenRouter's
+# Anthropic-compatible endpoint, which rejects some Anthropic-only parameters.
+LLM_PROVIDERS = ("anthropic", "openrouter")
 # Assumed operational timings (STATUS.md I2, I4, I7; open questions U14). All are per-run settings.
 DEFAULT_GATE_TO_DOCK_MIN = 10
 DEFAULT_DOCK_TURNOVER_MIN = 0
@@ -61,6 +64,7 @@ class Settings:
     max_turns_per_session: int
     demo_passcode: str | None
     web_port: int = DEFAULT_WEB_PORT
+    llm_provider: str = "anthropic"
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
@@ -76,7 +80,17 @@ class Settings:
         if effort not in LLM_EFFORTS:
             raise ValueError(f"SETUHAUL_LLM_EFFORT must be one of {LLM_EFFORTS}, got {effort!r}")
 
+        inferred = (
+            "openrouter" if "openrouter.ai" in env.get("ANTHROPIC_BASE_URL", "") else "anthropic"
+        )
+        provider = env.get("SETUHAUL_LLM_PROVIDER") or inferred
+        if provider not in LLM_PROVIDERS:
+            raise ValueError(
+                f"SETUHAUL_LLM_PROVIDER must be one of {LLM_PROVIDERS}, got {provider!r}"
+            )
+
         return cls(
+            llm_provider=provider,
             seed_db=_path(env.get("SETUHAUL_SEED_DB", DEFAULT_SEED_DB)),
             working_db=_path(env.get("SETUHAUL_WORKING_DB", DEFAULT_WORKING_DB)),
             timezone=tz,
