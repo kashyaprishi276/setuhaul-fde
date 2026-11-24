@@ -2,7 +2,7 @@ PY      := .venv/bin/python
 SEED_SQL := data/setuhaul_schema_and_seed.sql
 SEED_DB  := data/setuhaul.sqlite
 
-.PHONY: setup db test test-llm integrity scenarios demo lint profile audit web
+.PHONY: setup db test test-llm integrity scenarios demo lint profile audit web schedule
 
 setup:
 	@test -x $(PY) || { echo "error: $(PY) not found; create the .venv in the repo root first"; exit 1; }
@@ -53,6 +53,12 @@ integrity:
 scenarios:
 	@test -f $(SEED_DB) || { echo "error: $(SEED_DB) not found; run 'make db' first"; exit 1; }
 	PYTHONPATH=src $(PY) -m setuhaul.scenarios
+
+# Facility scheduler (decision 8): FCFS vs SCORED_DISPATCH for Jaipur at 10:15, L7 and L4.
+# Proposes only, never books. Writes eval/results/scheduling.json.
+schedule:
+	@test -f $(SEED_DB) || { echo "error: $(SEED_DB) not found; run 'make db' first"; exit 1; }
+	PYTHONPATH=src $(PY) -m setuhaul.scheduling.run
 
 demo:
 	@echo "not implemented yet"

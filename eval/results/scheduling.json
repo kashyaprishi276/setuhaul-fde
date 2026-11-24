@@ -1,0 +1,1091 @@
+{
+ "generated_by": "make schedule (setuhaul.scheduling.run)",
+ "objective": "total = waiting_min + 60 x missed + 30 x changed + 240 x unassigned (weights are our assumption, decision 8)",
+ "weights": {
+  "waiting_min": 1,
+  "missed": 60,
+  "changed": 30,
+  "unassigned": 240
+ },
+ "settings": {
+  "gate_to_dock_min": 10,
+  "dock_turnover_min": 0
+ },
+ "cases": [
+  {
+   "name": "jaipur_all_live_10_15",
+   "description": "Jaipur at 10:15 (D0): every live truck",
+   "facility_id": "FAC-JAI-01",
+   "as_of": "2026-08-04T10:15:00+05:30",
+   "trucks": [
+    "SHP1002",
+    "SHP1003",
+    "SHP1004",
+    "SHP1005",
+    "SHP1006",
+    "SHP1007",
+    "SHP1009",
+    "SHP1010",
+    "SHP1011",
+    "SHP1012",
+    "SHP1013",
+    "SHP1014",
+    "SHP1015",
+    "SHP1016",
+    "SHP1017",
+    "SHP1018",
+    "SHP1020"
+   ],
+   "fixed": [
+    "SHP1002"
+   ],
+   "jobs": [
+    {
+     "shipment_id": "SHP1003",
+     "release": "10:15",
+     "due": "09:30",
+     "processing_min": 45,
+     "promised_slot": "SLOT-JAI-002",
+     "compatible_docks": 6,
+     "priority": "LOW",
+     "eta_basis": "gated in at 08:20"
+    },
+    {
+     "shipment_id": "SHP1004",
+     "release": "10:15",
+     "due": "09:30",
+     "processing_min": 60,
+     "promised_slot": "SLOT-JAI-016",
+     "compatible_docks": 6,
+     "priority": "NORMAL",
+     "eta_basis": "gated in at 09:25"
+    },
+    {
+     "shipment_id": "SHP1005",
+     "release": "10:15",
+     "due": "09:30",
+     "processing_min": 75,
+     "promised_slot": "SLOT-JAI-030",
+     "compatible_docks": 4,
+     "priority": "HIGH",
+     "eta_basis": "gated in at 09:05"
+    },
+    {
+     "shipment_id": "SHP1006",
+     "release": "11:30",
+     "due": "10:30",
+     "processing_min": 45,
+     "promised_slot": "SLOT-JAI-045",
+     "compatible_docks": 6,
+     "priority": "HIGH",
+     "eta_basis": "ETA006: 11:20 (HIGH)"
+    },
+    {
+     "shipment_id": "SHP1007",
+     "release": "10:55",
+     "due": "10:30",
+     "processing_min": 60,
+     "promised_slot": "SLOT-JAI-003",
+     "compatible_docks": 6,
+     "priority": "NORMAL",
+     "eta_basis": "plan ETA 09:50, nothing newer from the driver; that time has passed without a gate-in, so from now"
+    },
+    {
+     "shipment_id": "SHP1009",
+     "release": "11:15",
+     "due": "11:30",
+     "processing_min": 75,
+     "promised_slot": "SLOT-JAI-046",
+     "compatible_docks": 6,
+     "priority": "CRITICAL",
+     "eta_basis": "plan ETA 10:50, nothing newer from the driver"
+    },
+    {
+     "shipment_id": "SHP1010",
+     "release": "11:20",
+     "due": "11:30",
+     "processing_min": 55,
+     "promised_slot": "SLOT-JAI-060",
+     "compatible_docks": 1,
+     "priority": "HIGH",
+     "eta_basis": "plan ETA 10:55, nothing newer from the driver"
+    },
+    {
+     "shipment_id": "SHP1011",
+     "release": "11:10",
+     "due": "11:30",
+     "processing_min": 90,
+     "promised_slot": "SLOT-JAI-073",
+     "compatible_docks": 1,
+     "priority": "NORMAL",
+     "eta_basis": "plan ETA 10:45, nothing newer from the driver"
+    },
+    {
+     "shipment_id": "SHP1012",
+     "release": "11:20",
+     "due": "09:55",
+     "processing_min": 45,
+     "promised_slot": null,
+     "compatible_docks": 6,
+     "priority": "NORMAL",
+     "eta_basis": "ETA007: 11:10 (HIGH)"
+    },
+    {
+     "shipment_id": "SHP1013",
+     "release": "11:40",
+     "due": "11:30",
+     "processing_min": 60,
+     "promised_slot": "SLOT-JAI-018",
+     "compatible_docks": 6,
+     "priority": "NORMAL",
+     "eta_basis": "ETA008: 11:00 (LOW)"
+    },
+    {
+     "shipment_id": "SHP1014",
+     "release": "11:35",
+     "due": "11:30",
+     "processing_min": 75,
+     "promised_slot": "SLOT-JAI-004",
+     "compatible_docks": 4,
+     "priority": "CRITICAL",
+     "eta_basis": "ETA009: 11:25 (HIGH)"
+    },
+    {
+     "shipment_id": "SHP1015",
+     "release": "18:40",
+     "due": "17:30",
+     "processing_min": 60,
+     "promised_slot": "SLOT-JAI-066",
+     "compatible_docks": 1,
+     "priority": "HIGH",
+     "eta_basis": "ETA010: 18:30 (HIGH)"
+    },
+    {
+     "shipment_id": "SHP1016",
+     "release": "12:10",
+     "due": "10:40",
+     "processing_min": 90,
+     "promised_slot": null,
+     "compatible_docks": 1,
+     "priority": "HIGH",
+     "eta_basis": "ETA011: 12:00 (HIGH)"
+    },
+    {
+     "shipment_id": "SHP1017",
+     "release": "13:25",
+     "due": "12:30",
+     "processing_min": 50,
+     "promised_slot": "SLOT-JAI-005",
+     "compatible_docks": 6,
+     "priority": "LOW",
+     "eta_basis": "ETA012: 12:45 (LOW)"
+    },
+    {
+     "shipment_id": "SHP1018",
+     "release": "12:15",
+     "due": "12:00",
+     "processing_min": 45,
+     "promised_slot": null,
+     "compatible_docks": 6,
+     "priority": "LOW",
+     "eta_basis": "plan ETA 11:50, nothing newer from the driver"
+    },
+    {
+     "shipment_id": "SHP1020",
+     "release": "18:25",
+     "due": "18:30",
+     "processing_min": 60,
+     "promised_slot": "SLOT-JAI-025",
+     "compatible_docks": 6,
+     "priority": "NORMAL",
+     "eta_basis": "plan ETA 18:00, nothing newer from the driver"
+    }
+   ],
+   "rules": {
+    "FCFS": {
+     "order": [
+      "SHP1003",
+      "SHP1004",
+      "SHP1005",
+      "SHP1007",
+      "SHP1011",
+      "SHP1009",
+      "SHP1010",
+      "SHP1012",
+      "SHP1006",
+      "SHP1014",
+      "SHP1013",
+      "SHP1016",
+      "SHP1018",
+      "SHP1017",
+      "SHP1020",
+      "SHP1015"
+     ],
+     "score": {
+      "waiting_min": 510.0,
+      "missed_appointments": 13.0,
+      "changed_promises": 11.0,
+      "unassigned": 1.0,
+      "total": 1860.0
+     },
+     "assignments": [
+      {
+       "shipment_id": "SHP1003",
+       "dock": "D1",
+       "slot_start": "10:00",
+       "slot_ids": [
+        "SLOT-JAI-003",
+        "SLOT-JAI-004"
+       ],
+       "unload_start": "10:25",
+       "unload_end": "11:10",
+       "waited_min": 10,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1004",
+       "dock": "D2",
+       "slot_start": "10:00",
+       "slot_ids": [
+        "SLOT-JAI-017",
+        "SLOT-JAI-018"
+       ],
+       "unload_start": "10:25",
+       "unload_end": "11:25",
+       "waited_min": 10,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1005",
+       "dock": "D4",
+       "slot_start": "10:00",
+       "slot_ids": [
+        "SLOT-JAI-045",
+        "SLOT-JAI-046"
+       ],
+       "unload_start": "10:25",
+       "unload_end": "11:40",
+       "waited_min": 10,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1007",
+       "dock": "D5",
+       "slot_start": "11:00",
+       "slot_ids": [
+        "SLOT-JAI-060"
+       ],
+       "unload_start": "11:00",
+       "unload_end": "12:00",
+       "waited_min": 5,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1011",
+       "dock": "D6",
+       "slot_start": "11:00",
+       "slot_ids": [
+        "SLOT-JAI-073",
+        "SLOT-JAI-074"
+       ],
+       "unload_start": "11:10",
+       "unload_end": "12:40",
+       "waited_min": 0,
+       "missed": false,
+       "changed": false
+      },
+      {
+       "shipment_id": "SHP1009",
+       "dock": "D1",
+       "slot_start": "12:00",
+       "slot_ids": [
+        "SLOT-JAI-005",
+        "SLOT-JAI-006"
+       ],
+       "unload_start": "12:00",
+       "unload_end": "13:15",
+       "waited_min": 45,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1010",
+       "dock": "D5",
+       "slot_start": "12:00",
+       "slot_ids": [
+        "SLOT-JAI-061"
+       ],
+       "unload_start": "12:00",
+       "unload_end": "12:55",
+       "waited_min": 40,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1012",
+       "dock": "D2",
+       "slot_start": "12:00",
+       "slot_ids": [
+        "SLOT-JAI-019"
+       ],
+       "unload_start": "12:00",
+       "unload_end": "12:45",
+       "waited_min": 40,
+       "missed": true,
+       "changed": false
+      },
+      {
+       "shipment_id": "SHP1006",
+       "dock": "D4",
+       "slot_start": "12:00",
+       "slot_ids": [
+        "SLOT-JAI-047"
+       ],
+       "unload_start": "12:00",
+       "unload_end": "12:45",
+       "waited_min": 30,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1014",
+       "dock": "D2",
+       "slot_start": "13:00",
+       "slot_ids": [
+        "SLOT-JAI-020",
+        "SLOT-JAI-021"
+       ],
+       "unload_start": "13:00",
+       "unload_end": "14:15",
+       "waited_min": 85,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1013",
+       "dock": "D3",
+       "slot_start": "13:00",
+       "slot_ids": [
+        "SLOT-JAI-034"
+       ],
+       "unload_start": "13:00",
+       "unload_end": "14:00",
+       "waited_min": 80,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1016",
+       "dock": "D6",
+       "slot_start": "14:00",
+       "slot_ids": [
+        "SLOT-JAI-075"
+       ],
+       "unload_start": "14:00",
+       "unload_end": "15:30",
+       "waited_min": 110,
+       "missed": true,
+       "changed": false
+      },
+      {
+       "shipment_id": "SHP1018",
+       "dock": "D4",
+       "slot_start": "13:00",
+       "slot_ids": [
+        "SLOT-JAI-048"
+       ],
+       "unload_start": "13:00",
+       "unload_end": "13:45",
+       "waited_min": 45,
+       "missed": true,
+       "changed": false
+      },
+      {
+       "shipment_id": "SHP1017",
+       "dock": "D5",
+       "slot_start": "13:00",
+       "slot_ids": [
+        "SLOT-JAI-062",
+        "SLOT-JAI-063"
+       ],
+       "unload_start": "13:25",
+       "unload_end": "14:15",
+       "waited_min": 0,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1020",
+       "dock": "D1",
+       "slot_start": "18:00",
+       "slot_ids": [
+        "SLOT-JAI-011",
+        "SLOT-JAI-012"
+       ],
+       "unload_start": "18:25",
+       "unload_end": "19:25",
+       "waited_min": 0,
+       "missed": false,
+       "changed": true
+      }
+     ],
+     "unassigned": [
+      {
+       "shipment_id": "SHP1015",
+       "needs_approval": []
+      }
+     ]
+    },
+    "SCORED_DISPATCH": {
+     "order": [
+      "SHP1010",
+      "SHP1011",
+      "SHP1009",
+      "SHP1020",
+      "SHP1016",
+      "SHP1015",
+      "SHP1005",
+      "SHP1014",
+      "SHP1006",
+      "SHP1012",
+      "SHP1004",
+      "SHP1007",
+      "SHP1017",
+      "SHP1013",
+      "SHP1003",
+      "SHP1018"
+     ],
+     "score": {
+      "waiting_min": 1005.0,
+      "missed_appointments": 11.0,
+      "changed_promises": 8.0,
+      "unassigned": 1.0,
+      "total": 2145.0
+     },
+     "assignments": [
+      {
+       "shipment_id": "SHP1010",
+       "dock": "D5",
+       "slot_start": "11:00",
+       "slot_ids": [
+        "SLOT-JAI-060",
+        "SLOT-JAI-061"
+       ],
+       "unload_start": "11:20",
+       "unload_end": "12:15",
+       "waited_min": 0,
+       "missed": false,
+       "changed": false
+      },
+      {
+       "shipment_id": "SHP1011",
+       "dock": "D6",
+       "slot_start": "11:00",
+       "slot_ids": [
+        "SLOT-JAI-073",
+        "SLOT-JAI-074"
+       ],
+       "unload_start": "11:10",
+       "unload_end": "12:40",
+       "waited_min": 0,
+       "missed": false,
+       "changed": false
+      },
+      {
+       "shipment_id": "SHP1009",
+       "dock": "D4",
+       "slot_start": "11:00",
+       "slot_ids": [
+        "SLOT-JAI-046",
+        "SLOT-JAI-047"
+       ],
+       "unload_start": "11:15",
+       "unload_end": "12:30",
+       "waited_min": 0,
+       "missed": false,
+       "changed": false
+      },
+      {
+       "shipment_id": "SHP1020",
+       "dock": "D2",
+       "slot_start": "18:00",
+       "slot_ids": [
+        "SLOT-JAI-025",
+        "SLOT-JAI-026"
+       ],
+       "unload_start": "18:25",
+       "unload_end": "19:25",
+       "waited_min": 0,
+       "missed": false,
+       "changed": false
+      },
+      {
+       "shipment_id": "SHP1016",
+       "dock": "D6",
+       "slot_start": "14:00",
+       "slot_ids": [
+        "SLOT-JAI-075"
+       ],
+       "unload_start": "14:00",
+       "unload_end": "15:30",
+       "waited_min": 110,
+       "missed": true,
+       "changed": false
+      },
+      {
+       "shipment_id": "SHP1005",
+       "dock": "D2",
+       "slot_start": "10:00",
+       "slot_ids": [
+        "SLOT-JAI-017",
+        "SLOT-JAI-018"
+       ],
+       "unload_start": "10:25",
+       "unload_end": "11:40",
+       "waited_min": 10,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1014",
+       "dock": "D2",
+       "slot_start": "12:00",
+       "slot_ids": [
+        "SLOT-JAI-019",
+        "SLOT-JAI-020"
+       ],
+       "unload_start": "12:00",
+       "unload_end": "13:15",
+       "waited_min": 25,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1006",
+       "dock": "D1",
+       "slot_start": "11:00",
+       "slot_ids": [
+        "SLOT-JAI-004",
+        "SLOT-JAI-005"
+       ],
+       "unload_start": "11:30",
+       "unload_end": "12:15",
+       "waited_min": 0,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1012",
+       "dock": "D1",
+       "slot_start": "13:00",
+       "slot_ids": [
+        "SLOT-JAI-006"
+       ],
+       "unload_start": "13:00",
+       "unload_end": "13:45",
+       "waited_min": 100,
+       "missed": true,
+       "changed": false
+      },
+      {
+       "shipment_id": "SHP1004",
+       "dock": "D3",
+       "slot_start": "13:00",
+       "slot_ids": [
+        "SLOT-JAI-034"
+       ],
+       "unload_start": "13:00",
+       "unload_end": "14:00",
+       "waited_min": 165,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1007",
+       "dock": "D4",
+       "slot_start": "13:00",
+       "slot_ids": [
+        "SLOT-JAI-048"
+       ],
+       "unload_start": "13:00",
+       "unload_end": "14:00",
+       "waited_min": 125,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1017",
+       "dock": "D5",
+       "slot_start": "13:00",
+       "slot_ids": [
+        "SLOT-JAI-062",
+        "SLOT-JAI-063"
+       ],
+       "unload_start": "13:25",
+       "unload_end": "14:15",
+       "waited_min": 0,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1013",
+       "dock": "D1",
+       "slot_start": "14:00",
+       "slot_ids": [
+        "SLOT-JAI-007"
+       ],
+       "unload_start": "14:00",
+       "unload_end": "15:00",
+       "waited_min": 140,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1003",
+       "dock": "D2",
+       "slot_start": "14:00",
+       "slot_ids": [
+        "SLOT-JAI-021"
+       ],
+       "unload_start": "14:00",
+       "unload_end": "14:45",
+       "waited_min": 225,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1018",
+       "dock": "D3",
+       "slot_start": "14:00",
+       "slot_ids": [
+        "SLOT-JAI-035"
+       ],
+       "unload_start": "14:00",
+       "unload_end": "14:45",
+       "waited_min": 105,
+       "missed": true,
+       "changed": false
+      }
+     ],
+     "unassigned": [
+      {
+       "shipment_id": "SHP1015",
+       "needs_approval": []
+      }
+     ]
+    }
+   },
+   "winner": "FCFS",
+   "fcfs_minus_scored_total": -285.0
+  },
+  {
+   "name": "L7",
+   "description": "L7 subset: SHP1002 unloading (fixed), SHP1003, SHP1004, SHP1006",
+   "facility_id": "FAC-JAI-01",
+   "as_of": "2026-08-04T10:15:00+05:30",
+   "trucks": [
+    "SHP1002",
+    "SHP1003",
+    "SHP1004",
+    "SHP1006"
+   ],
+   "fixed": [
+    "SHP1002"
+   ],
+   "jobs": [
+    {
+     "shipment_id": "SHP1003",
+     "release": "10:15",
+     "due": "09:30",
+     "processing_min": 45,
+     "promised_slot": "SLOT-JAI-002",
+     "compatible_docks": 6,
+     "priority": "LOW",
+     "eta_basis": "gated in at 08:20"
+    },
+    {
+     "shipment_id": "SHP1004",
+     "release": "10:15",
+     "due": "09:30",
+     "processing_min": 60,
+     "promised_slot": "SLOT-JAI-016",
+     "compatible_docks": 6,
+     "priority": "NORMAL",
+     "eta_basis": "gated in at 09:25"
+    },
+    {
+     "shipment_id": "SHP1006",
+     "release": "11:30",
+     "due": "10:30",
+     "processing_min": 45,
+     "promised_slot": "SLOT-JAI-045",
+     "compatible_docks": 6,
+     "priority": "HIGH",
+     "eta_basis": "ETA006: 11:20 (HIGH)"
+    }
+   ],
+   "rules": {
+    "FCFS": {
+     "order": [
+      "SHP1003",
+      "SHP1004",
+      "SHP1006"
+     ],
+     "score": {
+      "waiting_min": 270.0,
+      "missed_appointments": 3.0,
+      "changed_promises": 3.0,
+      "unassigned": 0.0,
+      "total": 540.0
+     },
+     "assignments": [
+      {
+       "shipment_id": "SHP1003",
+       "dock": "D2",
+       "slot_start": "12:00",
+       "slot_ids": [
+        "SLOT-JAI-019"
+       ],
+       "unload_start": "12:00",
+       "unload_end": "12:45",
+       "waited_min": 105,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1004",
+       "dock": "D5",
+       "slot_start": "12:00",
+       "slot_ids": [
+        "SLOT-JAI-061"
+       ],
+       "unload_start": "12:00",
+       "unload_end": "13:00",
+       "waited_min": 105,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1006",
+       "dock": "D6",
+       "slot_start": "12:30",
+       "slot_ids": [
+        "SLOT-JAI-074"
+       ],
+       "unload_start": "12:30",
+       "unload_end": "13:15",
+       "waited_min": 60,
+       "missed": true,
+       "changed": true
+      }
+     ],
+     "unassigned": []
+    },
+    "SCORED_DISPATCH": {
+     "order": [
+      "SHP1006",
+      "SHP1004",
+      "SHP1003"
+     ],
+     "score": {
+      "waiting_min": 270.0,
+      "missed_appointments": 3.0,
+      "changed_promises": 3.0,
+      "unassigned": 0.0,
+      "total": 540.0
+     },
+     "assignments": [
+      {
+       "shipment_id": "SHP1006",
+       "dock": "D2",
+       "slot_start": "12:00",
+       "slot_ids": [
+        "SLOT-JAI-019"
+       ],
+       "unload_start": "12:00",
+       "unload_end": "12:45",
+       "waited_min": 30,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1004",
+       "dock": "D5",
+       "slot_start": "12:00",
+       "slot_ids": [
+        "SLOT-JAI-061"
+       ],
+       "unload_start": "12:00",
+       "unload_end": "13:00",
+       "waited_min": 105,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1003",
+       "dock": "D6",
+       "slot_start": "12:30",
+       "slot_ids": [
+        "SLOT-JAI-074"
+       ],
+       "unload_start": "12:30",
+       "unload_end": "13:15",
+       "waited_min": 135,
+       "missed": true,
+       "changed": true
+      }
+     ],
+     "unassigned": []
+    }
+   },
+   "winner": "tie",
+   "fcfs_minus_scored_total": 0.0
+  },
+  {
+   "name": "L4",
+   "description": "L4 subset: five delayed trucks chase the noon slots",
+   "facility_id": "FAC-JAI-01",
+   "as_of": "2026-08-04T10:15:00+05:30",
+   "trucks": [
+    "SHP1006",
+    "SHP1009",
+    "SHP1012",
+    "SHP1013",
+    "SHP1014"
+   ],
+   "fixed": [],
+   "jobs": [
+    {
+     "shipment_id": "SHP1006",
+     "release": "11:30",
+     "due": "10:30",
+     "processing_min": 45,
+     "promised_slot": "SLOT-JAI-045",
+     "compatible_docks": 6,
+     "priority": "HIGH",
+     "eta_basis": "ETA006: 11:20 (HIGH)"
+    },
+    {
+     "shipment_id": "SHP1009",
+     "release": "11:15",
+     "due": "11:30",
+     "processing_min": 75,
+     "promised_slot": "SLOT-JAI-046",
+     "compatible_docks": 6,
+     "priority": "CRITICAL",
+     "eta_basis": "plan ETA 10:50, nothing newer from the driver"
+    },
+    {
+     "shipment_id": "SHP1012",
+     "release": "11:20",
+     "due": "09:55",
+     "processing_min": 45,
+     "promised_slot": null,
+     "compatible_docks": 6,
+     "priority": "NORMAL",
+     "eta_basis": "ETA007: 11:10 (HIGH)"
+    },
+    {
+     "shipment_id": "SHP1013",
+     "release": "11:40",
+     "due": "11:30",
+     "processing_min": 60,
+     "promised_slot": "SLOT-JAI-018",
+     "compatible_docks": 6,
+     "priority": "NORMAL",
+     "eta_basis": "ETA008: 11:00 (LOW)"
+    },
+    {
+     "shipment_id": "SHP1014",
+     "release": "11:35",
+     "due": "11:30",
+     "processing_min": 75,
+     "promised_slot": "SLOT-JAI-004",
+     "compatible_docks": 4,
+     "priority": "CRITICAL",
+     "eta_basis": "ETA009: 11:25 (HIGH)"
+    }
+   ],
+   "rules": {
+    "FCFS": {
+     "order": [
+      "SHP1009",
+      "SHP1012",
+      "SHP1006",
+      "SHP1014",
+      "SHP1013"
+     ],
+     "score": {
+      "waiting_min": 165.0,
+      "missed_appointments": 4.0,
+      "changed_promises": 4.0,
+      "unassigned": 0.0,
+      "total": 525.0
+     },
+     "assignments": [
+      {
+       "shipment_id": "SHP1009",
+       "dock": "D2",
+       "slot_start": "11:00",
+       "slot_ids": [
+        "SLOT-JAI-018",
+        "SLOT-JAI-019"
+       ],
+       "unload_start": "11:15",
+       "unload_end": "12:30",
+       "waited_min": 0,
+       "missed": false,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1012",
+       "dock": "D4",
+       "slot_start": "11:00",
+       "slot_ids": [
+        "SLOT-JAI-046",
+        "SLOT-JAI-047"
+       ],
+       "unload_start": "11:20",
+       "unload_end": "12:05",
+       "waited_min": 0,
+       "missed": true,
+       "changed": false
+      },
+      {
+       "shipment_id": "SHP1006",
+       "dock": "D5",
+       "slot_start": "12:00",
+       "slot_ids": [
+        "SLOT-JAI-061"
+       ],
+       "unload_start": "12:00",
+       "unload_end": "12:45",
+       "waited_min": 30,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1014",
+       "dock": "D6",
+       "slot_start": "12:30",
+       "slot_ids": [
+        "SLOT-JAI-074"
+       ],
+       "unload_start": "12:30",
+       "unload_end": "13:45",
+       "waited_min": 55,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1013",
+       "dock": "D1",
+       "slot_start": "13:00",
+       "slot_ids": [
+        "SLOT-JAI-006"
+       ],
+       "unload_start": "13:00",
+       "unload_end": "14:00",
+       "waited_min": 80,
+       "missed": true,
+       "changed": true
+      }
+     ],
+     "unassigned": []
+    },
+    "SCORED_DISPATCH": {
+     "order": [
+      "SHP1009",
+      "SHP1014",
+      "SHP1006",
+      "SHP1012",
+      "SHP1013"
+     ],
+     "score": {
+      "waiting_min": 205.0,
+      "missed_appointments": 4.0,
+      "changed_promises": 3.0,
+      "unassigned": 0.0,
+      "total": 535.0
+     },
+     "assignments": [
+      {
+       "shipment_id": "SHP1009",
+       "dock": "D4",
+       "slot_start": "11:00",
+       "slot_ids": [
+        "SLOT-JAI-046",
+        "SLOT-JAI-047"
+       ],
+       "unload_start": "11:15",
+       "unload_end": "12:30",
+       "waited_min": 0,
+       "missed": false,
+       "changed": false
+      },
+      {
+       "shipment_id": "SHP1014",
+       "dock": "D2",
+       "slot_start": "12:00",
+       "slot_ids": [
+        "SLOT-JAI-019",
+        "SLOT-JAI-020"
+       ],
+       "unload_start": "12:00",
+       "unload_end": "13:15",
+       "waited_min": 25,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1006",
+       "dock": "D5",
+       "slot_start": "12:00",
+       "slot_ids": [
+        "SLOT-JAI-061"
+       ],
+       "unload_start": "12:00",
+       "unload_end": "12:45",
+       "waited_min": 30,
+       "missed": true,
+       "changed": true
+      },
+      {
+       "shipment_id": "SHP1012",
+       "dock": "D6",
+       "slot_start": "12:30",
+       "slot_ids": [
+        "SLOT-JAI-074"
+       ],
+       "unload_start": "12:30",
+       "unload_end": "13:15",
+       "waited_min": 70,
+       "missed": true,
+       "changed": false
+      },
+      {
+       "shipment_id": "SHP1013",
+       "dock": "D1",
+       "slot_start": "13:00",
+       "slot_ids": [
+        "SLOT-JAI-006"
+       ],
+       "unload_start": "13:00",
+       "unload_end": "14:00",
+       "waited_min": 80,
+       "missed": true,
+       "changed": true
+      }
+     ],
+     "unassigned": []
+    }
+   },
+   "winner": "FCFS",
+   "fcfs_minus_scored_total": -10.0
+  }
+ ]
+}
