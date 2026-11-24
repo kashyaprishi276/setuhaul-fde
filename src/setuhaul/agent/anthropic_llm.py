@@ -1,7 +1,9 @@
 """The real LLM: Claude via the Anthropic Messages API (D1, D2). It only extracts facts, picks one
 tool from the allowed set, and words replies. Refusals, timeouts and invalid output get one retry,
 then `LLMFailure` (the loop escalates). Credentials come from the environment (ANTHROPIC_API_KEY or
-an `ant auth login` profile); never from code."""
+an `ant auth login` profile); never from code. With `llm_provider="openrouter"` (D13) the same SDK
+talks to OpenRouter's Anthropic-compatible endpoint (ANTHROPIC_BASE_URL) without the
+Anthropic-only server-side fallback, which OpenRouter rejects; our own retry covers refusals."""
 
 from __future__ import annotations
 
@@ -42,14 +44,18 @@ class AnthropicLLM:
 
     def _create(self, *, effort: str, **kwargs: Any) -> Any:
         output_config = {"effort": effort, **kwargs.pop("output_config", {})}
-        response = self._client.beta.messages.create(
-            model=self._settings.llm_model,
-            max_tokens=MAX_TOKENS,
-            output_config=output_config,
-            betas=[FALLBACK_BETA],
-            fallbacks="default",
+        common = {
+            "model": self._settings.llm_model,
+            "max_tokens": MAX_TOKENS,
+            "output_config": output_config,
             **kwargs,
-        )
+        }
+        if self._settings.llm_provider == "openrouter":
+            response = self._client.messages.create(**common)
+        else:
+            response = self._client.beta.messages.create(
+                **common, betas=[FALLBACK_BETA], fallbacks="default"
+            )
         if response.stop_reason == "refusal":
             raise _Invalid("refusal")
         if response.stop_reason == "max_tokens":

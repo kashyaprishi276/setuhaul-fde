@@ -620,18 +620,28 @@ def _compose(conn: sqlite3.Connection, th: _Thread, turn: _Turn) -> dict[str, An
     return content
 
 
-def _driver_times(facts: DriverFacts | None) -> tuple[str, ...]:
+def _driver_times(facts: DriverFacts | None, now: datetime) -> tuple[str, ...]:
+    """Times the driver stated, as they said them and as code resolved them (06:30 said at 16:30
+    is 18:30). The reply check compares exact 24h times (D8, P9), so both readings may appear."""
     if facts is None:
         return ()
     vals = [facts.eta_time, facts.latest_finish, facts.earliest_wanted]
     if facts.eta_window:
         vals += list(facts.eta_window)
-    return tuple(v for v in vals if v)
+    out: list[str] = []
+    for v in vals:
+        if not v:
+            continue
+        out.append(v)
+        resolved = extraction.to_local_datetime(v, now)
+        if resolved is not None:
+            out.append(_hhmm(resolved))
+    return tuple(dict.fromkeys(out))
 
 
-def _word(llm: LLMClient, th: _Thread, content: dict[str, Any]) -> str:
+def _word(llm: LLMClient, th: _Thread, content: dict[str, Any], now: datetime) -> str:
     must = replies.required_facts(content)
-    extra = _driver_times(th.facts)
+    extra = _driver_times(th.facts, now)
     slot = content.get("current_slot")
     if slot:
         extra += (slot["dock"], slot["start"])
@@ -733,7 +743,7 @@ def handle_message(
                     )
                     _escalate(tctx, th, turn, reason)
                     content = _compose(conn, th, turn)
-            reply = _word(llm, th, content)
+            reply = _word(llm, th, content, now)
             with transaction(conn):
                 conn.execute(
                     "UPDATE chat_messages SET parsed_intent = ?, extracted_eta_ts = ? "

@@ -79,13 +79,15 @@ def test_state_table_matches_state_model():
     }
 
 
-def test_reply_check_accepts_code_facts_and_12h_forms():
+def test_reply_check_accepts_code_facts_in_24h_form():
     problems = replies.check(
         "Booked: Dock D4. Reach the gate by 11:50. Unloading starts 12:00.",
         must_include=("D4", "11:50", "12:00"),
     )
     assert problems == []
-    assert replies.check("Unload at 6:30 PM on D5", must_include=("D5", "18:30")) == []
+    assert replies.check("Unload at 18:30 on D5", must_include=("D5", "18:30")) == []
+    # P9 (D8): 12-hour forms no longer pass; see test_replies_p9.py.
+    assert replies.check("Unload at 6:30 PM on D5", must_include=("D5", "18:30")) != []
 
 
 def test_reply_check_rejects_invented_dock_or_time():
@@ -133,3 +135,17 @@ def test_every_kind_has_a_template(kind):
     }
     text = replies.template(content, "en")
     assert text and replies.check(text, replies.required_facts(content)) == []
+
+
+def test_driver_times_include_the_resolved_24h_reading():
+    # L6 DRV015/SHP1015 "ETA 6:30" at 16:30: extraction keeps "06:30" as said, code resolves it to
+    # 18:30. Since P9 the reply check compares exact 24h times, so a reply echoing the driver's ETA
+    # as 18:30 must still pass (and 06:30, the words they used, too).
+    from setuhaul.agent import loop
+
+    facts = DriverFacts(eta_time="06:30", latest_finish="1:30")
+    extra = loop._driver_times(facts, EVENING_TS)
+    assert "18:30" in extra and "06:30" in extra
+    assert replies.check("Noted, ETA 18:30. Checking slots.", (), extra) == []
+    # The morning reading of a time code resolved to the evening is not invented support.
+    assert loop._driver_times(DriverFacts(eta_time="11:10"), SNAPSHOT_TS) == ("11:10",)

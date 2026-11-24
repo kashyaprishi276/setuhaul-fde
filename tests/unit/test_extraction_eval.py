@@ -53,3 +53,31 @@ def test_evaluate_perfect_and_imperfect():
 def test_a_failed_call_counts_as_misses_not_a_crash():
     report = evaluate(FakeLLM(facts=[]), GOLD[:2])
     assert report["accuracy"] == 0.0 and len(report["errors"]) == 2
+
+
+def _item(item_id):
+    return next(i for i in GOLD if i.id == item_id)
+
+
+def test_time_fields_are_scored_as_code_resolves_them():
+    # MSG009 "Evening traffic. ETA 6:30." at 16:24 (L6, SHP1015): the prompt tells the model to keep
+    # "06:30" as said, and loop/eta resolve it to 18:30. That is correct behaviour, not a miss.
+    item = _item("MSG009-en")
+    pred = DriverFacts(**(item.expected | {"eta_time": "06:30"}), intent=item.intent_any[0])
+    assert score_item(pred, item)["eta_time"] is True
+    assert score_item(pred, item, resolve_times=False)["eta_time"] is False
+
+
+def test_a_wrong_time_is_still_wrong_after_resolution():
+    item = _item("MSG009-en")
+    pred = DriverFacts(**(item.expected | {"eta_time": "07:30"}), intent=item.intent_any[0])
+    assert score_item(pred, item)["eta_time"] is False
+
+
+def test_report_carries_both_resolved_and_raw_accuracy():
+    item = _item("MSG009-en")
+    pred = DriverFacts(**(item.expected | {"eta_time": "06:30"}), intent=item.intent_any[0])
+    report = evaluate(FakeLLM(facts=[pred]), [item])
+    assert report["accuracy"] == 1.0
+    assert report["raw_accuracy"] < 1.0
+    assert report["scoring"].startswith("time fields compared after")
