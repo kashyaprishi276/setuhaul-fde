@@ -110,6 +110,18 @@ def live_shipments_for_driver(conn: sqlite3.Connection, driver_id: str) -> list[
     return [_context(conn, r) for r in rows]
 
 
+def live_shipments_for_facility(
+    conn: sqlite3.Connection, facility_id: str
+) -> list[ShipmentContext]:
+    """Shipments not COMPLETED/CANCELLED bound for this facility (the scheduler's trucks)."""
+    rows = conn.execute(
+        _SHIPMENT_SQL + " WHERE s.destination_facility_id = ?"
+        " AND s.current_status NOT IN ('COMPLETED','CANCELLED') ORDER BY s.shipment_id",
+        (facility_id,),
+    ).fetchall()
+    return [_context(conn, r) for r in rows]
+
+
 def latest_eta_update(conn: sqlite3.Connection, shipment_id: str) -> EtaUpdateView | None:
     """Newest eta_updates row by created_at. Do not use v_latest_eta (A07 misreports)."""
     row = conn.execute(

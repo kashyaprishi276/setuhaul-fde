@@ -84,11 +84,17 @@ NEW ──identify──► IDENTIFIED ──search──► OPTIONS_SHOWN ─�
 | State | Allowed tools | Leaves when |
 |---|---|---|
 | `NEW` | `identify_shipment`, `check_status`, `escalate` | the shipment is resolved from DB facts: driver → live shipments. If there are two (A18), ask which one. Never ask for a fact the DB holds |
-| `IDENTIFIED` | `get_current_appointment`, `search_options`, `check_status`, `escalate` | options are shown, or there are none (→ escalate) |
-| `OPTIONS_SHOWN` | `search_options`, `hold_option`, `check_status`, `escalate` | the driver picks one (→ hold) or asks again |
+| `IDENTIFIED` | `get_current_appointment`, `search_options`, `check_status`, `escalate`, `propose_sequence` | options are shown, or there are none (→ escalate) |
+| `OPTIONS_SHOWN` | `search_options`, `hold_option`, `check_status`, `escalate`, `propose_sequence` | the driver picks one (→ hold) or asks again |
 | `HELD` | `confirm_hold`, `release_hold`, `search_options`, `escalate` | the driver confirms, declines or switches, or the hold expires |
 | `CONFIRMED` | `check_status`, `search_options` | a new delay reopens the search |
 | `ESCALATED` | `check_status` | a coordinator takes the case |
+
+**The facility scheduler (decision 8).** `propose_sequence` re-sequences every live truck at the
+facility and **only proposes**: it never holds or books, and the thread state does not move. When
+`search_options` finds nothing FEASIBLE, code escalates (NO_FEASIBLE_SLOT, NEEDS_APPROVAL or
+PERISHABLE_URGENT) and the escalation runs the scheduler, so its proposal goes into the hand-off
+record's recommended action for a person to approve.
 
 **Asking vs booking (L1).** "What slots are possible after 1 PM?" ends at `OPTIONS_SHOWN`. Nothing
 is held without the driver choosing an option, and nothing is booked without an explicit yes.

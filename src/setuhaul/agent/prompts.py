@@ -108,7 +108,10 @@ TOOL_SPECS: dict[str, dict[str, Any]] = {
         ),
     },
     "propose_sequence": {
-        "description": "Ask the facility scheduler for a proposed order of trucks (never books).",
+        "description": (
+            "Ask the facility scheduler to re-sequence every truck at this warehouse when no "
+            "slot fits this driver. It only proposes, for a person to approve; it never books."
+        ),
         "input_schema": _schema({}),
     },
 }

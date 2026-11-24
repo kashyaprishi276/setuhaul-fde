@@ -15,7 +15,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from setuhaul import capacity, escalation, repo
+from setuhaul import capacity, escalation, repo, scheduling
 from setuhaul.contracts import (
     AppointmentView,
     ConfirmResult,
@@ -30,6 +30,7 @@ from setuhaul.contracts import (
     Verdict,
 )
 from setuhaul.domain import eta, feasibility, priority
+from setuhaul.scheduling import run as schedule_run
 from setuhaul.tools.base import ToolContext, ToolError, idem_key, run_idempotent
 
 __all__ = [
@@ -40,6 +41,14 @@ __all__ = [
 ]
 
 MAX_APPROVAL_OPTIONS = 3
+# Escalations about capacity carry the facility scheduler's proposal (decision 8).
+SCHEDULER_REASONS = frozenset(
+    {
+        EscalationReason.NO_FEASIBLE_SLOT,
+        EscalationReason.NEEDS_APPROVAL,
+        EscalationReason.PERISHABLE_URGENT,
+    }
+)
 
 
 class _In(BaseModel):
@@ -116,6 +125,9 @@ class EscalateInput(_In):
 
 class SequenceInput(_In):
     facility_id: str
+    shipment_id: str | None = None  # the truck asking, whose chat facts override its DB ETA
+    facts: DriverFacts | None = None
+    rule: Literal["FCFS", "SCORED_DISPATCH"] = "SCORED_DISPATCH"
 
 
 # --------------------------------------------------------------------------- helpers
@@ -266,8 +278,21 @@ def check_status(ctx: ToolContext, inp: ShipmentInput, *, key: str) -> StatusOut
 
 
 def escalate(ctx: ToolContext, inp: EscalateInput, *, key: str) -> HandoffRecord:
+    """Capacity escalations (no feasible slot, approval only, perishable) also ask the facility
+    scheduler, and its proposal goes into the record's recommended action. It never books."""
+
     def run() -> HandoffRecord:
         sc = repo.load_shipment_context(ctx.conn, inp.shipment_id) if inp.shipment_id else None
+        note = None
+        if sc is not None and inp.reason in SCHEDULER_REASONS:
+            proposal = propose_sequence(
+                ctx,
+                SequenceInput(
+                    facility_id=sc.facility_id, shipment_id=sc.shipment_id, facts=inp.facts
+                ),
+                key=f"{key}:propose_sequence",
+            )
+            note = scheduling.recommendation(proposal, sc.shipment_id)
         return escalation.escalate(
             ctx.conn,
             inp.reason,
@@ -278,14 +303,24 @@ def escalate(ctx: ToolContext, inp: EscalateInput, *, key: str) -> HandoffRecord
             facts=inp.facts,
             options_tried=list(inp.options_tried),
             needs_approval=list(inp.needs_approval),
+            scheduler_note=note,
         )
 
     return run_idempotent(ctx, "escalate", key, HandoffRecord, run)
 
 
 def propose_sequence(ctx: ToolContext, inp: SequenceInput, *, key: str) -> SequenceProposal:
-    """Facility-level scheduling tool (decision 8). Track A builds it on Fri."""
-    raise NotImplementedError("Track A · P11")
+    """Facility-level scheduling tool (decision 8): every live truck at the facility, structured
+    data only. Proposes an order; never holds or books anything."""
+
+    def run() -> SequenceProposal:
+        now = ctx.clock.now()
+        facts = {inp.shipment_id: inp.facts} if inp.shipment_id and inp.facts else None
+        trucks = schedule_run.load_trucks(ctx.conn, inp.facility_id, now, ctx.settings, facts=facts)
+        snap = repo.load_facility_snapshot(ctx.conn, inp.facility_id, now)
+        return scheduling.propose_sequence(snap, trucks, now, ctx.settings, inp.rule)
+
+    return run_idempotent(ctx, "propose_sequence", key, SequenceProposal, run)
 
 
 REGISTRY = {

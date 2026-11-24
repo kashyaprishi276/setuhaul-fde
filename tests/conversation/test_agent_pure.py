@@ -72,7 +72,11 @@ def test_state_table_matches_state_model():
     assert "confirm_hold" in state.allowed(ThreadState.HELD)
     assert "hold_option" not in state.allowed(ThreadState.IDENTIFIED)
     assert state.allowed(ThreadState.ESCALATED) == ("check_status",)
-    assert "propose_sequence" not in {t for s in ThreadState for t in state.allowed(s)}
+    # The scheduler is offered only where a search can come back empty (decision 8).
+    assert {s for s in ThreadState if "propose_sequence" in state.allowed(s)} == {
+        ThreadState.IDENTIFIED,
+        ThreadState.OPTIONS_SHOWN,
+    }
 
 
 def test_reply_check_accepts_code_facts_in_24h_form():

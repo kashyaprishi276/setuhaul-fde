@@ -169,16 +169,66 @@ First-confirm-wins is shown by the races in decision 13. The scenario-level poli
 
 ### 8. When does the facility schedule recalculate, what is fixed, and what is the objective? (optional)
 **Answer.**
-- **When:** it recalculates on an ETA update or a gate check-in, when the agent calls `propose_sequence`.
-- **Fixed:** trucks already unloading (SHP1002), and confirmed slots unless a change gains enough.
-- **Objective, in plain words:** less total waiting, fewer missed appointments, fewer changes to
-  slots already promised to drivers.
-- **Method:** a greedy dispatch with a transparent score, compared with first-come-first-served.
-- **Limit:** the tool only proposes. It never books.
+- **When:** on demand, never on a timer. The agent may call `propose_sequence` once a shipment is
+  identified, and every capacity escalation (no feasible slot, approval only, perishable) runs it
+  automatically. Each run reads the latest ETAs and gate-ins, so an ETA update or a check-in is
+  picked up by the next run.
+- **Fixed:** trucks already unloading (IN_DOCK, or appointment IN_PROGRESS: SHP1002) keep their
+  claims and are never moved, and so do trucks outside the planned set. Confirmed slots are not
+  hard-fixed: the scored rule keeps every promise that is still FEASIBLE, and any change costs 30
+  in the score.
+- **Objective, in plain words:** less waiting, fewer missed appointments, fewer changes to slots
+  already promised to drivers:
+  `total = waiting_min + 60 × missed + 30 × changed + 240 × unassigned`.
+  The weights are **our assumption**, not a client rule: a missed appointment costs as much as an
+  hour of waiting, a broken promise half an hour, and a truck left with no answer four hours.
+  They are a question for the planner (U1, U2). We did not tune them to win the comparison.
+- **Method:** two greedy rules on the warehouse's own slot grid. Every assignment is a FEASIBLE
+  option from `feasibility.evaluate_options`, and each one claims its slots before the next truck
+  is placed.
+  - `FCFS` (baseline): trucks in order of release, and each takes its earliest feasible slot.
+  - `SCORED_DISPATCH`: promises that are still feasible go first and are kept, then fewest
+    compatible docks, then least slack weighted by priority (`(d − r − p) − 30 × prio`), then
+    release.
+- **Limit:** the tool only proposes. It never holds or books. Its proposal goes into the hand-off
+  record's recommended action for a person to approve.
 
-**Evidence.** `src/setuhaul/scheduling/`, with the comparison in `eval/out/scheduling.json` on L7
-(SHP1002–SHP1006) *(pending evidence)*.
-**Status:** pending evidence.
+**Result at 10:15** (`make schedule`; waiting in minutes, then missed / changed / unassigned):
+
+| Case | FCFS | SCORED_DISPATCH | Lower total |
+|---|---|---|---|
+| Jaipur, all 17 live trucks (SHP1002 fixed, 16 placed) | 510 min · 13 / 11 / 1 → **1860** | 1005 min · 11 / 8 / 1 → **2145** | FCFS, by 285 |
+| L7: SHP1002 (fixed), SHP1003, SHP1004, SHP1006 | 270 min · 3 / 3 / 0 → **540** | 270 min · 3 / 3 / 0 → **540** | tie |
+| L4: SHP1006, SHP1009, SHP1012, SHP1013, SHP1014 | 165 min · 4 / 4 / 0 → **525** | 205 min · 4 / 3 / 0 → **535** | FCFS, by 10 |
+
+**What it shows, honestly.**
+- **FCFS has the lower total in two of three cases.** Waiting dominates the score. The scored rule
+  seats late trucks with the least slack ahead of trucks already in the yard, so SHP1003 waits
+  225 min and SHP1004 waits 165 min (FCFS: 10 min each).
+- **The scored rule keeps more promises:** 2 fewer missed appointments and 3 fewer changed slots at
+  Jaipur. FCFS seats standard SHP1007 on the only reefer dock (D5 11:00), so reefer SHP1010
+  loses its promised slot. It also moves CRITICAL SHP1009 off D4 11:00. The scored rule keeps
+  both.
+- **The two rules treat a truck that has already arrived differently.** Should a truck waiting in
+  the yard come before a late truck's slack? That is the planner's call, and it changes the
+  answer more than the method does.
+- SHP1015 (reefer, gate 18:30) is unassigned under both rules: D5 is under maintenance from 18:00
+  (DEVT002), and no slot can even be approved. It becomes the L6 escalation.
+- SHP1002's only claim is on D2 08:00, which is already past, so fixing it changes nothing at 10:15.
+- **No CP-SAT.** We can't state its gain over these rules in one sentence until the planner
+  settles the weights and the yard-first question, so we didn't build it (brief p. 10).
+
+**Evidence.** [scheduling/\_\_init\_\_.py](../src/setuhaul/scheduling/__init__.py),
+[scheduling/run.py](../src/setuhaul/scheduling/run.py) →
+[eval/results/scheduling.json](../eval/results/scheduling.json);
+[tests/unit/test_scheduling.py](../tests/unit/test_scheduling.py) (score checked by hand on 3
+trucks, fixed truck, unassigned with approval options, deterministic);
+[tests/integration/test_scheduling_seed.py](../tests/integration/test_scheduling_seed.py) (no
+shared or foreign slots, every assignment re-checked FEASIBLE, SHP1002 never moved, the table
+above asserted as computed); the hand-off wiring is in
+[tests/conversation/test_tools.py](../tests/conversation/test_tools.py) and
+[test_loop.py](../tests/conversation/test_loop.py).
+**Status:** decided (code). The weights and the yard-first question are open for the planner (U1, U2).
 
 ### 9. How do you handle stale options, cancellations, duplicate messages and retries?
 **Answer.**

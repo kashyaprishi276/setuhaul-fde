@@ -219,10 +219,12 @@ def escalate(
     facts: DriverFacts | None,
     options_tried: list[SlotOption],
     needs_approval: list[SlotOption],
+    scheduler_note: str | None = None,
 ) -> HandoffRecord:
     """Build, store (handoffs) and route the record. The recipient must be an active
     facility_contacts row with a phone or email; otherwise OPS_QUEUE, flagged (A22, A30).
-    Perishable loads are URGENT."""
+    Perishable loads are URGENT. `scheduler_note` (decision 8) is appended to the recommended
+    action."""
     shipment_id = ctx.shipment_id if ctx else None
     with bind(thread_id=thread_id, shipment_id=shipment_id, request_id=key):
         existing = conn.execute(
@@ -260,7 +262,11 @@ def escalate(
             facts=_facts_dict(ctx, facts, phone),
             options_tried=tuple(options_tried),
             needs_approval_options=tuple(needs_approval),
-            recommended_action=_recommended_action(reason, ctx, needs_approval, phone),
+            recommended_action=" ".join(
+                x
+                for x in (_recommended_action(reason, ctx, needs_approval, phone), scheduler_note)
+                if x
+            ),
             recipient_contact_id=contact["contact_id"] if contact else None,
             delivery_status="DELIVERED" if contact else "OPS_QUEUE",
             created_at=now,

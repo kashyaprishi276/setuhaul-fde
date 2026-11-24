@@ -6,7 +6,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timedelta
 
-from setuhaul import capacity, repo
+from setuhaul import capacity, repo, scheduling
 from setuhaul.contracts import (
     AppointmentView,
     Confidence,
@@ -16,6 +16,7 @@ from setuhaul.contracts import (
     EtaSource,
     HoldOutcome,
     HoldResult,
+    SequenceProposal,
     ShipmentContext,
     SlotOption,
     Verdict,
@@ -155,6 +156,7 @@ class World:
         self.hold_calls = []
         self.confirm_calls = []
         self.release_calls = []
+        self.sequence_calls = []
 
 
 def install_world(monkeypatch) -> World:
@@ -230,6 +232,21 @@ def install_world(monkeypatch) -> World:
 
     monkeypatch.setattr(capacity, "hold_option", hold)
     monkeypatch.setattr(capacity, "confirm_hold", confirm)
+
+    def propose(snapshot, trucks, now, settings, rule="SCORED_DISPATCH"):
+        fid = trucks[0][0].facility_id if trucks else "FAC-UNKNOWN"
+        w.sequence_calls.append(fid)
+        return SequenceProposal(
+            facility_id=fid,
+            as_of=now,
+            objective="fake",
+            rule=rule,
+            assignments=(),
+            unassigned=tuple(sorted(c.shipment_id for c, _ in trucks)),
+            score={"changed_promises": 0.0, "total": 0.0},
+        )
+
+    monkeypatch.setattr(scheduling, "propose_sequence", propose)
     monkeypatch.setattr(
         capacity,
         "release_hold",
