@@ -1,0 +1,106 @@
+{
+ "items": 36,
+ "fields_scored": 174,
+ "accuracy": 0.9598,
+ "by_language": {
+  "en": 0.9655,
+  "hi": 0.9655,
+  "hinglish": 0.9483
+ },
+ "by_field": {
+  "cause_resolved": 1.0,
+  "delay_minutes": 1.0,
+  "delay_reason": 1.0,
+  "earliest_wanted": 0.8889,
+  "eta_time": 0.9167,
+  "intent": 1.0,
+  "language": 1.0,
+  "latest_finish": 0.6667,
+  "shipment_hint": 1.0,
+  "vague_time": 0.9167
+ },
+ "by_language_field": {
+  "en": {
+   "cause_resolved": 1.0,
+   "delay_minutes": 1.0,
+   "delay_reason": 1.0,
+   "earliest_wanted": 1.0,
+   "eta_time": 0.9167,
+   "intent": 1.0,
+   "language": 1.0,
+   "latest_finish": 0.0,
+   "shipment_hint": 1.0,
+   "vague_time": 1.0
+  },
+  "hi": {
+   "cause_resolved": 1.0,
+   "delay_minutes": 1.0,
+   "delay_reason": 1.0,
+   "earliest_wanted": 1.0,
+   "eta_time": 0.9167,
+   "intent": 1.0,
+   "language": 1.0,
+   "latest_finish": 1.0,
+   "shipment_hint": 1.0,
+   "vague_time": 0.875
+  },
+  "hinglish": {
+   "cause_resolved": 1.0,
+   "delay_minutes": 1.0,
+   "delay_reason": 1.0,
+   "earliest_wanted": 0.6667,
+   "eta_time": 0.9167,
+   "intent": 1.0,
+   "language": 1.0,
+   "latest_finish": 1.0,
+   "shipment_hint": 1.0,
+   "vague_time": 0.875
+  }
+ },
+ "misses": [
+  {
+   "id": "MSG003-en",
+   "field": "latest_finish",
+   "expected": "13:30",
+   "got": "01:30"
+  },
+  {
+   "id": "MSG018-hi",
+   "field": "vague_time",
+   "expected": true,
+   "got": false
+  },
+  {
+   "id": "MSG018-hinglish",
+   "field": "earliest_wanted",
+   "expected": "13:00",
+   "got": "01:00"
+  },
+  {
+   "id": "MSG018-hinglish",
+   "field": "vague_time",
+   "expected": true,
+   "got": false
+  },
+  {
+   "id": "MSG009-en",
+   "field": "eta_time",
+   "expected": "18:30",
+   "got": "06:30"
+  },
+  {
+   "id": "MSG009-hi",
+   "field": "eta_time",
+   "expected": "18:30",
+   "got": "06:30"
+  },
+  {
+   "id": "MSG009-hinglish",
+   "field": "eta_time",
+   "expected": "18:30",
+   "got": "06:30"
+  }
+ ],
+ "errors": [],
+ "model": "anthropic/claude-opus-5.5"
+}
