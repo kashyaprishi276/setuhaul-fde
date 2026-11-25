@@ -30,6 +30,7 @@ from setuhaul.log import bind, get_logger
 from setuhaul.web import board as board_queries
 from setuhaul.web import feasibility_view as views
 from setuhaul.web.analytics_routes import register_analytics
+from setuhaul.web.timeline_routes import register_timeline
 
 log = get_logger("web")
 
@@ -142,13 +143,20 @@ def create_app(
         return _page("stage.html")
 
     @app.get("/api/feasibility")
-    def feasibility_lens(shipment_id: str, request: Request) -> dict[str, Any]:
-        """D17 X-Ray lens: code's verdict on every slot for one truck. Read-only."""
+    def feasibility_lens(
+        shipment_id: str, request: Request, eta: str | None = None
+    ) -> dict[str, Any]:
+        """D17 X-Ray lens: code's verdict on every slot for one truck. Read-only. `eta=HH:MM`
+        (round 3 WP4) re-runs it for a what-if gate time on the snapshot day."""
         conn = db.connect(s.working_db)
         try:
-            return views.lens(conn, shipment_id, clk.now(), s, request.cookies.get(SESSION_COOKIE))
+            return views.lens(
+                conn, shipment_id, clk.now(), s, request.cookies.get(SESSION_COOKIE), eta
+            )
         except KeyError:
             raise HTTPException(404, f"unknown shipment {shipment_id}") from None
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
         finally:
             conn.close()
 
@@ -252,6 +260,7 @@ def create_app(
         return {"ok": True, "now": clk.now().isoformat()}
 
     register_analytics(app, s, clk)  # round 3 WP2: /analytics, read-only
+    register_timeline(app, s, clk)  # round 3 WP4: /timeline, /whatif, read-only
 
     app.mount(
         "/static",

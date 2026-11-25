@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>ETA what-if · SetuHaul</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/calm.css">
+<style>
+  /* Page layout only: every colour, size and radius is a calm.css token. */
+  .page { max-width: 1440px; margin: 0 auto; padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
+  .head p { color: var(--text-2); margin-top: 2px; }
+  .topbar nav a { white-space: nowrap; }
+  .controls { padding: var(--s4); display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: var(--s3) var(--s5); align-items: center; }
+  .controls label { color: var(--text-2); font-size: var(--fs-13); display: block; margin-bottom: 4px; }
+  .controls select { font: inherit; width: 100%; height: 36px; padding: 0 var(--s2); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); color: var(--text); }
+  .eta-row { display: flex; align-items: center; gap: var(--s4); flex-wrap: wrap; }
+  .eta-out { font-size: var(--fs-32); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; min-width: 96px; }
+  .eta-row input[type=range] { flex: 1; min-width: 180px; accent-color: var(--accent); height: 32px; }
+  .presets { display: flex; gap: var(--s2); flex-wrap: wrap; align-items: center; grid-column: 1 / -1; color: var(--text-2); font-size: var(--fs-13); }
+  .presets .btn { height: 32px; font-size: var(--fs-13); padding: 0 var(--s3); }
+  .answer { padding: var(--s4); display: flex; flex-direction: column; gap: var(--s2); }
+  .answer .line { font-size: var(--fs-18); font-weight: 600; }
+  .answer .basis { color: var(--text-3); font-size: var(--fs-12); }
+  .counts { display: flex; gap: var(--s2); flex-wrap: wrap; align-items: center; color: var(--text-2); font-size: var(--fs-13); }
+  .grid-wrap { overflow-x: auto; padding: var(--s3) var(--s4) var(--s4); }
+  table.grid { border-collapse: separate; border-spacing: 4px; width: 100%; min-width: 900px; table-layout: fixed; }
+  table.grid th { color: var(--text-3); font-size: var(--fs-12); font-weight: 500; text-align: left; padding: 0 4px; font-variant-numeric: tabular-nums; }
+  table.grid th.dock { width: 92px; }
+  table.grid td.dock { font-weight: 600; white-space: nowrap; padding-right: var(--s2); }
+  table.grid td.dock small { display: block; font-weight: 400; color: var(--text-3); font-size: var(--fs-12); }
+  .cell { width: 100%; min-height: 48px; display: flex; flex-direction: column; justify-content: center; text-align: left; padding: 4px 6px; border-radius: var(--r-sm); border: 1px solid transparent; font-size: var(--fs-12); line-height: 1.25; cursor: pointer; overflow: hidden; }
+  .cell b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cell span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cell.FEASIBLE { background: var(--ok-bg); color: var(--ok-fg); }
+  .cell.NEEDS_APPROVAL { background: var(--held-bg); color: var(--held-fg); border: 1px dashed var(--held-line); }
+  .cell.INFEASIBLE { color: var(--blocked-fg); background: var(--blocked-bg) repeating-linear-gradient(-45deg, transparent 0 6px, var(--blocked-hatch) 6px 12px); }
+  .cell.PAST { background: transparent; color: var(--text-3); border: 1px solid var(--border); }
+  .cell.changed { box-shadow: inset 3px 0 0 var(--esc-line); }
+  .cell.sel { box-shadow: 0 0 0 2px var(--accent); }
+  .why { padding: var(--s3) var(--s4); border-top: 1px solid var(--border); background: var(--subtle); border-radius: 0 0 var(--r-md) var(--r-md); font-size: var(--fs-14); }
+  .why b { display: block; }
+  .why .muted { font-size: var(--fs-13); }
+  @media (max-width: 720px) {
+    .topbar { gap: var(--s2); padding: 0 var(--s3); }
+    .topbar nav { flex: 1; min-width: 0; overflow-x: auto; }
+    .topbar nav a { padding: 6px 6px; }
+    .topbar .spacer { display: none; }
+    .page { padding: var(--s3); }
+    .controls { grid-template-columns: 1fr; }
+    .answer .line { font-size: var(--fs-16); }
+    .grid-wrap { padding: var(--s2); }
+    table.grid { min-width: 720px; border-spacing: 3px; }
+    table.grid th.dock { width: 44px; }
+    .cell span { white-space: normal; }
+  }
+  @media (max-width: 480px) { .brand span.word { display: none; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="mark">SH</span><span class="word">SetuHaul</span></div>
+  <nav aria-label="Main">
+    <a href="/board">Board</a>
+    <a href="/stage">Stage</a>
+    <a href="/chat">Chat</a>
+    <a href="/analytics">Analytics</a>
+    <a href="/lab">Lab</a>
+    <a href="/whatif" aria-current="page">What-if</a>
+  </nav>
+  <div class="spacer"></div>
+  <button class="btn ghost theme-btn" id="theme" type="button" aria-label="Switch light or dark">◐</button>
+</header>
+
+<main class="page">
+  <div class="head">
+    <div>
+      <h1>What if the truck reaches the gate at another time?</h1>
+      <p id="sub">Code re-runs its feasibility check for every slot. Nothing is held or booked, and the driver's chat is untouched.</p>
+    </div>
+    <span class="badge held" id="label">WHAT-IF · NOTHING BOOKED</span>
+  </div>
+
+  <section class="panel controls" aria-label="What-if inputs">
+    <div>
+      <label for="ship">Truck</label>
+      <select id="ship"><option value="SHP1006">SHP1006</option></select>
+    </div>
+    <div>
+      <label for="eta">Reaches the gate at</label>
+      <div class="eta-row">
+        <output class="eta-out" id="eta-out" for="eta">--:--</output>
+        <input id="eta" type="range" min="615" max="1320" step="5" value="680" aria-describedby="eta-help">
+      </div>
+    </div>
+    <div class="presets" id="presets"><span id="eta-help">ETA on file: <b class="num" id="on-file">--:--</b></span></div>
+  </section>
+
+  <section class="panel answer" aria-live="polite">
+    <p class="line" id="line">Loading code's answer…</p>
+    <div class="counts" id="counts"></div>
+    <p class="basis" id="basis"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="g-h">
+    <div class="panel-head">
+      <h2 id="g-h">Code's verdict for each slot</h2>
+      <div class="legend">
+        <span class="badge ok">fits</span>
+        <span class="badge held">needs approval</span>
+        <span class="badge blocked">refused</span>
+        <span class="badge free">past</span>
+      </div>
+    </div>
+    <div class="grid-wrap"><table class="grid" id="grid" aria-label="Verdict by dock and hour"></table></div>
+    <div class="why" id="why">Hover or tap a slot to see code's reason.</div>
+  </section>
+
+  <p class="sources">Source: <code>GET /api/feasibility?shipment_id=…&amp;eta=HH:MM</code> runs <code>domain/feasibility.evaluate_options</code> unchanged, with only the ETA replaced. Reason names are the code's <code>Reason</code> values. Read-only.</p>
+</main>
+<script src="/static/js/whatif.js"></script>
+</body>
+</html>
