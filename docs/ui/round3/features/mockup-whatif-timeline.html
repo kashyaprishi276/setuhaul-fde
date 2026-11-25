@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What-If and Timeline</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --surface: #ffffff; --text: #1d2330; --muted: #5d6676; --line: #e3e6eb;
+    --accent: #2457c5; --fit: #e8f4ee; --fit-t: #1f7a4d; --no: #f1f2f4; --no-t: #8a93a3;
+    --appr: #fff6e0; --appr-t: #8a5a00; --sel: #2457c5; --warn-bg: #fff6e0;
+    --code: #2457c5; --model: #8a5a00; --driver: #5d6676;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14171c; --surface: #1c2027; --text: #e7eaf0; --muted: #9aa3b2; --line: #2c323c;
+      --accent: #7aa2ff; --fit: #173226; --fit-t: #5ccf94; --no: #22262e; --no-t: #6f7887;
+      --appr: #3a3120; --appr-t: #f0c060; --sel: #7aa2ff; --warn-bg: #3a3120;
+      --code: #7aa2ff; --model: #f0c060; --driver: #9aa3b2;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14171c; --surface: #1c2027; --text: #e7eaf0; --muted: #9aa3b2; --line: #2c323c;
+    --accent: #7aa2ff; --fit: #173226; --fit-t: #5ccf94; --no: #22262e; --no-t: #6f7887;
+    --appr: #3a3120; --appr-t: #f0c060; --sel: #7aa2ff; --warn-bg: #3a3120;
+    --code: #7aa2ff; --model: #f0c060; --driver: #9aa3b2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  .mock { background: var(--warn-bg); border: 1px solid var(--line); border-radius: 6px;
+          padding: 8px 12px; font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+  h1 { font-size: 22px; margin: 0 0 16px; }
+  .layout { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+  .card h2 { font-size: 15px; margin: 0 0 4px; }
+  .badge { display: inline-block; font-size: 11px; letter-spacing: .04em; padding: 2px 6px; border-radius: 4px;
+           border: 1px solid var(--line); color: var(--muted); margin-left: 6px; vertical-align: 2px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .slider-row { display: flex; align-items: center; gap: 12px; margin: 12px 0 4px; flex-wrap: wrap; }
+  .slider-row input[type=range] { flex: 1; min-width: 160px; accent-color: var(--accent); }
+  .eta { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 64px; }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .presets button { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 5px; cursor: pointer;
+                    border: 1px solid var(--line); background: var(--surface); color: var(--text); }
+  .counts { font-size: 14px; margin: 4px 0 10px; }
+  .counts b { font-variant-numeric: tabular-nums; }
+  .board { overflow-x: auto; }
+  table { border-collapse: separate; border-spacing: 3px; width: 100%; min-width: 520px; }
+  th { font-size: 12px; color: var(--muted); font-weight: 500; text-align: left; padding: 0 2px; }
+  td.cell { height: 46px; border-radius: 5px; font-size: 10.5px; padding: 3px 4px; vertical-align: top;
+            cursor: pointer; border: 2px solid transparent; line-height: 1.25; }
+  td.fit { background: var(--fit); color: var(--fit-t); }
+  td.no { background: var(--no); color: var(--no-t); }
+  td.appr { background: var(--appr); color: var(--appr-t); }
+  td.selected { border-color: var(--sel); }
+  td.dock { font-size: 13px; font-weight: 600; white-space: nowrap; padding-right: 6px; }
+  td.dock small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
+  .why { margin-top: 12px; padding: 12px; border-radius: 6px; border: 1px solid var(--line); font-size: 14px; }
+  .why strong { display: block; margin-bottom: 2px; }
+  ol.tl { list-style: none; margin: 8px 0 0; padding: 0; }
+  ol.tl li { display: grid; grid-template-columns: 64px 64px 1fr; gap: 8px; padding: 8px 0;
+             border-top: 1px solid var(--line); font-size: 13.5px; }
+  ol.tl li:first-child { border-top: 0; }
+  .t { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .who { font-size: 12px; font-weight: 600; }
+  .who.code { color: var(--code); } .who.model { color: var(--model); } .who.driver { color: var(--driver); }
+  .row-id { display: block; font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; color: var(--muted); }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="mock"><strong>Mockup (features #2 and #3).</strong> Verdicts here come from a simplified copy of the timing rule
+    (gate = ETA + 10 min; the slot must start no earlier than gate − 30 min of grace, RULE002) plus seed bookings, the
+    D3 breakdown (DEVT001) and dock types. The build calls <code>GET /api/feasibility?shipment_id=SHP1006&amp;eta=HH:MM</code>,
+    which runs <code>domain/feasibility.py</code> unchanged. Timeline ids are placeholders (<code>…</code>).</div>
+
+  <h1>SHP1006 · DRV006 · Medical devices, 7,800 kg, 45 min, standard</h1>
+
+  <div class="layout">
+    <section class="card" aria-labelledby="w-h">
+      <h2 id="w-h">What if the truck reaches the gate at…<span class="badge">WHAT-IF · NOTHING BOOKED</span></h2>
+      <div class="slider-row">
+        <span class="eta" id="eta-out">11:20</span>
+        <input id="eta" type="range" min="600" max="900" step="5" value="680" aria-label="Gate arrival time">
+      </div>
+      <div class="presets">
+        <span class="muted">Latest ETA on file: 11:20 HIGH (ETA006).</span>
+        <button data-eta="680">11:20</button><button data-eta="720">12:00</button><button data-eta="760">12:40</button>
+      </div>
+      <p class="counts" id="counts"></p>
+      <div class="board"><table id="grid" aria-label="Code's verdict for each slot"></table></div>
+      <div class="why" id="why"></div>
+    </section>
+
+    <section class="card" aria-labelledby="t-h">
+      <h2 id="t-h">How this booking happened<span class="badge">FROM STORED ROWS</span></h2>
+      <p class="muted">Every decision line is code or the database. The model only reads words and picks a tool.</p>
+      <ol class="tl">
+        <li><span class="t">10:15:02</span><span class="who driver">driver</span>
+          <span>"Traffic hai, gyarah bees tak pahunchunga" (voice)<span class="row-id">chat_messages …</span></span></li>
+        <li><span class="t">10:15:04</span><span class="who model">model</span>
+          <span>Read: ETA 11:20, cause traffic, fixed. Picked <code>search_options</code>.</span></li>
+        <li><span class="t">10:15:04</span><span class="who code">code</span>
+          <span>Identified SHP1006 from the ETA, without asking (D15).</span></li>
+        <li><span class="t">10:15:05</span><span class="who code">code</span>
+          <span>Checked every slot at Jaipur: 3 shown, the rest refused with a reason.<span class="row-id">trace step · verdict ran</span></span></li>
+        <li><span class="t">10:15:31</span><span class="who driver">driver</span><span>Picked option 1: D2 12:00.</span></li>
+        <li><span class="t">10:15:31</span><span class="who code">code</span>
+          <span>Held SLOT-JAI-019 for 5 minutes (until 10:20:31).<span class="row-id">holds H-… · slot_claims C-… HOLD</span></span></li>
+        <li><span class="t">10:15:48</span><span class="who driver">driver</span><span>YES (tap).</span></li>
+        <li><span class="t">10:15:48</span><span class="who code">code</span>
+          <span>Re-checked at commit: still feasible. Booked.<span class="row-id">appointments APT-… · claim HOLD → BOOKING</span></span></li>
+        <li><span class="t">10:15:49</span><span class="who code">code</span>
+          <span>Reply check passed: dock D2, gate 11:50, unload 12:00 all supplied by code (D8).</span></li>
+      </ol>
+    </section>
+  </div>
+</main>
+
+<script>
+(function () {
+  var HOURS = [10, 11, 12, 13, 14];
+  var DOCKS = [
+    { code: "D1", type: "Standard" }, { code: "D2", type: "Standard" }, { code: "D3", type: "Standard" },
+    { code: "D4", type: "Standard" }, { code: "D5", type: "Reefer" }
+  ];
+  // Seed facts (brief p. 6 board + 002 overrun claims): taken slots at 10:15, excluding SHP1006's own.
+  var TAKEN = { "D1-10": 1, "D1-11": 1, "D1-12": 1, "D2-11": 1, "D4-11": 1, "D4-12": 1, "D5-11": 1 };
+  var BREAKDOWN = { "D3-10": 1, "D3-11": 1, "D3-12": 1 }; // DEVT001 09:15-13:00
+  var GATE = 10, GRACE = 30, NOW = 615; // 10:15
+  var selected = "D2-12";
+
+  function hhmm(m) { return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
+
+  function verdict(dock, h, eta) {
+    var key = dock.code + "-" + h, start = h * 60, unload = Math.max(start, eta + GATE, NOW), r = [];
+    if (TAKEN[key]) r.push("SLOT_TAKEN");
+    if (BREAKDOWN[key]) r.push("DOCK_UNAVAILABLE");
+    if (unload > start + GRACE || unload >= start + 60) r.push("SLOT_ALREADY_STARTED");
+    return { reasons: r, ok: r.length === 0, scarce: dock.type === "Reefer", latestGate: start + GRACE - GATE,
+             timingOnly: r.length === 1 && r[0] === "SLOT_ALREADY_STARTED" };
+  }
+
+  function draw() {
+    var eta = +document.getElementById("eta").value;
+    document.getElementById("eta-out").textContent = hhmm(eta);
+    var html = "<tr><th></th>" + HOURS.map(function (h) { return "<th>" + hhmm(h * 60) + "</th>"; }).join("") + "</tr>";
+    var fit = 0, refused = 0;
+    DOCKS.forEach(function (d) {
+      html += '<tr><td class="dock">' + d.code + "<small>" + d.type + "</small></td>";
+      HOURS.forEach(function (h) {
+        var v = verdict(d, h, eta), key = d.code + "-" + h;
+        if (v.ok) fit++; else refused++;
+        var cls = v.ok ? "fit" : "no";
+        var label = v.ok ? (v.scarce ? "fits · scarce" : "fits") : v.reasons.join(" ").toLowerCase().replace(/_/g, " ");
+        html += '<td class="cell ' + cls + (key === selected ? " selected" : "") + '" data-key="' + key +
+                '" title="' + (v.reasons.join(", ") || "FEASIBLE") + '">' + label + "</td>";
+      });
+      html += "</tr>";
+    });
+    document.getElementById("grid").innerHTML = html;
+    document.getElementById("counts").innerHTML = "Code checked <b>" + (fit + refused) + "</b> slots in this view: <b>" +
+      fit + "</b> fit · <b>" + refused + "</b> refused";
+    explain(eta);
+    document.querySelectorAll("td.cell").forEach(function (td) {
+      td.addEventListener("click", function () { selected = td.getAttribute("data-key"); draw(); });
+    });
+  }
+
+  function explain(eta) {
+    var parts = selected.split("-"), d = DOCKS.filter(function (x) { return x.code === parts[0]; })[0], h = +parts[1];
+    var v = verdict(d, h, eta), slot = d.code + " " + hhmm(h * 60), out;
+    if (v.ok) {
+      out = "<strong>" + slot + " fits.</strong>Reach the gate by " + hhmm(Math.max(eta, h * 60 - GATE)) +
+            ". Unloading starts " + hhmm(Math.max(h * 60, eta + GATE)) + ". Fits as long as the truck is at the gate by " +
+            hhmm(v.latestGate) + ".";
+    } else if (v.timingOnly) {
+      out = "<strong>" + slot + " refused: SLOT_ALREADY_STARTED.</strong>Smallest change that would work: reach the gate by " +
+            hhmm(v.latestGate) + " (slot start + 30 min grace − 10 min gate-to-dock).";
+    } else {
+      out = "<strong>" + slot + " refused: " + v.reasons.join(", ") + ".</strong>No arrival time fixes this.";
+    }
+    document.getElementById("why").innerHTML = out;
+  }
+
+  document.getElementById("eta").addEventListener("input", draw);
+  document.querySelectorAll("[data-eta]").forEach(function (b) {
+    b.addEventListener("click", function () { document.getElementById("eta").value = b.getAttribute("data-eta"); draw(); });
+  });
+  draw();
+})();
+</script>
+</body>
+</html>

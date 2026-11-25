@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Break It Yourself</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --surface: #ffffff; --text: #1d2330; --muted: #5d6676; --line: #e3e6eb;
+    --accent: #2457c5; --ok: #1f7a4d; --ok-bg: #e8f4ee; --bad: #b42318; --bad-bg: #fdecea;
+    --warn-bg: #fff6e0; --lane: #c9d0db;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14171c; --surface: #1c2027; --text: #e7eaf0; --muted: #9aa3b2; --line: #2c323c;
+      --accent: #7aa2ff; --ok: #5ccf94; --ok-bg: #173226; --bad: #ff8a80; --bad-bg: #3a1d1b;
+      --warn-bg: #3a3120; --lane: #3a4250;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14171c; --surface: #1c2027; --text: #e7eaf0; --muted: #9aa3b2; --line: #2c323c;
+    --accent: #7aa2ff; --ok: #5ccf94; --ok-bg: #173226; --bad: #ff8a80; --bad-bg: #3a1d1b;
+    --warn-bg: #3a3120; --lane: #3a4250;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
+  .mock { background: var(--warn-bg); border: 1px solid var(--line); border-radius: 6px;
+          padding: 8px 12px; font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+  .card h2 { font-size: 15px; margin: 0 0 4px; }
+  .card p.note { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  button { font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 6px; cursor: pointer;
+           border: 1px solid var(--line); background: var(--surface); color: var(--text); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { border-color: var(--bad); color: var(--bad); }
+  button:disabled { opacity: .5; cursor: wait; }
+  .result { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .stat { border: 1px solid var(--line); border-radius: 6px; padding: 10px; }
+  .stat b { display: block; font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 12px; color: var(--muted); }
+  .stat.good { background: var(--ok-bg); } .stat.good b { color: var(--ok); }
+  .stat.badc { background: var(--bad-bg); } .stat.badc b { color: var(--bad); }
+  .inv { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+  .inv li { padding: 3px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px; }
+  .inv li:first-child { border-top: 0; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  svg { width: 100%; height: auto; display: block; margin-top: 8px; }
+  .legend { font-size: 12px; color: var(--muted); }
+  .src { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .empty { color: var(--muted); font-size: 14px; padding: 24px 0; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <div class="mock"><strong>Mockup (feature #1).</strong> The guarded result uses the recorded numbers from
+    <code>eval/results/integrity.json</code> (one_slot_50_drivers: 10 runs, 10 CONFIRMED, 490 TAKEN_BY_OTHER, 0 conflicts, 15.23 s).
+    Lane timings are illustrative. The control-arm count is a placeholder ("n"): the real build reports whatever
+    <code>capacity.integrity_violations()</code> returns on the throwaway copy.</div>
+
+  <h1>Break it yourself</h1>
+  <p class="sub">Fire many drivers at one free slot (D4 13:00, <code>SLOT-JAI-048</code>) at the same instant.
+    Each run uses a fresh throwaway copy of the database, never the live demo data.</p>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="g-h">
+      <h2 id="g-h">With our guard</h2>
+      <p class="note">Hold, then confirm, through <code>capacity.hold_option</code> and <code>confirm_hold</code>:
+        <code>BEGIN IMMEDIATE</code>, a conditional write, and one ACTIVE claim per slot (unique index).</p>
+      <div class="buttons">
+        <button class="primary" data-run="g10">Fire 10 drivers</button>
+        <button class="primary" data-run="g50">Fire 50 drivers</button>
+        <button data-run="dupes">Resend one message ×20</button>
+      </div>
+      <div id="g-out"><div class="empty">Press a button to run a race.</div></div>
+    </section>
+
+    <section class="card" aria-labelledby="c-h">
+      <h2 id="c-h">Control: same race, guard removed</h2>
+      <p class="note">The brief's p. 4 sequence, executed: each driver reads "free", waits a moment, then writes.
+        No transaction lock, no unique index. Deliberately broken, on a throwaway copy.</p>
+      <div class="buttons">
+        <button class="danger" data-run="c50">Run 50 drivers without the guard</button>
+      </div>
+      <div id="c-out"><div class="empty">Run it to see what the guard prevents.</div></div>
+    </section>
+  </div>
+
+  <p class="src">Live endpoint in the build: <code>POST /api/proof/race {kind}</code> (passcode, one run at a time).
+    If it fails on stage, this panel shows the recorded row from <code>/api/integrity</code> with a RECORDED badge.</p>
+</main>
+
+<script>
+(function () {
+  var INVARIANTS = [
+    "at most one ACTIVE claim per slot",
+    "every ACTIVE booking claim has a live appointment",
+    "every live appointment claims its slot",
+    "at most one live appointment per slot",
+    "at most one current live appointment per shipment",
+    "at most one ACTIVE hold per shipment",
+    "no ACTIVE hold claim under a non-ACTIVE hold"
+  ];
+
+  function lanes(n, winner, broken) {
+    var w = 460, rowH = n > 20 ? 4 : 10, h = n * rowH + 24, svg = [];
+    svg.push('<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="One line per driver from release to result">');
+    svg.push('<line x1="40" y1="0" x2="40" y2="' + (h - 18) + '" stroke="var(--line)"/>');
+    for (var i = 0; i < n; i++) {
+      var y = 4 + i * rowH, len = 60 + Math.round(Math.random() * 300);
+      var won = broken ? (i % 7 === 0) : (i === winner);
+      var col = won ? (broken ? "var(--bad)" : "var(--ok)") : "var(--lane)";
+      svg.push('<line x1="40" y1="' + y + '" x2="' + (40 + len) + '" y2="' + y + '" stroke="' + col +
+               '" stroke-width="' + (rowH > 5 ? 3 : 2) + '"/>');
+      if (won) svg.push('<circle cx="' + (40 + len) + '" cy="' + y + '" r="' + (rowH > 5 ? 4 : 3) + '" fill="' + col + '"/>');
+    }
+    svg.push('<text x="40" y="' + (h - 4) + '" font-size="11" fill="var(--muted)">release</text>');
+    svg.push('<text x="' + (w - 4) + '" y="' + (h - 4) + '" font-size="11" fill="var(--muted)" text-anchor="end">result →</text>');
+    svg.push("</svg>");
+    return svg.join("");
+  }
+
+  function invList(broken) {
+    return '<ul class="inv">' + INVARIANTS.map(function (t, i) {
+      var fail = broken && (i === 0 || i === 3);
+      return "<li><span>" + t + '</span><span class="' + (fail ? "bad" : "ok") + '">' +
+             (fail ? "broken: SLOT-JAI-048 ×n" : "holds") + "</span></li>";
+    }).join("") + "</ul>";
+  }
+
+  function render(kind) {
+    if (kind === "c50") {
+      document.getElementById("c-out").innerHTML =
+        '<div class="result">' +
+        '<div class="stat badc"><b>n</b><span>double bookings on one slot</span></div>' +
+        '<div class="stat"><b>50</b><span>drivers released together</span></div>' +
+        '<div class="stat"><b>n</b><span>drivers told "booked"</span></div></div>' +
+        invList(true) + lanes(50, -1, true) +
+        '<p class="legend">Red: drivers who were told "booked" for the same door.</p>';
+      return;
+    }
+    if (kind === "dupes") {
+      document.getElementById("g-out").innerHTML =
+        '<div class="result">' +
+        '<div class="stat good"><b>1</b><span>hold created</span></div>' +
+        '<div class="stat good"><b>1</b><span>booking created</span></div>' +
+        '<div class="stat good"><b>0</b><span>double bookings</span></div></div>' +
+        '<p class="legend">Same idempotency key sent 20 times, plus one resend with a new key (recorded: 25 of 25 runs).</p>' +
+        invList(false);
+      return;
+    }
+    var n = kind === "g50" ? 50 : 10;
+    var winner = Math.floor(Math.random() * n);
+    document.getElementById("g-out").innerHTML =
+      '<div class="result">' +
+      '<div class="stat good"><b>1</b><span>booked (SHPR' + String(winner + 1).padStart(3, "0") + ')</span></div>' +
+      '<div class="stat"><b>' + (n - 1) + '</b><span>told "another truck just took it"</span></div>' +
+      '<div class="stat good"><b>0</b><span>double bookings</span></div></div>' +
+      invList(false) + lanes(n, winner, false) +
+      '<p class="legend">Green: the one commit that won. Grey: refused at commit with TAKEN_BY_OTHER and offered new options.</p>';
+  }
+
+  document.querySelectorAll("button[data-run]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var kind = b.getAttribute("data-run");
+      var target = kind === "c50" ? "c-out" : "g-out";
+      document.querySelectorAll("button[data-run]").forEach(function (x) { x.disabled = true; });
+      document.getElementById(target).innerHTML =
+        '<div class="empty">Running on a throwaway copy… ' + (kind.indexOf("50") > -1 ? "50" : "") +
+        ' threads queued on one SQLite write lock</div>';
+      setTimeout(function () {
+        render(kind);
+        document.querySelectorAll("button[data-run]").forEach(function (x) { x.disabled = false; });
+      }, 900);
+    });
+  });
+})();
+</script>
+</body>
+</html>
