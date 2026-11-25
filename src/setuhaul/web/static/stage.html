@@ -4,102 +4,135 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
 <title>Demo stage · SetuHaul</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/tokens.css">
+<link rel="stylesheet" href="/static/calm.css">
 <link rel="stylesheet" href="/static/ui.css">
 <link rel="stylesheet" href="/static/xray.css">
 <style>
-  body{height:100vh;overflow:hidden;display:grid;grid-template-rows:auto 1fr}
-  .script{display:flex;align-items:center;gap:8px;padding:6px 12px;border-width:0 0 2px 0;min-width:0}
-  .script .tl{margin-right:4px;white-space:nowrap}
-  .script button{font:600 14px/1 var(--font-mono);padding:8px 10px;border:1.5px solid var(--ledger-ink);background:var(--ledger-surface);color:var(--ledger-ink);cursor:pointer;border-radius:var(--r-ledger);white-space:nowrap}
-  .script button:hover{background:var(--ledger-raised)}
-  .script .sp{margin-left:auto;display:flex;gap:8px;align-items:center}
-  .script .clock{font:600 var(--fs-lg)/1 var(--font-mono);color:var(--now);white-space:nowrap}
-  .script a.btn{white-space:nowrap}
-  .stage{display:grid;grid-template-columns:auto 300px minmax(0,1fr);min-height:0}
-  .phones{display:flex;gap:10px;padding:10px;align-items:stretch}
-  .phones .wd-phone{--pw:290px;width:290px;height:calc(100vh - 72px);border-width:6px;border-radius:22px}
-  .phones .wd-phone.b{border-width:9px}
-  .phones .wd-phone .msg{font-size:16px}
-  .phones .clear .cr b{font-size:30px}
-  .phones .wd-head{padding:4px 10px 6px}
-  .phones .wd-head b{font-size:15px}
+  /* Projector (D19): sizes in rem on a root that scales with the screen. 1280x720 -> 16 px, 1920x1080 -> 24 px. */
+  html{font-size:clamp(16px,1.25vw,24px)}
+  body{height:100vh;overflow:hidden;display:grid;grid-template-rows:auto 1fr;font-size:1rem}
+  .script{display:flex;align-items:center;gap:.5rem;height:auto;min-height:3rem;padding:.4rem .75rem;min-width:0}
+  .script nav a{font-size:.8125rem;padding:.3rem .4rem;white-space:nowrap}
+  .script .replay-badge{font-size:.75rem;padding:.3rem .5rem}
+  .script .steps{display:flex;gap:.3rem;min-width:0}
+  .script .steps button{height:2.1rem;padding:0 .6rem;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-size:.8125rem;font-weight:500;white-space:nowrap}
+  .script .steps button:hover{background:var(--hover)}
+  .script .sp{margin-left:auto;display:flex;gap:.5rem;align-items:center}
+  .script .clock{font-size:1.125rem;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .script .btn{height:2.1rem;font-size:.8125rem;padding:0 .6rem}
+  .script .theme-btn{width:2.1rem;padding:0}
+  /* widths follow the screen (vw), text follows the root font (rem) */
+  .stage{display:grid;grid-template-columns:auto 22vw minmax(0,1fr);min-height:0}
+  .phones{display:flex;gap:.625rem;padding:.625rem;align-items:stretch;background:var(--bg)}
+  .phones .wd-phone{--pw:21vw;width:21vw;height:calc(100vh - 4.5rem);border-radius:1.4rem;font-size:1rem}
+  .phones .wd-status{font-size:.75rem}
+  .phones .wd-head{padding:.25rem .625rem .375rem}
+  .phones .wd-head b{font-size:.9375rem}
   .phones .wd-head small{display:none}
-  .phones .wd-av{width:30px;height:30px;font-size:12px}
-  .trychip{flex:1;text-align:left;border:2px dashed var(--phone-a);background:var(--words-surface);color:var(--words-ink);border-radius:10px;padding:6px 10px;cursor:pointer;font:16px/1.5 var(--font-words)}
-  .trychip small{display:block;font:700 11px/1.2 var(--font-mono);letter-spacing:.08em;color:var(--phone-a);text-transform:uppercase}
-  /* words column: driver said → model read → model worded (wired to cells) → code decided */
-  .words{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-left:3px dashed var(--ledger-rule-strong);border-right:3px dashed var(--ledger-rule-strong);background:var(--ledger-bg);overflow:auto;min-height:0}
-  .words .wh{display:flex;align-items:center;gap:8px;font:700 13px/1.2 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ledger-muted)}
-  .words .who{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:12px}
-  .words .who.a{background:var(--phone-a)} .words .who.b{background:var(--phone-b);border-radius:3px}
-  .words .blk{background:var(--ledger-surface);border:1px solid var(--ledger-rule);padding:8px 10px}
-  .words .blk>small{display:block;font:700 11px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
-  .words .said{font:16px/1.5 var(--font-words);background:var(--words-surface);color:var(--words-ink);border-color:var(--words-line)}
-  .words .said>small,.words .worded>small,.words .read>small{color:var(--model)}
-  .words .read .tr-chips .chip{font-size:14px}
-  .words .worded{font:16px/1.55 var(--font-words);background:var(--words-surface);color:var(--words-ink);border:1.5px solid var(--model);border-radius:12px 12px 12px 3px}
-  .words .worded .d8{display:inline-block;margin-top:6px;font:700 14px/1.2 var(--font-mono);color:var(--code);border:1.5px solid var(--code);padding:2px 6px;white-space:nowrap}
-  .words .decided{border:1.5px solid var(--code)}
-  .words .decided>small{color:var(--code)}
-  .words .decided .dec .ds{font-size:17px}
-  .words .decided .dec .de{font-size:12px}
-  .words .empty{font-size:16px}
+  .phones .wd-av{width:1.875rem;height:1.875rem;font-size:.75rem}
+  .phones .wd-vc .vl{font-size:.75rem}
+  .phones .wd-vc select,.phones .wd-vc .voff{font-size:.8125rem;height:1.75rem}
+  .phones .wd-log{padding:.75rem .625rem .5rem;gap:.625rem}
+  .phones .msg{font-size:1rem;padding:.55rem .8rem}
+  .phones .msg .tm{font-size:.6875rem}
+  .phones .msg .say-again{font-size:.875rem;height:1.75rem}
+  .phones .clear .ch{font-size:.8125rem;padding:.5rem .75rem}
+  .phones .clear .cr{padding:.6rem .75rem .4rem}
+  .phones .clear .cr small{font-size:.75rem}
+  .phones .clear .cr b{font-size:1.6rem}
+  .phones .clear .cf{font-size:.8125rem;padding:0 .75rem .6rem}
+  .phones .wd-quick{padding:.5rem .625rem;gap:.4rem}
+  .phones .wd-quick button{min-height:3.5rem;font-size:1rem}
+  .phones .wd-quick button small{font-size:.875rem}
+  .phones .wd-compose{padding:.5rem .625rem .625rem}
+  .phones .wd-compose input{height:3rem;font-size:1rem}
+  .phones .wd-compose button{min-height:3rem;font-size:.9375rem}
+  .phones .wd-compose .mic{width:3rem}
+  .trychip{flex:1;text-align:left;border:1px dashed var(--border-strong);background:var(--surface);color:var(--text);border-radius:var(--r-lg);padding:.4rem .625rem;cursor:pointer;font-size:1rem;line-height:1.5}
+  .trychip small{display:block;font-size:.6875rem;font-weight:600;color:var(--text-3)}
+  /* words column: driver said, model read, model worded, code decided */
+  .words{display:flex;flex-direction:column;gap:.5rem;padding:.625rem .75rem;border-left:1px solid var(--border);border-right:1px solid var(--border);background:var(--surface);overflow:auto;min-height:0}
+  .words .wh{display:flex;align-items:center;gap:.5rem;font-size:.8125rem;font-weight:600;color:var(--text-2);font-variant-numeric:tabular-nums}
+  .words .who{display:inline-grid;place-items:center;width:1.375rem;height:1.375rem;border-radius:50%;color:var(--surface);font-size:.75rem}
+  .words .who.a{background:var(--phone-a)} .words .who.b{background:var(--phone-b);border-radius:4px}
+  .words .blk{background:var(--bg);border:1px solid var(--border);border-radius:var(--r-md);padding:.5rem .625rem}
+  .words .blk>small{display:block;font-size:.75rem;font-weight:600;color:var(--text-3);margin-bottom:.25rem}
+  .words .said{font-size:1rem;line-height:1.5}
+  .words .read .tr-chips .chip{font-size:.875rem}
+  .words .worded{font-size:1rem;line-height:1.55;background:var(--surface)}
+  .words .worded .d8{display:inline-flex;margin-top:.375rem;font-size:.8125rem;font-weight:600;color:var(--ok-fg);background:var(--ok-bg);border-radius:var(--r-pill);padding:.1rem .5rem;white-space:nowrap}
+  .words .decided{border-color:var(--accent);background:var(--surface)}
+  .words .decided>small{color:var(--accent)}
+  .words .decided .dec .ds{font-size:1.0625rem}
+  .words .decided .dec .de{font-size:.75rem}
+  .words .empty{font-size:1rem;padding:0}
   .words :lang(hi){line-height:1.8}
-  .ledger{display:flex;flex-direction:column;gap:8px;padding:10px 12px;min-width:0;overflow:auto}
-  .ledger h2{margin:0;font:700 var(--fs-xs)/1.2 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ledger-muted);display:flex;justify-content:space-between;gap:8px}
-  .ledger .lg-board{--row:50px}
-  .ledger .lg-board .slot{font-size:13px}
-  .ledger .checklist{font-size:17px}
-  .ledger .checklist .cl-why{font-size:13px}
-  .racecap{border:2px solid var(--ledger-ink);background:var(--ledger-surface);padding:8px 12px}
-  .racecap[hidden]{display:none}
-  .racecap .big{font:700 24px/1.25 var(--font-ledger);color:var(--ledger-ink)}
-  .racecap .sm{font:14px/1.4 var(--font-mono);color:var(--ledger-muted);margin-top:4px}
-  .racecap .sm b{color:var(--ledger-ink)}
-  .racecap .lose{color:var(--bad);font-weight:700;white-space:nowrap}
-  .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .pair .verdict{font-size:13px}.pair .verdict .big{font-size:var(--fs-md)}
-  .pair .ho summary{padding:8px 10px}
-  .pair .ho .why{font-size:15px}
-  .mini-legend{font:13px/1.4 var(--font-mono);color:var(--ledger-muted);margin:0}
+  .ledger{display:flex;flex-direction:column;gap:.5rem;padding:.625rem .75rem;min-width:0;overflow:auto;background:var(--bg)}
+  .ledger>*{flex:none}
+  .ledger h2{margin:0;font-size:.75rem;font-weight:600;color:var(--text-2);display:flex;justify-content:space-between;gap:.5rem}
+  .ledger .lg-board{--row:2.75rem;--gutter:2.75rem;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}
+  .ledger .lg-board .slot{font-size:.8125rem}
+  .ledger .lg-hours{height:2rem}
+  .ledger .lg-hours span{font-size:.75rem}
+  .ledger .lg-dock .code{font-size:.875rem}
+  .ledger .lg-now span{font-size:.6875rem}
+  .ledger .checklist{font-size:.9375rem}
+  .ledger .checklist .cl-why{font-size:.75rem}
+  .racecap{border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);padding:.5rem .75rem;box-shadow:inset 3px 0 0 var(--text)}
+  .racecap .big{font-size:1.125rem;font-weight:700;line-height:1.25;color:var(--text)}
+  .racecap .sm{font-size:.8125rem;line-height:1.4;color:var(--text-2);margin-top:.25rem;font-variant-numeric:tabular-nums}
+  .racecap .sm b{color:var(--text)}
+  .racecap .lose{color:var(--esc-fg);font-weight:600;white-space:nowrap}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:.625rem}
+  .pair .verdict{font-size:.8125rem}.pair .verdict .big{font-size:.9375rem}
+  .pair .ho summary{padding:.5rem .625rem}
+  .pair .ho .why{font-size:.9375rem}
+  .mini-legend{font-size:.8125rem;line-height:1.4;color:var(--text-3);margin:0}
   .banner{margin:0}
   @media (max-width:1366px){
-    .stage{grid-template-columns:auto 280px minmax(0,1fr)}
-    .phones .wd-phone{--pw:270px;width:270px}
-    .phones .clear .cr b{font-size:27px}
-    .script .tl{display:none}
-    .script button{font-size:13px;padding:7px 8px}
+    .phones .clear .cr b{font-size:1.5rem}
+    .script nav a{padding:.3rem .3rem}
+    .script .steps button{padding:0 .4rem}
     .pair{grid-template-columns:1fr}
   }
   /* 720p projector: the board and the race caption must fit without scrolling */
   @media (max-height:800px){
-    .ledger{gap:6px;padding:8px 10px}
-    .ledger .lg-board{--row:40px}
-    .ledger .checklist{font-size:16px;padding:6px 10px}
-    .ledger .checklist .cl-why{font-size:12px;margin-top:2px}
+    .ledger{gap:.375rem;padding:.5rem .625rem}
+    .ledger .lg-board{--row:2.5rem}
+    .ledger .checklist{font-size:1rem;padding:.375rem .625rem}
+    .ledger .checklist .cl-why{font-size:.75rem;margin-top:2px}
     .mini-legend{display:none}
-    .racecap .big{font-size:24px}
-    .racecap .sm{font-size:13px}
-    .words{gap:6px;padding:8px 10px}
-    .words .blk{padding:6px 8px}
-    .words .read .tr-chips .chip{font-size:13px}
+    .racecap .big{font-size:1.375rem}
+    .racecap .sm{font-size:.8125rem}
+    .words{gap:.375rem;padding:.5rem .625rem}
+    .words .blk{padding:.375rem .5rem}
+    .words .read .tr-chips .chip{font-size:.8125rem}
   }
 </style>
 </head>
-<body class="desk-ledger">
-<div class="script tooling" role="toolbar" aria-label="Presenter script">
-  <span class="tl">Stage · presenter</span>
-  <button type="button" id="s1">① both report delay</button>
-  <button type="button" id="s2">② both pick 1</button>
-  <button type="button" id="s3">③ winner says YES</button>
-  <button type="button" id="s4">④ B → DRV015 reefer</button>
+<body>
+<header class="topbar script">
+  <nav aria-label="Main">
+    <a href="/board">Board</a>
+    <a href="/stage" aria-current="page">Stage</a>
+    <a href="/chat">Chat</a>
+    <a href="/analytics">Analytics</a>
+    <a href="/lab">Lab</a>
+    <a href="/whatif">What-if</a>
+  </nav>
+  <div class="steps" role="toolbar" aria-label="Presenter script">
+    <button type="button" id="s1">① Both report delay</button>
+    <button type="button" id="s2">② Both pick 1</button>
+    <button type="button" id="s3">③ Winner says YES</button>
+    <button type="button" id="s4">④ B → DRV015 reefer</button>
+  </div>
   <span class="replay-badge" id="replay" hidden>▶ REPLAY · recorded run 2</span>
-  <span class="sp"><span class="clock" id="clock">--:--:--</span><button type="button" id="theme" aria-label="Switch colour theme">◐</button><a class="btn tool" href="/board">ledger</a><button type="button" id="reset">↺ reset</button></span>
-</div>
+  <span class="sp"><span class="clock" id="clock">--:--:--</span><button class="btn ghost theme-btn" type="button" id="theme" aria-label="Switch colour theme">◐</button><button class="btn" type="button" id="reset">Reset</button></span>
+</header>
 <div class="stage">
-  <section class="phones desk-words" aria-label="Two driver phones">
+  <section class="phones" aria-label="Two driver phones">
     <div id="pa"></div><div id="pb"></div>
   </section>
   <section class="words" aria-label="Words to code: the latest turn" id="words">
@@ -109,9 +142,9 @@
   <section class="ledger" aria-label="Ledger desk">
     <div class="banner warn" id="stale" hidden role="alert"></div>
     <div class="checklist off" id="checklist">Code's verdicts light up for whoever speaks.</div>
-    <h2><span>Jaipur · 11:00–14:00 · live from the database</span><span id="fresh"></span></h2>
+    <h2><span>Jaipur docks · 11:00–14:00 · live from the database</span><span id="fresh"></span></h2>
     <div id="board"></div>
-    <p class="mini-legend">lit = code says it fits this truck · hatched = refused (hover for code's reason) · ① ② ③ = the phone's buttons · ◔ held · ● booked</p>
+    <p class="mini-legend">Outlined: code says it fits this truck · hatched: refused (hover for code's reason) · ① ② ③: the phone's buttons · amber dashed: held · grey: booked</p>
     <div class="racecap" id="race" hidden aria-live="polite"></div>
     <div class="pair"><div><h2><span>Hand-offs</span><span id="hocount">0</span></h2><div id="handoffs"></div></div><div><h2><span>Proof</span></h2><div class="verdict" id="verdict"></div></div></div>
   </section>

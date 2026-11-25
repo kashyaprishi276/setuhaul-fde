@@ -1,123 +1,89 @@
-/* SetuHaul "Two Desks" tokens. The Words desk is everything the model touches (driver text, extracted
-   facts, reply wording). The Ledger desk is everything code and the database decide (slots, holds,
-   checks, hand-off records). design-system.md documents every token and its contrast. */
+/* SetuHaul "Calm timeline" tokens (round 3, D19). The values are the ones in calm.css (the source of
+   truth, docs/ui/round3/ui/design-system.md on research-3-ui): warm-grey neutrals, one indigo accent,
+   colour only for status. The second block keeps every round-2 "Two Desks" name as an alias, so ui.css,
+   xray.css, the JS-built markup and login.html keep working during the port (--ledger-ink is asserted
+   by test_login_inlines_tokens_and_static_is_gated). Aliases are var() references, so they follow the
+   theme without being repeated in the dark blocks. */
 :root {
   color-scheme: light;
-  /* Words desk: warm paper, rounded, humanist type */
-  --words-bg: #f4eee3;
-  --words-surface: #fffcf6;
-  --words-raised: #fbf5ea;
-  --words-ink: #2b2219;
-  --words-muted: #65564a;
-  --words-line: #ddd0bc;
-  --words-me: #efe2cd;
-  --words-accent: #9a3d10;
-  /* Ledger desk: cold, ruled, square, mono numbers */
-  --ledger-bg: #eceff3;
-  --ledger-surface: #ffffff;
-  --ledger-raised: #f6f8fa;
-  --ledger-ink: #0e1a26;
-  --ledger-muted: #485665;
-  --ledger-rule: #ccd4dd;
-  --ledger-rule-strong: #8d9bab;
-  --ledger-accent: #1b4f8c;
-  /* the boundary */
-  --model: #9a3d10;
-  --model-tint: #f6e2d4;
-  --code: #1b4f8c;
-  --code-tint: #dce7f5;
-  --db: #3f5b2a;
-  --db-tint: #e3ecd8;
-  /* slot states: shape and glyph first, colour last */
-  --free-line: #2e6b4f;
-  --free-fill: #ffffff;
-  --free-ink: #1d4a35;
-  --held-line: #9a5800;
-  --held-fill: #fbe7c0;
-  --held-ink: #573100;
-  --booked-fill: #1e3a5c;
-  --booked-ink: #ffffff;
-  --blocked-line: #6b7682;
-  --blocked-fill: #e2e6eb;
-  --blocked-ink: #333e49;
-  --outage-line: #b3261e;
-  --outage-fill: #f7dcd9;
-  --outage-ink: #73170f;
-  --past-wash: rgba(14, 26, 38, 0.07);
-  --past-ink: #5d6a77;
-  --shown-line: #7a4fd1;
-  --now: #c2410c;
-  --now-ink: #ffffff;
-  --ok: #2e6b4f;
-  --bad: #b3261e;
-  --urgent: #b3261e;
-  --urgent-tint: #fbe4e1;
-  --warn-tint: #fff1d6;
-  /* stage identities (always paired with a letter and a border style) */
-  --phone-a: #6d28d9;
-  --phone-b: #0f766e;
-  /* type */
-  --font-words: "Mukta", "Noto Sans Devanagari", "Noto Sans", system-ui, sans-serif;
-  --font-ledger: "IBM Plex Sans", "Noto Sans", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --fs-xs: 12px;
-  --fs-sm: 13px;
-  --fs-md: 15px;
-  --fs-lg: 18px;
-  --fs-xl: 24px;
-  --fs-2xl: 32px;
-  --fs-3xl: 44px;
-  --lh-latin: 1.45;
-  --lh-deva: 1.8;
-  /* space, radius */
-  --sp-1: 4px;
-  --sp-2: 8px;
-  --sp-3: 12px;
-  --sp-4: 16px;
-  --sp-5: 24px;
-  --sp-6: 32px;
-  --r-ledger: 2px;
-  --r-words: 14px;
-  --r-pill: 999px;
-  /* motion: spatial vs effect (research F3, F4). No bounce on anything that means "booked". */
-  --m-fast: 160ms;
-  --m-commit: 320ms;
-  --m-release: 480ms;
-  --m-flash: 600ms;
-  --ease-spatial: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-effect: linear;
-  --shadow-words: 0 1px 0 rgba(43, 34, 25, 0.08), 0 6px 18px rgba(43, 34, 25, 0.08);
+  --bg: #f6f6f4; --surface: #ffffff; --subtle: #f0f0ed; --hover: #ebebe7; --border: #e3e3df; --border-strong: #8e8e87;
+  --text: #1d1d1b; --text-2: #55554f; --text-3: #6b6b65;
+  --accent: #3451b2; --accent-hover: #2a4396; --accent-tint: #eceffa; --on-accent: #ffffff; --focus: #3451b2;
+  --free-fg: #6b6b65; --free-bg: #ffffff;
+  --held-fg: #7a4a00; --held-bg: #fdf3df; --held-line: #a86f0c;
+  --booked-fg: #1d1d1b; --booked-bg: #ececE8; --booked-mark: #2b6e47;
+  --blocked-fg: #55554f; --blocked-bg: #efefec; --blocked-hatch: rgba(29, 29, 27, 0.07);
+  --esc-fg: #a8251b; --esc-bg: #fcebe9; --esc-line: #d4574b;
+  --ok-fg: #2b6e47; --ok-bg: #e7f2ea;
+  /* stage identities A / B (always paired with a letter and a border style, never a status) */
+  --phone-a: #3451b2; --phone-b: #2f6f68;
+  --font: "Inter", "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-deva: "Noto Sans Devanagari", "Inter", system-ui, sans-serif;
+  --fs-11: 11px; --fs-12: 12px; --fs-13: 13px; --fs-14: 14px; --fs-16: 16px; --fs-18: 18px; --fs-20: 20px;
+  --fs-24: 24px; --fs-32: 32px; --fs-40: 40px; --fs-56: 56px;
+  --lh: 1.45; --lh-deva: 1.75;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-pill: 999px;
+  --shadow-1: 0 1px 2px rgba(29, 29, 27, 0.06);
+  --shadow-2: 0 2px 4px rgba(29, 29, 27, 0.04), 0 8px 24px rgba(29, 29, 27, 0.08);
+  --ease: cubic-bezier(0.2, 0, 0, 1); --t-fast: 120ms; --t-med: 200ms;
 }
-
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --words-bg: #1d1813; --words-surface: #29221b; --words-raised: #231d17; --words-ink: #f3e9db; --words-muted: #c4b39e; --words-line: #43382d; --words-me: #3a2f24; --words-accent: #f2a676;
-    --ledger-bg: #0c1319; --ledger-surface: #131c25; --ledger-raised: #18222c; --ledger-ink: #e4ebf2; --ledger-muted: #9db0c1; --ledger-rule: #283442; --ledger-rule-strong: #4a5a6c; --ledger-accent: #8fb9ee;
-    --model: #f2a676; --model-tint: #3b261a; --code: #8fb9ee; --code-tint: #172a40; --db: #a9cf8a; --db-tint: #1f2c17;
-    --free-line: #62c193; --free-fill: #131c25; --free-ink: #a8e4c6;
-    --held-line: #f2b544; --held-fill: #3a2a0e; --held-ink: #fbd995;
-    --booked-fill: #2f5f96; --booked-ink: #ffffff;
-    --blocked-line: #8c97a3; --blocked-fill: #1e2731; --blocked-ink: #c5ced7;
-    --outage-line: #f28b82; --outage-fill: #3a1a18; --outage-ink: #f8c3be;
-    --past-wash: rgba(255, 255, 255, 0.05); --past-ink: #93a2b1; --shown-line: #b79cf5;
-    --now: #fb923c; --now-ink: #1a0d05; --ok: #62c193; --bad: #f28b82; --urgent: #f28b82; --urgent-tint: #3a1a18; --warn-tint: #3a2a0e;
-    --phone-a: #b79cf5; --phone-b: #5ed3c4;
-    --shadow-words: 0 1px 0 rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.35);
+    --bg: #131312; --surface: #1b1b1a; --subtle: #232321; --hover: #2a2a28; --border: #2e2e2b; --border-strong: #6b6b65;
+    --text: #ececE8; --text-2: #a6a69f; --text-3: #8e8e87;
+    --accent: #93a8f4; --accent-hover: #b1c0f7; --accent-tint: #1f2540; --on-accent: #131312; --focus: #93a8f4;
+    --free-fg: #8e8e87; --free-bg: #1b1b1a;
+    --held-fg: #f3c56b; --held-bg: #35290f; --held-line: #c99a3e;
+    --booked-fg: #ececE8; --booked-bg: #2a2a28; --booked-mark: #6fcf97;
+    --blocked-fg: #a6a69f; --blocked-bg: #232321; --blocked-hatch: rgba(255, 255, 255, 0.05);
+    --esc-fg: #f5a097; --esc-bg: #3a1916; --esc-line: #c8574c;
+    --ok-fg: #6fcf97; --ok-bg: #16301f;
+    --phone-a: #93a8f4; --phone-b: #6cc7bb;
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.4);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --words-bg: #1d1813; --words-surface: #29221b; --words-raised: #231d17; --words-ink: #f3e9db; --words-muted: #c4b39e; --words-line: #43382d; --words-me: #3a2f24; --words-accent: #f2a676;
-  --ledger-bg: #0c1319; --ledger-surface: #131c25; --ledger-raised: #18222c; --ledger-ink: #e4ebf2; --ledger-muted: #9db0c1; --ledger-rule: #283442; --ledger-rule-strong: #4a5a6c; --ledger-accent: #8fb9ee;
-  --model: #f2a676; --model-tint: #3b261a; --code: #8fb9ee; --code-tint: #172a40; --db: #a9cf8a; --db-tint: #1f2c17;
-  --free-line: #62c193; --free-fill: #131c25; --free-ink: #a8e4c6;
-  --held-line: #f2b544; --held-fill: #3a2a0e; --held-ink: #fbd995;
-  --booked-fill: #2f5f96; --booked-ink: #ffffff;
-  --blocked-line: #8c97a3; --blocked-fill: #1e2731; --blocked-ink: #c5ced7;
-  --outage-line: #f28b82; --outage-fill: #3a1a18; --outage-ink: #f8c3be;
-  --past-wash: rgba(255, 255, 255, 0.05); --past-ink: #93a2b1; --shown-line: #b79cf5;
-  --now: #fb923c; --now-ink: #1a0d05; --ok: #62c193; --bad: #f28b82; --urgent: #f28b82; --urgent-tint: #3a1a18; --warn-tint: #3a2a0e;
-  --phone-a: #b79cf5; --phone-b: #5ed3c4;
-  --shadow-words: 0 1px 0 rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.35);
+  --bg: #131312; --surface: #1b1b1a; --subtle: #232321; --hover: #2a2a28; --border: #2e2e2b; --border-strong: #6b6b65;
+  --text: #ececE8; --text-2: #a6a69f; --text-3: #8e8e87;
+  --accent: #93a8f4; --accent-hover: #b1c0f7; --accent-tint: #1f2540; --on-accent: #131312; --focus: #93a8f4;
+  --free-fg: #8e8e87; --free-bg: #1b1b1a;
+  --held-fg: #f3c56b; --held-bg: #35290f; --held-line: #c99a3e;
+  --booked-fg: #ececE8; --booked-bg: #2a2a28; --booked-mark: #6fcf97;
+  --blocked-fg: #a6a69f; --blocked-bg: #232321; --blocked-hatch: rgba(255, 255, 255, 0.05);
+  --esc-fg: #f5a097; --esc-bg: #3a1916; --esc-line: #c8574c;
+  --ok-fg: #6fcf97; --ok-bg: #16301f;
+  --phone-a: #93a8f4; --phone-b: #6cc7bb;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+/* ---------- round-2 names, kept as aliases of the calm tokens ---------- */
+:root {
+  --words-bg: var(--bg); --words-surface: var(--surface); --words-raised: var(--subtle); --words-ink: var(--text);
+  --words-muted: var(--text-2); --words-line: var(--border); --words-me: var(--accent-tint); --words-accent: var(--accent);
+  --ledger-bg: var(--bg); --ledger-surface: var(--surface); --ledger-raised: var(--subtle); --ledger-ink: var(--text);
+  --ledger-muted: var(--text-2); --ledger-rule: var(--border); --ledger-rule-strong: var(--border-strong); --ledger-accent: var(--accent);
+  /* the AI / code / database boundary: quiet labels, the accent marks what code decided */
+  --model: var(--text-2); --model-tint: var(--subtle); --code: var(--accent); --code-tint: var(--accent-tint);
+  --db: var(--ok-fg); --db-tint: var(--ok-bg);
+  --free-line: var(--border); --free-fill: var(--free-bg); --free-ink: var(--free-fg);
+  --held-fill: var(--held-bg); --held-ink: var(--held-fg);
+  --booked-fill: var(--booked-bg); --booked-ink: var(--booked-fg);
+  --blocked-line: var(--border-strong); --blocked-fill: var(--blocked-bg); --blocked-ink: var(--blocked-fg);
+  --outage-line: var(--esc-line); --outage-fill: var(--esc-bg); --outage-ink: var(--esc-fg);
+  --past-wash: var(--subtle); --past-ink: var(--text-3); --shown-line: var(--accent);
+  --now: var(--accent); --now-ink: var(--on-accent);
+  --ok: var(--ok-fg); --bad: var(--esc-fg); --urgent: var(--esc-line); --urgent-tint: var(--esc-bg); --warn-tint: var(--held-bg);
+  --font-words: var(--font); --font-ledger: var(--font); --font-mono: var(--font);
+  --fs-xs: 12px; --fs-sm: 13px; --fs-md: 14px; --fs-lg: 18px; --fs-xl: 24px; --fs-2xl: 32px; --fs-3xl: 44px;
+  --lh-latin: var(--lh);
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+  --r-ledger: var(--r-sm); --r-words: 18px;
+  --m-fast: 120ms; --m-commit: 200ms; --m-release: 200ms; --m-flash: 600ms;
+  --ease-spatial: var(--ease); --ease-effect: linear;
+  --shadow-words: var(--shadow-2);
 }
