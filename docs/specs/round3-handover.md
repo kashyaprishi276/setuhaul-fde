@@ -11,6 +11,19 @@ Four agents were started, each on its own branch from `main` at `aa72ed0`:
 | WP3 | `build-lab` | `/lab`: "Break it yourself" race on a throwaway DB copy | backend |
 | WP4 | `build-timeline-whatif` | `/timeline` + `/whatif` (`/api/feasibility?eta=`) | backend |
 
+## Where each branch stopped (agents stopped by Aakash at hand-off, 2026-11-25)
+Nothing below is reviewed or merged. `main` is still green (760 tests) and is what is deployed.
+| Branch | Last commit | Done | Still to do |
+|---|---|---|---|
+| `build-calm-ui` | WIP | "before" screenshots of the race (`docs/ui/build-screens/round3/`) | all of WP1: checkpoint 1 (≈4 h), then checkpoint 2 |
+| `build-analytics` | WIP | tests written first: `test_analytics.py`, `test_web_analytics.py`, `test_analytics_minutes.py` | `analytics.py`, routes, `/analytics` page; make those tests pass (re-verify expected values) |
+| `build-lab` | WIP | `src/setuhaul/lab/race.py` + `runner.py` started; lab settings in `config.py` + `.env.example`; `race_kit.py` import change | finish runner, tests, routes, `/lab` page, then control arm |
+| `build-timeline-whatif` | not created | nothing (agent was still reading) | all of WP4 |
+
+**Suggested order with ~2 days left:** WP1 checkpoint 1 (visible win, low risk) → WP2 → WP3 guarded race →
+WP4 timeline → WP4 what-if → WP1 checkpoint 2 → WP3 control arm. Run each with a fresh Claude Opus agent:
+give it `docs/specs/round3-build-spec.md` + its WP section + "continue from the WIP commit on <branch>".
+
 ## How to continue
 1. `git fetch && git branch -r | grep build-` to see which branches were pushed and how far each got
    (each pushes a checkpoint first; read `git log origin/<branch>`).

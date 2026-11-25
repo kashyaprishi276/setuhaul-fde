@@ -7,7 +7,14 @@ The shared progress log for this repo. Read it before you start, and update it b
 
 ---
 
-## 🔁 HAND-OFF: start here (end of Rishi's shift, 2026-11-24 evening)
+## 🔁 NEWEST HAND-OFF (Aakash → Rishi, 2026-11-25 evening): round 3 build
+Aakash approved a round 3 build after research (calm UI, analytics, standout features). Start with
+[docs/specs/round3-handover.md](docs/specs/round3-handover.md): it says where each `build-*` branch stopped and
+the order to finish. Spec: [round3-build-spec.md](docs/specs/round3-build-spec.md); decisions D19–D22 (Pending).
+Research is on `research-3-ui`, `research-3-analytics`, `research-3-features` (docs only). `main` = deployed, green.
+The Saturday runbook below still applies (freeze 15:00; anything unmerged by then goes in the deck as roadmap).
+
+## 🔁 HAND-OFF: start here (previous) (end of Rishi's shift, 2026-11-24 evening)
 
 **Deadline: Sat 28 Nov evening.** **The MVP is built, deployed and smoke-tested.** What's left is the Saturday runbook.
 **Live demo:** https://setuhaul-fde-demo.fly.dev, Fly.io Singapore, **exactly 1 machine** (D16), deployed from `ca5ebc1`.
@@ -103,7 +110,7 @@ Claude orchestrates, running parallel agents in git worktrees, one per track.
 
 | Task | Who | Started | Notes |
 |---|---|---|---|
-| Round 3 build: WP1 calm UI · WP2 analytics · WP3 lab · WP4 timeline + what-if ([spec](docs/specs/round3-build-spec.md), D19–D22) | Claude (orchestrator, Aakash's shift), 4 agents on `build-*` branches | 2026-11-25 | Merge after review; freeze Sat 15:00. If Aakash runs out of tokens, Rishi continues from this row |
+| Round 3 build: WP1 calm UI · WP2 analytics · WP3 lab · WP4 timeline + what-if ([spec](docs/specs/round3-build-spec.md), D19–D22) | **Rishi** (handed over by Aakash 2026-11-25) | 2026-11-25 | Agents stopped; WIP on `build-calm-ui`, `build-analytics`, `build-lab` (not reviewed). Read [round3-handover.md](docs/specs/round3-handover.md) first |
 
 ## Next up
 
@@ -158,6 +165,15 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 ```
 
 ## Session log
+
+### 2026-11-25 · Claude (orchestrator, Aakash's shift) · round 3 research + build start
+- Verified Rishi's 24 Nov work: 760 tests, lint, scenarios 6/6, live site healthy on 1 machine.
+- Research, 3 parallel agents (docs + static mockups only): `research-3-ui` (calm "timeline" design system,
+  4 mockups, ≈4 h safe port), `research-3-analytics` (7 customer screens, every metric from real SQL;
+  build Overview + Integrity first), `research-3-features` (22 ideas, top 5: break-it lab, booking timeline,
+  ETA what-if, at-risk list, /proof).
+- Aakash approved WP1–WP4: spec, D19–D22 (Pending), `calm.css` on main. 4 build agents started, then stopped
+  at hand-off (token limit); WIP pushed to `build-calm-ui`, `build-analytics`, `build-lab`. No paid calls.
 
 Newest first. One entry per working session: what you did, what's left half-done, and
 anything the next person must know.
