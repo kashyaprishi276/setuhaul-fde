@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Executive Overview</title>
+<link rel="stylesheet" href="analytics.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="index.html">SetuHaul · Driver exceptions</a>
+    <span class="ctx">Jaipur Distribution Centre · Tue 4 Aug 2026 · as of 10:15 IST</span>
+    <span class="spacer"></span>
+    <button class="theme" type="button">Light / dark</button>
+  </div>
+  <nav class="screens" aria-label="Analytics screens"></nav>
+
+  <header class="page">
+    <h1>Overview</h1>
+    <p class="q">Are late trucks getting a safe new slot without extra staff, and is anything stuck right now?</p>
+    <p class="who">For: ops head, leadership · Opened: start of shift and before the daily review</p>
+  </header>
+
+  <section class="kpis">
+    <div class="tile hero">
+      <div class="label">Double bookings</div>
+      <div class="value">0</div>
+      <div class="note">335 race runs and today's 15 live slot claims. <span class="st good">holds</span></div>
+      <div class="src">integrity.json total_conflicts · audit.invariants</div>
+    </div>
+    <div class="tile">
+      <div class="label">Driver exceptions today</div>
+      <div class="value">9</div>
+      <div class="note">plus 1 duplicate caught (EXC009 = EXC001)</div>
+      <div class="src">exec.exceptions_reported</div>
+    </div>
+    <div class="tile">
+      <div class="label">Live trucks running late</div>
+      <div class="value">13 <small>of 18</small></div>
+      <div class="note">late ones average 40 min behind plan</div>
+      <div class="src">exec.inbound_running_late</div>
+    </div>
+    <div class="tile">
+      <div class="label">Settled without a person</div>
+      <div class="value">9 <small>of 10</small></div>
+      <div class="note">usable outcomes in the 6 scripted scenarios (offline replay); 1 went to a person on purpose (L6)</div>
+      <div class="src">metrics.json totals · live: exec.handled_by_service</div>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Needs attention now</h2>
+      <p class="sub">Trucks inside the gate whose booked slot can no longer be met, and open hand-offs</p>
+      <ul class="attn">
+        <li><span class="st bad">115 min</span><span class="what"><code>SHP1003</code> in yard since 08:20, booked D1 09:00. Arrived early, still waiting.</span><span class="meta">WAITING_EARLY</span></li>
+        <li><span class="st bad">70 min</span><span class="what"><code>SHP1005</code> in yard since 09:05. Its dock D3 broke down (DEVT001).</span><span class="meta">WAITING_DOCK_UNAVAILABLE</span></li>
+        <li><span class="st warn">50 min</span><span class="what"><code>SHP1004</code> in yard since 09:25. Its 09:00 slot had started.</span><span class="meta">WAITING_LATE</span></li>
+        <li><span class="st warn">16:24</span><span class="what"><code>SHP1015</code> reefer, ETA 18:30, D5 down for maintenance 18:00–22:00. Hand-off to shift manager.</span><span class="meta">PERISHABLE_URGENT</span></li>
+      </ul>
+      <div class="src">exec.yard_without_usable_booking · L6 hand-off (metrics.json L6, demo-run2/L6)</div>
+    </section>
+
+    <section class="card">
+      <h2>Rest of today's dock capacity</h2>
+      <p class="sub">Jaipur, 10:15 to 22:00. Usable slots: open, not under an outage, not yet started</p>
+      <div class="bars" style="margin-top:8px">
+        <span class="name">Booked</span>
+        <div class="track meter" data-tip="9 of 56 usable slots carry an active booking"><div class="fill on" style="width:16.07%"></div></div>
+        <span class="fig">16%</span>
+      </div>
+      <p style="font-size:14px;color:var(--ink-2);margin:12px 0 0">9 of 56 slots booked. <b>Free capacity exists</b>: the 3 waiting trucks above are a matching problem, not a capacity problem.</p>
+      <div class="src">dock.rest_of_day_utilisation (= evaluation/metrics.py slot_utilisation)</div>
+
+      <h2 style="margin-top:20px">Where today's exceptions stand</h2>
+      <div class="seg" role="img" aria-label="4 need information, 2 open, 2 waiting confirmation, 1 escalated">
+        <span class="on" style="flex:4" data-tip="Needs information: 4"></span>
+        <span style="flex:2" data-tip="Open: 2"></span>
+        <span style="flex:2" data-tip="Waiting confirmation: 2"></span>
+        <span style="flex:1;background:var(--axis)" data-tip="Escalated: 1"></span>
+      </div>
+      <table class="tbl">
+        <tr><td><span class="legend"><span><i class="on"></i>Needs information</span></span></td><td class="n">4</td></tr>
+        <tr><td><span class="legend"><span><i></i>Open</span></span></td><td class="n">2</td></tr>
+        <tr><td><span class="legend"><span><i></i>Waiting confirmation</span></span></td><td class="n">2</td></tr>
+        <tr><td><span class="legend"><span><i style="background:var(--axis)"></i>Escalated</span></span></td><td class="n">1</td></tr>
+      </table>
+      <div class="src">exec.exception_status (seed, before the service ran)</div>
+    </section>
+  </div>
+
+  <div class="decision"><b>Decision this drives:</b> how many people the ops desk needs on this shift, and whether the
+    service is ready to switch on at Gurugram. Slot decisions stay with code: this screen reports them, it does not make them.</div>
+
+  <details class="sources"><summary>Where every number comes from</summary>
+    <ul>
+      <li>Queries: <code>queries.sql</code>, results: <code>query-results.txt</code> (seed snapshot, clock 10:15).</li>
+      <li>Race runs: <code>eval/results/integrity.json</code> (335 runs, 0 conflicts).</li>
+      <li>Settled without a person: <code>eval/results/metrics.json</code> totals: resolved_without_takeover 9, threads_with_usable_outcome 10, threads 13. Live: <code>thread_state.state</code>.</li>
+    </ul>
+  </details>
+  <footer class="foot">Static mockup, round 3 research. Numbers from the 4 Aug 2026 seed and recorded runs.</footer>
+</div>
+<script src="analytics.js"></script>
+</body>
+</html>

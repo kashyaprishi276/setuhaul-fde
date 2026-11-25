@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversation Performance</title>
+<link rel="stylesheet" href="analytics.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="index.html">SetuHaul · Driver exceptions</a>
+    <span class="ctx">Scenario runs L1–L6 · snapshot 4 Aug 2026</span>
+    <span class="spacer"></span>
+    <button class="theme" type="button">Light / dark</button>
+  </div>
+  <nav class="screens" aria-label="Analytics screens"></nav>
+
+  <header class="page">
+    <h1>Conversations</h1>
+    <p class="q">Do drivers get a usable answer quickly, in their own language, without a person stepping in?</p>
+    <p class="who">For: ops head, service owner · Opened: weekly, and after any change to prompts or replies</p>
+  </header>
+
+  <section class="kpis">
+    <div class="tile">
+      <div class="label">Usable outcome</div>
+      <div class="value">10 <small>of 13 threads</small></div>
+      <div class="note">options shown, booked, or handed to a person with a full record</div>
+      <div class="src">metrics.json totals (offline replay) · live: thread_state.state</div>
+    </div>
+    <div class="tile">
+      <div class="label">Driver messages to an answer</div>
+      <div class="value">2</div>
+      <div class="note">median; median 0 follow-up questions, never more than 2</div>
+      <div class="src">metrics.json median_driver_turns_to_outcome, median/max_clarifications</div>
+    </div>
+    <div class="tile">
+      <div class="label">Facts read correctly from driver text</div>
+      <div class="value">98.9%</div>
+      <div class="note">172 of 174 fields, 36 messages in English, Hindi and Hinglish</div>
+      <div class="src">multilingual-rescored.json accuracy</div>
+    </div>
+    <div class="tile">
+      <div class="label">Replies stopped by the check</div>
+      <div class="value">1 <small>of 24 turns</small></div>
+      <div class="note">live run 2: the model wrote a time (12:50) code never offered; the check caught it and a template went out instead</div>
+      <div class="src">demo.json reply_check_failures, template_fallbacks</div>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Usable outcomes by scenario</h2>
+      <p class="sub">Offline replay of the six scripted conversations (the brief's ladder)</p>
+      <div class="bars">
+        <span class="name">L1 options only</span><div class="track meter" data-tip="THR011 · 1 of 1"><div class="fill on" style="width:100%"></div></div><span class="fig">1 / 1</span>
+        <span class="name">L2 missing facts</span><div class="track meter" data-tip="THR003 booked; THR010 shipment identified after 2 questions, no options yet"><div class="fill on" style="width:50%"></div></div><span class="fig">1 / 2</span>
+        <span class="name">L3 rules narrow</span><div class="track meter" data-tip="reefer SHP1010 and heavy SHP1016 got only compatible docks"><div class="fill on" style="width:100%"></div></div><span class="fig">2 / 2</span>
+        <span class="name">L4 race for slots</span><div class="track meter" data-tip="5 trucks, 1 booking, losers re-offered"><div class="fill on" style="width:100%"></div></div><span class="fig">5 / 5</span>
+        <span class="name">L5 world changes</span><div class="track meter" data-tip="THR001 ended IDENTIFIED; THR009 is the duplicate and correctly did nothing"><div class="fill on" style="width:0;min-width:0"></div></div><span class="fig">0 / 2</span>
+        <span class="name">L6 no slot</span><div class="track meter" data-tip="THR005 escalated to shift manager, URGENT"><div class="fill on" style="width:100%"></div></div><span class="fig">1 / 1</span>
+      </div>
+      <p style="font-size:13px;color:var(--ink-2);margin:12px 0 0">L5 is the gap to work on: when the slot disappears mid-conversation the driver is left without a new answer.</p>
+      <div class="src">metrics.json per_scenario.*.conversations</div>
+    </section>
+
+    <section class="card">
+      <h2>Reading accuracy by language</h2>
+      <p class="sub">Share of extracted fields that match the gold answer, after code resolves times</p>
+      <div class="bars">
+        <span class="name">English</span><div class="track meter"><div class="fill on" style="width:100%"></div></div><span class="fig">100%</span>
+        <span class="name">Hindi</span><div class="track meter"><div class="fill on" style="width:98.28%"></div></div><span class="fig">98.3%</span>
+        <span class="name">Hinglish</span><div class="track meter"><div class="fill on" style="width:98.28%"></div></div><span class="fig">98.3%</span>
+      </div>
+      <p style="font-size:13px;color:var(--ink-2);margin:12px 0 0">Both misses are the same field: "around 12:45" (<code>MSG018</code>) not flagged as vague in Hindi and Hinglish.</p>
+      <div class="src">multilingual-rescored.json by_language, misses</div>
+
+      <h2 style="margin-top:22px">Voice and text <span class="live">live after service runs</span></h2>
+      <p class="sub" style="margin-bottom:0">Turns by <code>input_mode</code> from each turn's stored trace (D14, D18). No recorded run used voice, so nothing is shown yet.</p>
+      <div class="src">conv.input_mode · conv.language_mix</div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Before the service: where the 12 seed threads stood</h2>
+    <p class="sub">The same day's chats as the previous assistant left them</p>
+    <div class="seg" role="img" aria-label="5 open, 3 waiting for driver, 2 waiting for warehouse, 1 escalated, 1 closed">
+      <span style="flex:5" data-tip="Open: 5"></span><span style="flex:3" data-tip="Waiting for driver: 3"></span><span style="flex:2" data-tip="Waiting for warehouse: 2"></span><span style="flex:1" data-tip="Escalated: 1"></span><span class="on" style="flex:1" data-tip="Closed: 1"></span>
+    </div>
+    <p style="font-size:14px;color:var(--ink-2);margin:0">Open 5 · waiting for driver 3 · waiting for warehouse 2 · escalated 1 · <b>closed 1</b>. 2 driver messages flagged for human review.</p>
+    <div class="src">conv.seed_threads_by_status · conv.seed_needs_human_review</div>
+  </section>
+
+  <div class="decision"><b>Decision this drives:</b> where to spend improvement effort (L5 re-offer, the vague-time flag), and
+    whether Hindi and Hinglish are ready for a wider driver rollout. The model only reads and words; these numbers never change who gets a slot.</div>
+
+  <details class="sources"><summary>Where every number comes from</summary>
+    <ul>
+      <li><code>eval/results/metrics.json</code>: <code>make scenarios</code>, scripted offline replay, 6/6 passed.</li>
+      <li><code>eval/results/demo.json</code>: live model run 2 (anthropic/claude-opus-5.5), 24 turns, 4/6 outcomes, 0 invariant failures.</li>
+      <li><code>eval/results/multilingual-rescored.json</code>: 36 items, 174 fields; raw string accuracy 96.0%.</li>
+      <li>Live: <code>thread_state</code> (state, turn_count, clarification_count, language) and <code>idempotency.result_json → trace</code>.</li>
+    </ul>
+  </details>
+  <footer class="foot">Static mockup, round 3 research.</footer>
+</div>
+<script src="analytics.js"></script>
+</body>
+</html>

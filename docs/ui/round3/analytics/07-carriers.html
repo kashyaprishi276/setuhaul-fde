@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carrier Reliability</title>
+<link rel="stylesheet" href="analytics.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="index.html">SetuHaul · Driver exceptions</a>
+    <span class="ctx">All facilities · Tue 4 Aug 2026 · one day of data</span>
+    <span class="spacer"></span>
+    <button class="theme" type="button">Light / dark</button>
+  </div>
+  <nav class="screens" aria-label="Analytics screens"></nav>
+
+  <header class="page">
+    <h1>Carriers and drivers</h1>
+    <p class="q">Which carriers arrive as planned, which slip, and by how much?</p>
+    <p class="who">For: transport manager, procurement · Opened: weekly and before carrier reviews</p>
+  </header>
+
+  <section class="kpis">
+    <div class="tile">
+      <div class="label">Carriers</div>
+      <div class="value">4</div>
+      <div class="note">21 shipments, 15 drivers today</div>
+      <div class="src">carrier.scorecard</div>
+    </div>
+    <div class="tile">
+      <div class="label">Largest average slip</div>
+      <div class="value">87 <small>min</small></div>
+      <div class="note">BlueRoute Logistics (<code>SHP1012</code> 85, <code>SHP1016</code> 90)</div>
+      <div class="src">carrier.scorecard avg_slip_min</div>
+    </div>
+    <div class="tile">
+      <div class="label">No-shows</div>
+      <div class="value">1</div>
+      <div class="note">Aravali Freight Lines, <code>APT1018</code> (<code>SHP1018</code>)</div>
+      <div class="src">carrier.scorecard no_shows</div>
+    </div>
+    <div class="tile">
+      <div class="label">Gate arrivals on time</div>
+      <div class="value">1 <small>of 5</small></div>
+      <div class="note">2 early, 2 late, 1 on time</div>
+      <div class="src">carrier.arrival_state</div>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Average slip when late</h2>
+      <p class="sub">Minutes behind original ETA, late shipments only</p>
+      <div class="bars">
+        <span class="name">BlueRoute</span><div class="track" data-tip="BlueRoute Logistics · 87 min"><div class="fill on" style="width:87%"></div></div><span class="fig">87</span>
+        <span class="name">Aravali</span><div class="track" data-tip="Aravali Freight Lines · 37 min"><div class="fill" style="width:37%"></div></div><span class="fig">37</span>
+        <span class="name">Shakti</span><div class="track" data-tip="Shakti Transport Services · 34 min"><div class="fill" style="width:34%"></div></div><span class="fig">34</span>
+        <span class="name">NorthStar</span><div class="track" data-tip="NorthStar Roadways · 24 min"><div class="fill" style="width:24%"></div></div><span class="fig">24</span>
+      </div>
+      <div class="src">carrier.scorecard avg_slip_min</div>
+    </section>
+
+    <section class="card">
+      <h2>Vague ETAs by carrier</h2>
+      <p class="sub">Driver-declared ETAs the service rated LOW confidence</p>
+      <table class="tbl">
+        <tr><td>NorthStar Roadways</td><td><code>SHP1013</code> "late by one hour" · <code>SHP1017</code> "around 12:45"</td><td class="n">2</td></tr>
+        <tr><td>Other carriers</td><td></td><td class="n">0</td></tr>
+      </table>
+      <div class="src">carrier.eta_honesty</div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Scorecard</h2>
+    <p class="sub">One day only: use it to start a conversation, not to rank carriers</p>
+    <div class="scroll">
+    <table class="tbl">
+      <tr><th>Carrier</th><th class="n">Shipments</th><th class="n">Late past grace</th><th class="n">Avg slip</th><th class="n">Exceptions</th><th class="n">Cancelled</th><th class="n">No-shows</th></tr>
+      <tr><td>Aravali Freight Lines</td><td class="n">6</td><td class="n">2</td><td class="n">37 min</td><td class="n">3</td><td class="n">0</td><td class="n">1</td></tr>
+      <tr><td>BlueRoute Logistics</td><td class="n">5</td><td class="n">2</td><td class="n">87 min</td><td class="n">2</td><td class="n">2</td><td class="n">0</td></tr>
+      <tr><td>Shakti Transport Services</td><td class="n">5</td><td class="n">2</td><td class="n">34 min</td><td class="n">2</td><td class="n">0</td><td class="n">0</td></tr>
+      <tr><td>NorthStar Roadways</td><td class="n">5</td><td class="n">1</td><td class="n">24 min</td><td class="n">1</td><td class="n">0</td><td class="n">0</td></tr>
+    </table>
+    </div>
+    <div class="src">carrier.scorecard (grace = facilities.checkin_grace_min; slip rounded before comparing)</div>
+  </section>
+
+  <div class="decision"><b>Decision this drives:</b> which carriers to review, where to ask for earlier ETA updates, and, once
+    weeks of data exist, compliance terms with carriers (Descartes and C3 offer carrier report cards for the same purpose).</div>
+
+  <details class="sources"><summary>Where every number comes from</summary>
+    <ul>
+      <li>Shipments, carriers, ETAs: <code>shipments</code>, <code>carriers</code>, <code>v_latest_eta</code>.</li>
+      <li>No-shows: <code>appointments.appointment_status = 'NO_SHOW'</code>. Arrivals: <code>facility_checkins.arrival_state</code>.</li>
+    </ul>
+  </details>
+  <footer class="foot">Static mockup, round 3 research. Numbers from the 4 Aug 2026 seed (see query-results.txt).</footer>
+</div>
+<script src="analytics.js"></script>
+</body>
+</html>

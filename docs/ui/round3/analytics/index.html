@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SetuHaul Analytics</title>
+<link rel="stylesheet" href="analytics.css">
+<style>
+  .screen-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .screen-list a { display: grid; grid-template-columns: 28px 1fr auto; gap: 4px 12px; align-items: baseline;
+    text-decoration: none; color: inherit; background: var(--card); border-radius: 10px; box-shadow: 0 0 0 1px var(--ring); padding: 14px 16px; }
+  .screen-list a:hover { box-shadow: 0 0 0 1px var(--accent); }
+  .screen-list .num { color: var(--muted); font-family: var(--mono); font-size: 13px; }
+  .screen-list .t { font-weight: 600; }
+  .screen-list .q { grid-column: 2 / 3; color: var(--ink-2); font-size: 14px; }
+  .screen-list .who { grid-column: 2 / 3; color: var(--muted); font-size: 13px; }
+  .screen-list .fig { grid-row: 1 / span 3; grid-column: 3; text-align: right; font-size: 13px; color: var(--ink-2); }
+  .screen-list .fig b { display: block; font-size: 22px; color: var(--ink); font-weight: 600; }
+  .first { font-size: 12px; color: var(--accent-ink); font-weight: 600; margin-left: 6px; }
+  @media (max-width: 520px) { .screen-list .fig { grid-row: auto; grid-column: 2; text-align: left; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="index.html">SetuHaul · Driver exceptions</a>
+    <span class="ctx">Customer analytics · round 3 mockups</span>
+    <span class="spacer"></span>
+    <button class="theme" type="button">Light / dark</button>
+  </div>
+  <nav class="screens" aria-label="Analytics screens"></nav>
+
+  <header class="page">
+    <h1>What the driver exception service does for SetuHaul</h1>
+    <p class="q">Seven calm screens for facility managers, ops heads and leadership. Every number is a real query
+      result on the 4 Aug 2026 seed or a recorded run in <code>eval/results/</code>. Numbers that need the service
+      to run first are marked <span class="live">live after service runs</span>.</p>
+  </header>
+
+  <ul class="screen-list">
+    <li><a href="01-executive.html"><span class="num">01</span><span class="t">Overview <span class="first">BUILD FIRST</span></span>
+      <span class="q">Are late trucks getting a safe new slot without extra staff, and is anything stuck now?</span>
+      <span class="who">Ops head, leadership</span><span class="fig"><b>3</b>trucks stuck in yard</span></a></li>
+    <li><a href="06-integrity.html"><span class="num">06</span><span class="t">Integrity and audit <span class="first">BUILD FIRST</span></span>
+      <span class="q">Can we trust it never promises one slot to two trucks?</span>
+      <span class="who">Leadership, IT and audit</span><span class="fig"><b>0</b>double bookings in 335 races</span></a></li>
+    <li><a href="02-docks.html"><span class="num">02</span><span class="t">Docks and capacity</span>
+      <span class="q">Where is dock capacity free, lost or tight today?</span>
+      <span class="who">Facility manager, shift manager</span><span class="fig"><b>16%</b>rest-of-day booked</span></a></li>
+    <li><a href="03-exceptions.html"><span class="num">03</span><span class="t">Delays and reasons</span>
+      <span class="q">How late are inbound trucks, and why?</span>
+      <span class="who">Ops head, transport planner</span><span class="fig"><b>7</b>late past grace</span></a></li>
+    <li><a href="04-conversations.html"><span class="num">04</span><span class="t">Conversations</span>
+      <span class="q">Do drivers get a usable answer quickly, in their language?</span>
+      <span class="who">Ops head, service owner</span><span class="fig"><b>98.9%</b>facts read correctly</span></a></li>
+    <li><a href="05-escalations.html"><span class="num">05</span><span class="t">Hand-offs to people</span>
+      <span class="q">What reaches a person, why, and does it reach someone who can act?</span>
+      <span class="who">Shift manager, coordinator</span><span class="fig"><b>1 / 1</b>complete and delivered</span></a></li>
+    <li><a href="07-carriers.html"><span class="num">07</span><span class="t">Carriers and drivers</span>
+      <span class="q">Which carriers arrive as planned, which slip?</span>
+      <span class="who">Transport manager, procurement</span><span class="fig"><b>87 min</b>worst average slip</span></a></li>
+  </ul>
+
+  <div class="decision"><b>The one thing the data says:</b> at 10:15 three trucks have waited 50–115 minutes inside the
+    Jaipur gate with bookings that can no longer be met, while 47 of the 56 slots left today are free. The yard is full of
+    waiting because of matching, not capacity. That is the job the service does, and the Overview screen shows it.</div>
+
+  <footer class="foot">Static mockups (HTML, CSS, a few lines of vanilla JS; no libraries). Sources and the SQL for every
+    number: <code>analytics.md</code>, <code>queries.sql</code>, <code>query-results.txt</code>. Slot decisions are made by code; these screens only report them.</footer>
+</div>
+<script src="analytics.js"></script>
+</body>
+</html>

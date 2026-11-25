@@ -1,0 +1,293 @@
+# Results of queries.sql on the 4 Aug 2026 seed (clock 10:15).
+
+== exec.exceptions_reported
+  exceptions  duplicates_caught
+  ----------  -----------------
+  10          1                
+
+== exec.exception_status
+  exception_status      n
+  --------------------  -
+  NEEDS_INFORMATION     4
+  OPEN                  2
+  WAITING_CONFIRMATION  2
+  ESCALATED             1
+
+== exec.inbound_running_late
+  live_inbound  running_late  avg_slip_min_of_late
+  ------------  ------------  --------------------
+  18            13            40.0                
+
+== exec.yard_without_usable_booking
+  shipment_id  gate_in  booked  waited_so_far_min  queue_state             
+  -----------  -------  ------  -----------------  ------------------------
+  SHP1003      08:20    09:00   115                WAITING_EARLY           
+  SHP1004      09:25    09:00   50                 WAITING_LATE            
+  SHP1005      09:05    09:00   70                 WAITING_DOCK_UNAVAILABLE
+
+== exec.double_bookings [svc]
+  slots_with_two_active_claims
+  ----------------------------
+  0                           
+
+== exec.handled_by_service [svc, live data after service runs]
+  threads  resolved_without_person  escalated
+  -------  -----------------------  ---------
+  0                                          
+
+== dock.rest_of_day_utilisation [svc]
+  usable_slots  booked  utilisation
+  ------------  ------  -----------
+  56            9       0.1607     
+
+== dock.per_dock_day [svc]
+  facility_id  dock_code  dock_type  slots  booked  blocked
+  -----------  ---------  ---------  -----  ------  -------
+  FAC-JAI-01   D1         STANDARD   14     4       0      
+  FAC-JAI-01   D2         STANDARD   14     4       0      
+  FAC-JAI-01   D3         STANDARD   14     1       4      
+  FAC-JAI-01   D4         STANDARD   14     3       0      
+  FAC-JAI-01   D5         REEFER     14     2       4      
+  FAC-JAI-01   D6         HEAVY      9      1       0      
+  FAC-GGN-01   D1         STANDARD   9      0       0      
+  FAC-GGN-01   D2         STANDARD   9      0       0      
+  FAC-GGN-01   D3         REEFER     9      0       0      
+
+== dock.slot_grid [svc]
+  dock_code  start  cell
+  ---------  -----  ----
+  D1         08:00  .   
+  D1         09:00  B   
+  D1         10:00  B   
+  D1         11:00  B   
+  D1         12:00  B   
+  D1         13:00  .   
+  D1         14:00  .   
+  D1         15:00  .   
+  D1         16:00  .   
+  D1         17:00  .   
+  D1         18:00  .   
+  D1         19:00  .   
+  D1         20:00  .   
+  D1         21:00  .   
+  D2         08:00  B   
+  D2         09:00  B   
+  D2         10:00  .   
+  D2         11:00  B   
+  D2         12:00  .   
+  D2         13:00  .   
+  D2         14:00  .   
+  D2         15:00  .   
+  D2         16:00  .   
+  D2         17:00  .   
+  D2         18:00  B   
+  D2         19:00  .   
+  D2         20:00  .   
+  D2         21:00  .   
+  D3         08:00  .   
+  D3         09:00  X   
+  D3         10:00  X   
+  D3         11:00  X   
+  D3         12:00  X   
+  D3         13:00  .   
+  D3         14:00  .   
+  D3         15:00  .   
+  D3         16:00  .   
+  D3         17:00  .   
+  D3         18:00  .   
+  D3         19:00  .   
+  D3         20:00  .   
+  D3         21:00  .   
+  D4         08:00  .   
+  D4         09:00  .   
+  D4         10:00  B   
+  D4         11:00  B   
+  D4         12:00  B   
+  D4         13:00  .   
+  D4         14:00  .   
+  D4         15:00  .   
+  D4         16:00  .   
+  D4         17:00  .   
+  D4         18:00  .   
+  D4         19:00  .   
+  D4         20:00  .   
+  D4         21:00  .   
+  D5         08:00  .   
+  D5         09:00  .   
+  D5         10:00  .   
+  D5         11:00  B   
+  D5         12:00  .   
+  D5         13:00  .   
+  D5         14:00  .   
+  D5         15:00  .   
+  D5         16:00  .   
+  D5         17:00  B   
+  D5         18:00  X   
+  D5         19:00  X   
+  D5         20:00  X   
+  D5         21:00  X   
+  D6         08:00  .   
+  D6         09:30  .   
+  D6         11:00  B   
+  D6         12:30  .   
+  D6         14:00  .   
+  D6         15:30  .   
+  D6         17:00  .   
+  D6         18:30  .   
+  D6         20:00  .   
+
+== dock.outage_hours
+  dock_code  event_type          hours  reason                                                
+  ---------  ------------------  -----  ------------------------------------------------------
+  D5         MAINTENANCE         4.0    Planned refrigeration power maintenance               
+  D3         BREAKDOWN           3.75   Hydraulic dock leveller failure                       
+  D2         CAPACITY_REDUCTION  1.33   Unload overrun from prior shift reduced turnover speed
+
+== dock.turn_time
+  shipment_id  gate_to_gate_min  yard_wait_min  unload_min
+  -----------  ----------------  -------------  ----------
+  SHP1001      75.0              20.0           42.0      
+
+== exc.by_type
+  exception_type  n  avg_delay_min
+  --------------  -  -------------
+  DELAY           4  64.0         
+  TRAFFIC         2  60.0         
+  UNKNOWN         1  45.0         
+  EARLY_ARRIVAL   1  0.0          
+  BREAKDOWN       1  85.0         
+
+== exc.delay_reason_codes
+  reason         trucks
+  -------------  ------
+  TRAFFIC        5     
+  ROUTE_ISSUE    1     
+  OTHER          1     
+  LOADING_DELAY  1     
+  BREAKDOWN      1     
+
+== exc.slip_per_truck
+  shipment_id  priority_code  required_dock_type  slip_min
+  -----------  -------------  ------------------  --------
+  SHP1016      HIGH           HEAVY               90      
+  SHP1012      NORMAL         STANDARD            85      
+  SHP1014      CRITICAL       STANDARD            70      
+  SHP1006      HIGH           STANDARD            60      
+  SHP1013      NORMAL         STANDARD            60      
+  SHP1015      HIGH           REEFER              60      
+  SHP1004      NORMAL         STANDARD            35      
+  SHP1017      LOW            STANDARD            30      
+  SHP1005      HIGH           STANDARD            10      
+  SHP1009      CRITICAL       STANDARD            5       
+  SHP1010      HIGH           REEFER              5       
+  SHP1011      NORMAL         HEAVY               5       
+  SHP1002      HIGH           STANDARD            3       
+
+== exc.severity
+  severity_code  n
+  -------------  -
+  CRITICAL       1
+  HIGH           4
+  MEDIUM         3
+  LOW            1
+
+== exc.eta_confidence
+  eta_confidence  trucks
+  --------------  ------
+  HIGH            9     
+  LOW             2     
+
+== conv.seed_threads_by_status
+  thread_status          n
+  ---------------------  -
+  OPEN                   5
+  WAITING_FOR_DRIVER     3
+  WAITING_FOR_WAREHOUSE  2
+  ESCALATED              1
+  CLOSED                 1
+
+== conv.seed_needs_human_review
+  flagged  duplicates  driver_msgs
+  -------  ----------  -----------
+  2        1           12         
+
+== conv.turns_and_clarifications [svc, live data after service runs]
+  threads  avg_turns  max_clarifications
+  -------  ---------  ------------------
+  0                                     
+
+== conv.language_mix [svc, live data after service runs]
+  (0 rows)
+
+== conv.input_mode [svc, live data after service runs]
+  (0 rows)
+
+== conv.reply_check [svc, live data after service runs]
+  (0 rows)
+
+== esc.by_reason [svc, live data after service runs]
+  (0 rows)
+
+== esc.time_to_pickup [svc, live data after service runs]
+  (0 rows)
+
+== esc.seed_ops_messages
+  channel  delivery_status  n
+  -------  ---------------  -
+  EMAIL    DELIVERED        1
+  EMAIL    FAILED           1
+  EMAIL    QUEUED           1
+  EMAIL    SENT             1
+  SMS      DELIVERED        1
+
+== esc.contact_reachability
+  facility_id  contact_role             active_flag  has_email  has_phone
+  -----------  -----------------------  -----------  ---------  ---------
+  FAC-GGN-01   WAREHOUSE_COORDINATOR    1            1          1        
+  FAC-GGN-01   NIGHT_SHIFT_COORDINATOR  1            0          1        
+  FAC-JAI-01   WAREHOUSE_COORDINATOR    1            1          1        
+  FAC-JAI-01   GATE_SUPERVISOR          1            1          1        
+  FAC-JAI-01   SHIFT_MANAGER            1            1          1        
+
+== audit.invariants [svc]
+  two_claims_one_slot  two_live_appts_one_slot  two_current_appts_one_shipment  orphan_booking_claims  unclaimed_live_appts  two_active_holds
+  -------------------  -----------------------  ------------------------------  ---------------------  --------------------  ----------------
+  0                    0                        0                               0                      0                     0               
+
+== audit.claims [svc]
+  claim_kind  claim_status  n   overrun_claims
+  ----------  ------------  --  --------------
+  BOOKING     ACTIVE        15  1             
+
+== audit.idempotent_replays [svc, live data after service runs]
+  (0 rows)
+
+== audit.hold_outcomes [svc, live data after service runs]
+  (0 rows)
+
+== audit.seed_rule_breaks
+  appointment_id  shipment_id  dock_code  start  expected_unload_min  slot_min  appointment_status  
+  --------------  -----------  ---------  -----  -------------------  --------  --------------------
+  APT1013A        SHP1013      D2         11:00  60                   60        PENDING_CONFIRMATION
+  APT1014A        SHP1014      D1         11:00  75                   60        PENDING_CONFIRMATION
+
+== carrier.scorecard
+  carrier_name               shipments  late_beyond_grace  avg_slip_min  exceptions  cancelled  no_shows
+  -------------------------  ---------  -----------------  ------------  ----------  ---------  --------
+  Aravali Freight Lines      6          2                  37            3           0          1       
+  BlueRoute Logistics        5          2                  87            2           2          0       
+  Shakti Transport Services  5          2                  34            2           0          0       
+  NorthStar Roadways         5          1                  24            1           0          0       
+
+== carrier.arrival_state
+  arrival_state  n
+  -------------  -
+  EARLY          2
+  LATE           2
+  ON_TIME        1
+
+== carrier.eta_honesty
+  shipment_id  driver_id  carrier_name        eta_confidence  delay_reason_code
+  -----------  ---------  ------------------  --------------  -----------------
+  SHP1013      DRV013     NorthStar Roadways  LOW             OTHER            
+  SHP1017      DRV001     NorthStar Roadways  LOW             TRAFFIC          

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hand-offs</title>
+<link rel="stylesheet" href="analytics.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="index.html">SetuHaul · Driver exceptions</a>
+    <span class="ctx">Jaipur and Gurugram · Tue 4 Aug 2026</span>
+    <span class="spacer"></span>
+    <button class="theme" type="button">Light / dark</button>
+  </div>
+  <nav class="screens" aria-label="Analytics screens"></nav>
+
+  <header class="page">
+    <h1>Hand-offs to people</h1>
+    <p class="q">What does the service pass to a person, why, and does it reach someone who can act?</p>
+    <p class="who">For: shift manager, warehouse coordinator · Opened: every shift; weekly for reasons</p>
+  </header>
+
+  <section class="kpis">
+    <div class="tile">
+      <div class="label">Hand-offs with a complete record</div>
+      <div class="value">1 <small>of 1</small></div>
+      <div class="note">summary, facts, reason and recommended action all present</div>
+      <div class="src">metrics.json L6 escalations.share_correct = 1.0 · live: handoffs.record_json</div>
+    </div>
+    <div class="tile">
+      <div class="label">Reached a named person</div>
+      <div class="value">1 <small>of 1</small></div>
+      <div class="note">0 fell back to the ops queue</div>
+      <div class="src">handoffs.delivery_status · metrics.json to_ops_queue = 0</div>
+    </div>
+    <div class="tile">
+      <div class="label">Before: hand-off emails that failed</div>
+      <div class="value">1 <small>of 5</small></div>
+      <div class="note"><code>OM004</code>, the urgent reefer case for <code>SHP1015</code>. 1 more still QUEUED (<code>OM002</code>).</div>
+      <div class="src">esc.seed_ops_messages</div>
+    </div>
+    <div class="tile">
+      <div class="label">Minutes until someone takes it</div>
+      <div class="value">–</div>
+      <div class="note">needs a "Take" button that sets <code>handoffs.taken_at</code></div>
+      <div class="src">esc.time_to_pickup <span class="live">live after service runs</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Hand-off log</h2>
+    <p class="sub">One row per hand-off. Reason and urgency are set by code rules, not by the model.</p>
+    <div class="scroll">
+    <table class="tbl">
+      <tr><th>When</th><th>Shipment</th><th>Reason</th><th>Urgency</th><th>To</th><th>Delivered</th><th>Taken</th></tr>
+      <tr><td>16:30</td><td><code>SHP1015</code> dairy, reefer</td><td>PERISHABLE_URGENT: D5 maintenance 18:00–22:00, ETA 18:30</td><td><span class="st bad">Urgent</span></td><td>Shift manager (<code>CON003</code>)</td><td><span class="st good">Delivered</span></td><td>–</td></tr>
+    </table>
+    </div>
+    <div class="src">handoffs (L6 run, metrics.json and demo-run2/L6-no-feasible-slot.md)</div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Why cases reach a person <span class="live">live after service runs</span></h2>
+      <p class="sub">Count per <code>EscalationReason</code>. The full list is fixed in code (contracts.py)</p>
+      <table class="tbl">
+        <tr><th>Reason</th><th class="n">Count</th></tr>
+        <tr><td>Perishable, no usable slot</td><td class="n">1</td></tr>
+        <tr><td>No feasible slot today</td><td class="n">0</td></tr>
+        <tr><td>Only options need approval (after 21:00)</td><td class="n">0</td></tr>
+        <tr><td>Records contradict each other</td><td class="n">0</td></tr>
+        <tr><td>Shipment not identified after 2 questions</td><td class="n">0</td></tr>
+        <tr><td>Safety words from the driver</td><td class="n">0</td></tr>
+        <tr><td>Assistant could not process the message</td><td class="n">0</td></tr>
+        <tr><td>Driver asked for a person</td><td class="n">0</td></tr>
+      </table>
+      <div class="src">esc.by_reason (counts from the six recorded scenarios)</div>
+    </section>
+
+    <section class="card">
+      <h2>Who a hand-off can reach</h2>
+      <p class="sub">Active facility contacts and how to reach them</p>
+      <table class="tbl">
+        <tr><th>Facility</th><th>Role</th><th>Email</th><th>Phone</th></tr>
+        <tr><td>Jaipur</td><td>Shift manager</td><td>✓</td><td>✓</td></tr>
+        <tr><td>Jaipur</td><td>Warehouse coordinator</td><td>✓</td><td>✓</td></tr>
+        <tr><td>Jaipur</td><td>Gate supervisor</td><td>✓</td><td>✓</td></tr>
+        <tr><td>Gurugram</td><td>Warehouse coordinator</td><td>✓</td><td>✓</td></tr>
+        <tr><td>Gurugram</td><td>Night shift coordinator</td><td><span class="st warn">missing</span></td><td>✓</td></tr>
+      </table>
+      <p style="font-size:13px;color:var(--ink-2);margin:10px 0 0">Jaipur has no night role. From 18:00 (our U3 assumption) code routes every Jaipur hand-off to the ops queue, flagged, instead of a named person. Jaipur is open until 22:00.</p>
+      <div class="src">esc.contact_reachability · escalation.py AFTER_HOURS_FROM = 18:00</div>
+    </section>
+  </div>
+
+  <div class="decision"><b>Decision this drives:</b> who must be on call each shift, which contact records to fix (Gurugram
+    night email, a Jaipur night role), and which hand-off reasons are frequent enough to automate next.</div>
+
+  <details class="sources"><summary>Where every number comes from</summary>
+    <ul>
+      <li><code>handoffs</code> table (migration 001): reason_code, urgency, recipient_contact_id, delivery_status, record_json, taken_at.</li>
+      <li>Completeness rule: <code>evaluation/metrics.py escalation_quality</code> (REQUIRED_RECORD_KEYS, reachable recipient, perishable ⇒ URGENT).</li>
+      <li>Pre-service: <code>operational_messages</code> OM001–OM005.</li>
+    </ul>
+  </details>
+  <footer class="foot">Static mockup, round 3 research.</footer>
+</div>
+<script src="analytics.js"></script>
+</body>
+</html>

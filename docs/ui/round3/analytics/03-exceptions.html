@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delays and Reasons</title>
+<link rel="stylesheet" href="analytics.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="index.html">SetuHaul · Driver exceptions</a>
+    <span class="ctx">Jaipur Distribution Centre · Tue 4 Aug 2026 · as of 10:15 IST</span>
+    <span class="spacer"></span>
+    <button class="theme" type="button">Light / dark</button>
+  </div>
+  <nav class="screens" aria-label="Analytics screens"></nav>
+
+  <header class="page">
+    <h1>Delays and reasons</h1>
+    <p class="q">How late are inbound trucks, why, and which late trucks matter most?</p>
+    <p class="who">For: ops head, transport planner · Opened: mid-shift and in the weekly carrier review</p>
+  </header>
+
+  <section class="kpis">
+    <div class="tile">
+      <div class="label">Late beyond the 30-min grace</div>
+      <div class="value">7 <small>of 18 live</small></div>
+      <div class="note">13 slipped at all; 6 by 10 min or less</div>
+      <div class="src">exc.slip_per_truck · facilities.checkin_grace_min</div>
+    </div>
+    <div class="tile">
+      <div class="label">Top reason given</div>
+      <div class="value">Traffic</div>
+      <div class="note">5 of 9 delayed trucks that gave a reason</div>
+      <div class="src">exc.delay_reason_codes (v_latest_eta)</div>
+    </div>
+    <div class="tile">
+      <div class="label">High or critical severity</div>
+      <div class="value">5 <small>of 9</small></div>
+      <div class="note">1 critical: <code>SHP1014</code> hospital consumables</div>
+      <div class="src">exc.severity</div>
+    </div>
+    <div class="tile">
+      <div class="label">Vague ETAs</div>
+      <div class="value">2 <small>of 11</small></div>
+      <div class="note">LOW confidence: "late by one hour" (<code>SHP1013</code>), "around 12:45" (<code>SHP1017</code>)</div>
+      <div class="src">exc.eta_confidence · carrier.eta_honesty</div>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Minutes behind plan, per live truck</h2>
+      <p class="sub">Effective ETA minus original ETA. Blue = past the 30-min check-in grace. Dashed line = grace.</p>
+      <div class="bars">
+        <span class="name"><code>SHP1016</code> heavy</span><div class="track" data-tip="SHP1016 · HIGH · heavy · 90 min late · ROUTE_ISSUE"><div class="fill on" style="width:90%"></div><span class="refline" style="left:30%"></span></div><span class="fig">90</span>
+        <span class="name"><code>SHP1012</code></span><div class="track" data-tip="SHP1012 · NORMAL · 85 min late · BREAKDOWN (tyre)"><div class="fill on" style="width:85%"></div><span class="refline" style="left:30%"></span></div><span class="fig">85</span>
+        <span class="name"><code>SHP1014</code> critical</span><div class="track" data-tip="SHP1014 · CRITICAL · 70 min late · LOADING_DELAY"><div class="fill on" style="width:70%"></div><span class="refline" style="left:30%"></span></div><span class="fig">70</span>
+        <span class="name"><code>SHP1006</code></span><div class="track" data-tip="SHP1006 · HIGH · medical devices · 60 min late · TRAFFIC"><div class="fill on" style="width:60%"></div><span class="refline" style="left:30%"></span></div><span class="fig">60</span>
+        <span class="name"><code>SHP1013</code></span><div class="track" data-tip="SHP1013 · NORMAL · 60 min late · OTHER, LOW confidence"><div class="fill on" style="width:60%"></div><span class="refline" style="left:30%"></span></div><span class="fig">60</span>
+        <span class="name"><code>SHP1015</code> reefer</span><div class="track" data-tip="SHP1015 · HIGH · dairy, reefer · 60 min late · TRAFFIC"><div class="fill on" style="width:60%"></div><span class="refline" style="left:30%"></span></div><span class="fig">60</span>
+        <span class="name"><code>SHP1004</code></span><div class="track" data-tip="SHP1004 · NORMAL · 35 min late · TRAFFIC · already in yard"><div class="fill on" style="width:35%"></div><span class="refline" style="left:30%"></span></div><span class="fig">35</span>
+        <span class="name"><code>SHP1017</code></span><div class="track" data-tip="SHP1017 · LOW · 30 min late (inside grace)"><div class="fill" style="width:30%"></div><span class="refline" style="left:30%"></span></div><span class="fig">30</span>
+        <span class="name"><code>SHP1005</code></span><div class="track" data-tip="SHP1005 · 10 min"><div class="fill" style="width:10%"></div><span class="refline" style="left:30%"></span></div><span class="fig">10</span>
+        <span class="name">4 more</span><div class="track" data-tip="SHP1009, SHP1010, SHP1011: 5 min · SHP1002: 3 min"><div class="fill" style="width:5%"></div><span class="refline" style="left:30%"></span></div><span class="fig">≤ 5</span>
+      </div>
+      <div class="src">exc.slip_per_truck</div>
+    </section>
+
+    <section class="card">
+      <h2>Why trucks say they are late</h2>
+      <p class="sub">Latest driver-declared reason, delayed trucks only</p>
+      <div class="bars">
+        <span class="name">Traffic</span><div class="track"><div class="fill on" style="width:100%"></div></div><span class="fig">5</span>
+        <span class="name">Breakdown</span><div class="track"><div class="fill" style="width:20%"></div></div><span class="fig">1</span>
+        <span class="name">Loading delay</span><div class="track"><div class="fill" style="width:20%"></div></div><span class="fig">1</span>
+        <span class="name">Route issue</span><div class="track"><div class="fill" style="width:20%"></div></div><span class="fig">1</span>
+        <span class="name">Other</span><div class="track"><div class="fill" style="width:20%"></div></div><span class="fig">1</span>
+      </div>
+      <div class="src">exc.delay_reason_codes</div>
+
+      <h2 style="margin-top:22px">Exceptions by type</h2>
+      <table class="tbl">
+        <tr><th>Type</th><th class="n">Count</th><th class="n">Avg delay</th></tr>
+        <tr><td>Delay</td><td class="n">4</td><td class="n">64 min</td></tr>
+        <tr><td>Traffic</td><td class="n">2</td><td class="n">60 min</td></tr>
+        <tr><td>Breakdown</td><td class="n">1</td><td class="n">85 min</td></tr>
+        <tr><td>Unknown shipment</td><td class="n">1</td><td class="n">45 min</td></tr>
+        <tr><td>Early arrival</td><td class="n">1</td><td class="n">0 min</td></tr>
+      </table>
+      <div class="src">exc.by_type (duplicate EXC009 excluded)</div>
+    </section>
+  </div>
+
+  <div class="decision"><b>Decision this drives:</b> which carriers and lanes to raise in the weekly review (traffic is
+    5 of 9 stated reasons), and whether to offer later slots earlier in the day. Priority between late trucks is a code rule (decision register §7), shown here, not set here.</div>
+
+  <details class="sources"><summary>Where every number comes from</summary>
+    <ul>
+      <li>Effective ETA: <code>v_latest_eta</code> (latest eta_updates row, else shipments.latest_eta_ts, else original).</li>
+      <li>Grace: <code>facilities.checkin_grace_min</code> = 30 at Jaipur. Slip rounded to whole minutes before comparing.</li>
+      <li>Exceptions and severity: <code>driver_exceptions</code>, DUPLICATE status excluded.</li>
+    </ul>
+  </details>
+  <footer class="foot">Static mockup, round 3 research. Numbers from the 4 Aug 2026 seed (see query-results.txt).</footer>
+</div>
+<script src="analytics.js"></script>
+</body>
+</html>

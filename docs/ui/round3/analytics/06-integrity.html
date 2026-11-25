@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integrity and Audit</title>
+<link rel="stylesheet" href="analytics.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="index.html">SetuHaul · Driver exceptions</a>
+    <span class="ctx">Concurrency proof generated 24 Nov 2026 18:27 · seed 4 Aug 2026</span>
+    <span class="spacer"></span>
+    <button class="theme" type="button">Light / dark</button>
+  </div>
+  <nav class="screens" aria-label="Analytics screens"></nav>
+
+  <header class="page">
+    <h1>Integrity and audit</h1>
+    <p class="q">Can we trust it never promises one slot to two trucks, even when many drivers press "book" at once or retry?</p>
+    <p class="who">For: leadership, IT and audit, facility manager · Opened: before go-live, monthly, after any incident</p>
+  </header>
+
+  <section class="kpis">
+    <div class="tile hero">
+      <div class="label">Slots promised twice</div>
+      <div class="value">0</div>
+      <div class="note">in 335 concurrent race runs <span class="st good">holds</span></div>
+      <div class="src">integrity.json total_runs, total_conflicts</div>
+    </div>
+    <div class="tile">
+      <div class="label">Booking rules that must always hold</div>
+      <div class="value">7 <small>of 7</small></div>
+      <div class="note">checked after every run; 6 re-checked live on the database</div>
+      <div class="src">integrity.json invariants · audit.invariants</div>
+    </div>
+    <div class="tile">
+      <div class="label">Retries that made a second booking</div>
+      <div class="value">0</div>
+      <div class="note">25 runs × 21 identical requests: 1 hold and 1 booking each time</div>
+      <div class="src">integrity.json retries_and_duplicates</div>
+    </div>
+    <div class="tile">
+      <div class="label">Previous assistant's bookings that broke a rule</div>
+      <div class="value">1 <small>of 2</small></div>
+      <div class="note"><code>APT1014A</code>: 21,000 kg on a 20,000 kg dock, 75-min unload into a taken slot. Ours: 0.</div>
+      <div class="src">audit.seed_rule_breaks · metrics.json bookings_breaking_a_rule = 0</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Race tests</h2>
+    <p class="sub">Each race starts many drivers at the same instant on the same capacity. Blue = the one request that won.</p>
+    <div class="scroll">
+    <table class="tbl">
+      <tr><th>Race</th><th class="n">Drivers</th><th class="n">Runs</th><th style="min-width:180px">Outcome</th><th class="n">Double bookings</th></tr>
+      <tr><td>50 trucks book D4 13:00 at once</td><td class="n">50</td><td class="n">10</td>
+        <td><div class="seg"><span class="on" style="flex:10" data-tip="10 confirmed (1 per run)"></span><span style="flex:490" data-tip="490 told TAKEN_BY_OTHER"></span></div><span style="font-size:12.5px;color:var(--ink-2)">10 booked · 490 told "taken"</span></td><td class="n"><span class="st good">0</span></td></tr>
+      <tr><td>10 trucks book D4 13:00 at once</td><td class="n">10</td><td class="n">100</td>
+        <td><div class="seg"><span class="on" style="flex:100" data-tip="100 confirmed (1 per run)"></span><span style="flex:900" data-tip="900 told TAKEN_BY_OTHER"></span></div><span style="font-size:12.5px;color:var(--ink-2)">100 booked · 900 told "taken"</span></td><td class="n"><span class="st good">0</span></td></tr>
+      <tr><td>75-min truck (2 slots) vs two 45-min trucks</td><td class="n">3</td><td class="n">100</td>
+        <td><div class="seg"><span class="on" style="flex:23" data-tip="long truck won both slots: 23"></span><span style="flex:77" data-tip="short trucks won: 77"></span></div><span style="font-size:12.5px;color:var(--ink-2)">long truck 23 · short trucks 77, never a mix</span></td><td class="n"><span class="st good">0</span></td></tr>
+      <tr><td>Confirm 1 s before the hold expires</td><td class="n">2</td><td class="n">100</td>
+        <td><div class="seg"><span class="on" style="flex:22" data-tip="A confirmed, B told taken: 22"></span><span style="flex:78" data-tip="A expired, B got the hold: 78"></span></div><span style="font-size:12.5px;color:var(--ink-2)">A booked 22 · A expired, B held 78</span></td><td class="n"><span class="st good">0</span></td></tr>
+      <tr><td>Same request sent 21 times</td><td class="n">21</td><td class="n">25</td>
+        <td><span style="font-size:12.5px;color:var(--ink-2)">exactly 1 hold and 1 booking in all 25 runs</span></td><td class="n"><span class="st good">0</span></td></tr>
+    </table>
+    </div>
+    <div class="src">eval/results/integrity.json races.* (make integrity)</div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Live database check</h2>
+      <p class="sub">The same counts, run on the working database. Every one must be 0.</p>
+      <table class="tbl">
+        <tr><td>Slots with two active claims</td><td class="n"><span class="st good">0</span></td></tr>
+        <tr><td>Slots with two live appointments</td><td class="n"><span class="st good">0</span></td></tr>
+        <tr><td>Shipments with two current appointments</td><td class="n"><span class="st good">0</span></td></tr>
+        <tr><td>Booking claims with no live appointment</td><td class="n"><span class="st good">0</span></td></tr>
+        <tr><td>Live appointments with no claim</td><td class="n"><span class="st good">0</span></td></tr>
+        <tr><td>Shipments holding two options</td><td class="n"><span class="st good">0</span></td></tr>
+      </table>
+      <div class="src">audit.invariants (= evaluation/metrics.py allocation_integrity) · 15 active claims, 1 an overrun (D11)</div>
+    </section>
+
+    <section class="card">
+      <h2>Duplicates and retries caught</h2>
+      <p class="sub">Same driver text resent, or the same request retried</p>
+      <table class="tbl">
+        <tr><td><code>MSG015</code> resent 2 s after <code>MSG001</code> (THR009 vs THR001)</td><td class="n">caught</td></tr>
+        <tr><td><code>EXC009</code> marked DUPLICATE of <code>EXC001</code></td><td class="n">caught</td></tr>
+        <tr><td>Idempotent replays <span class="live">live after service runs</span></td><td class="n">–</td></tr>
+        <tr><td>Holds expired / released <span class="live">live after service runs</span></td><td class="n">–</td></tr>
+      </table>
+      <div class="src">conv.seed_needs_human_review (is_duplicate) · audit.idempotent_replays · audit.hold_outcomes</div>
+    </section>
+  </div>
+
+  <div class="decision"><b>Decision this drives:</b> sign-off to switch the service on for real bookings, and the evidence pack
+    for audit. The guarantee comes from the database (one active claim per slot, a unique index), not from the model.</div>
+
+  <details class="sources"><summary>Where every number comes from</summary>
+    <ul>
+      <li><code>eval/results/integrity.json</code>: 5 races, 335 runs, 0 conflicts, 7 invariants (make integrity).</li>
+      <li><code>ux_active_claim_per_slot</code>: partial unique index on <code>slot_claims(slot_id) WHERE claim_status = 'ACTIVE'</code> (migration 001).</li>
+      <li>Rule breaks of the previous assistant: <code>metrics.json previous_assistant_rule_breaks</code> (OVERWEIGHT, NEXT_SLOT_UNAVAILABLE).</li>
+    </ul>
+  </details>
+  <footer class="foot">Static mockup, round 3 research.</footer>
+</div>
+<script src="analytics.js"></script>
+</body>
+</html>

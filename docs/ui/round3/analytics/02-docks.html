@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dock Utilisation</title>
+<link rel="stylesheet" href="analytics.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="index.html">SetuHaul · Driver exceptions</a>
+    <span class="ctx">Jaipur Distribution Centre · Tue 4 Aug 2026 · as of 10:15 IST</span>
+    <span class="spacer"></span>
+    <button class="theme" type="button">Light / dark</button>
+  </div>
+  <nav class="screens" aria-label="Analytics screens"></nav>
+
+  <header class="page">
+    <h1>Docks and capacity</h1>
+    <p class="q">Where is dock capacity free, lost or tight today, and which bookings sit on a dock that cannot take them?</p>
+    <p class="who">For: facility manager, shift manager · Opened: shift start, after any dock event</p>
+  </header>
+
+  <section class="kpis">
+    <div class="tile">
+      <div class="label">Rest-of-day utilisation</div>
+      <div class="value">16%</div>
+      <div class="note">9 of 56 usable slots booked, 10:15–22:00</div>
+      <div class="src">dock.rest_of_day_utilisation</div>
+    </div>
+    <div class="tile">
+      <div class="label">Dock hours lost to outages</div>
+      <div class="value">7.75 <small>h</small></div>
+      <div class="note">D5 maintenance 4.0 h · D3 breakdown 3.75 h. D2 ran slow 1.33 h.</div>
+      <div class="src">dock.outage_hours</div>
+    </div>
+    <div class="tile">
+      <div class="label">Bookings on a broken dock</div>
+      <div class="value">1</div>
+      <div class="note"><code>SHP1005</code> booked D3 09:00, D3 down since 09:15</div>
+      <div class="src">dock.slot_grid (D3 09:00 = X with an active claim)</div>
+    </div>
+    <div class="tile">
+      <div class="label">Gate-in to gate-out</div>
+      <div class="value">75 <small>min</small></div>
+      <div class="note">1 completed visit so far (<code>SHP1001</code>): 20 min yard wait, 42 min unload</div>
+      <div class="src">dock.turn_time</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Jaipur docks by hour</h2>
+    <p class="sub">Each block is one slot. Hover a block for its slot ID and who holds it. Slots that ended before 10:15 are faded.</p>
+    <div class="legend" style="margin-bottom:10px"><span><i class="on"></i>Booked</span><span><i class="free"></i>Free</span><span><i class="hatch"></i>Blocked or outage</span></div>
+    <div class="scroll">
+<div class="strip" style="grid-template-columns: 36px repeat(28, minmax(6px,1fr))">
+<span></span>
+<span class="colh" style="grid-column: span 2">08</span>
+<span class="colh" style="grid-column: span 2">09</span>
+<span class="colh" style="grid-column: span 2">10</span>
+<span class="colh" style="grid-column: span 2">11</span>
+<span class="colh" style="grid-column: span 2">12</span>
+<span class="colh" style="grid-column: span 2">13</span>
+<span class="colh" style="grid-column: span 2">14</span>
+<span class="colh" style="grid-column: span 2">15</span>
+<span class="colh" style="grid-column: span 2">16</span>
+<span class="colh" style="grid-column: span 2">17</span>
+<span class="colh" style="grid-column: span 2">18</span>
+<span class="colh" style="grid-column: span 2">19</span>
+<span class="colh" style="grid-column: span 2">20</span>
+<span class="colh" style="grid-column: span 2">21</span>
+<span class="rowh">D1</span>
+<span class="cell  past" style="grid-column: span 2" data-tip="D1 08:00–09:00 · SLOT-JAI-001 · free"></span>
+<span class="cell b past" style="grid-column: span 2" data-tip="D1 09:00–10:00 · SLOT-JAI-002 · booked SHP1003"></span>
+<span class="cell b" style="grid-column: span 2" data-tip="D1 10:00–11:00 · SLOT-JAI-003 · booked SHP1007"></span>
+<span class="cell b" style="grid-column: span 2" data-tip="D1 11:00–12:00 · SLOT-JAI-004 · booked SHP1014"></span>
+<span class="cell b" style="grid-column: span 2" data-tip="D1 12:00–13:00 · SLOT-JAI-005 · booked SHP1017"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D1 13:00–14:00 · SLOT-JAI-006 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D1 14:00–15:00 · SLOT-JAI-007 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D1 15:00–16:00 · SLOT-JAI-008 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D1 16:00–17:00 · SLOT-JAI-009 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D1 17:00–18:00 · SLOT-JAI-010 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D1 18:00–19:00 · SLOT-JAI-011 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D1 19:00–20:00 · SLOT-JAI-012 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D1 20:00–21:00 · SLOT-JAI-013 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D1 21:00–22:00 · SLOT-JAI-014 · free"></span>
+<span class="rowh">D2</span>
+<span class="cell b past" style="grid-column: span 2" data-tip="D2 08:00–09:00 · SLOT-JAI-015 · booked SHP1002"></span>
+<span class="cell b past" style="grid-column: span 2" data-tip="D2 09:00–10:00 · SLOT-JAI-016 · booked SHP1004"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D2 10:00–11:00 · SLOT-JAI-017 · free"></span>
+<span class="cell b" style="grid-column: span 2" data-tip="D2 11:00–12:00 · SLOT-JAI-018 · booked SHP1013"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D2 12:00–13:00 · SLOT-JAI-019 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D2 13:00–14:00 · SLOT-JAI-020 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D2 14:00–15:00 · SLOT-JAI-021 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D2 15:00–16:00 · SLOT-JAI-022 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D2 16:00–17:00 · SLOT-JAI-023 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D2 17:00–18:00 · SLOT-JAI-024 · free"></span>
+<span class="cell b" style="grid-column: span 2" data-tip="D2 18:00–19:00 · SLOT-JAI-025 · booked SHP1020"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D2 19:00–20:00 · SLOT-JAI-026 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D2 20:00–21:00 · SLOT-JAI-027 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D2 21:00–22:00 · SLOT-JAI-028 · free"></span>
+<span class="rowh">D3</span>
+<span class="cell  past" style="grid-column: span 2" data-tip="D3 08:00–09:00 · SLOT-JAI-029 · free"></span>
+<span class="cell x past" style="grid-column: span 2" data-tip="D3 09:00–10:00 · SLOT-JAI-030 · blocked: dock leveller breakdown 09:15–13:00 (DEVT001) · still booked by SHP1005"></span>
+<span class="cell x" style="grid-column: span 2" data-tip="D3 10:00–11:00 · SLOT-JAI-031 · blocked: dock leveller breakdown 09:15–13:00 (DEVT001)"></span>
+<span class="cell x" style="grid-column: span 2" data-tip="D3 11:00–12:00 · SLOT-JAI-032 · blocked: dock leveller breakdown 09:15–13:00 (DEVT001)"></span>
+<span class="cell x" style="grid-column: span 2" data-tip="D3 12:00–13:00 · SLOT-JAI-033 · blocked: dock leveller breakdown 09:15–13:00 (DEVT001)"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D3 13:00–14:00 · SLOT-JAI-034 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D3 14:00–15:00 · SLOT-JAI-035 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D3 15:00–16:00 · SLOT-JAI-036 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D3 16:00–17:00 · SLOT-JAI-037 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D3 17:00–18:00 · SLOT-JAI-038 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D3 18:00–19:00 · SLOT-JAI-039 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D3 19:00–20:00 · SLOT-JAI-040 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D3 20:00–21:00 · SLOT-JAI-041 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D3 21:00–22:00 · SLOT-JAI-042 · free"></span>
+<span class="rowh">D4</span>
+<span class="cell  past" style="grid-column: span 2" data-tip="D4 08:00–09:00 · SLOT-JAI-043 · free"></span>
+<span class="cell  past" style="grid-column: span 2" data-tip="D4 09:00–10:00 · SLOT-JAI-044 · free"></span>
+<span class="cell b" style="grid-column: span 2" data-tip="D4 10:00–11:00 · SLOT-JAI-045 · booked SHP1006"></span>
+<span class="cell b" style="grid-column: span 2" data-tip="D4 11:00–12:00 · SLOT-JAI-046 · booked SHP1009"></span>
+<span class="cell b" style="grid-column: span 2" data-tip="D4 12:00–13:00 · SLOT-JAI-047 · booked SHP1009 (overrun of 11:00)"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D4 13:00–14:00 · SLOT-JAI-048 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D4 14:00–15:00 · SLOT-JAI-049 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D4 15:00–16:00 · SLOT-JAI-050 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D4 16:00–17:00 · SLOT-JAI-051 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D4 17:00–18:00 · SLOT-JAI-052 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D4 18:00–19:00 · SLOT-JAI-053 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D4 19:00–20:00 · SLOT-JAI-054 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D4 20:00–21:00 · SLOT-JAI-055 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D4 21:00–22:00 · SLOT-JAI-056 · free"></span>
+<span class="rowh">D5</span>
+<span class="cell  past" style="grid-column: span 2" data-tip="D5 08:00–09:00 · SLOT-JAI-057 · free"></span>
+<span class="cell  past" style="grid-column: span 2" data-tip="D5 09:00–10:00 · SLOT-JAI-058 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D5 10:00–11:00 · SLOT-JAI-059 · free"></span>
+<span class="cell b" style="grid-column: span 2" data-tip="D5 11:00–12:00 · SLOT-JAI-060 · booked SHP1010"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D5 12:00–13:00 · SLOT-JAI-061 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D5 13:00–14:00 · SLOT-JAI-062 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D5 14:00–15:00 · SLOT-JAI-063 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D5 15:00–16:00 · SLOT-JAI-064 · free"></span>
+<span class="cell " style="grid-column: span 2" data-tip="D5 16:00–17:00 · SLOT-JAI-065 · free"></span>
+<span class="cell b" style="grid-column: span 2" data-tip="D5 17:00–18:00 · SLOT-JAI-066 · booked SHP1015"></span>
+<span class="cell x" style="grid-column: span 2" data-tip="D5 18:00–19:00 · SLOT-JAI-067 · blocked: refrigeration maintenance 18:00–22:00 (DEVT002)"></span>
+<span class="cell x" style="grid-column: span 2" data-tip="D5 19:00–20:00 · SLOT-JAI-068 · blocked: refrigeration maintenance 18:00–22:00 (DEVT002)"></span>
+<span class="cell x" style="grid-column: span 2" data-tip="D5 20:00–21:00 · SLOT-JAI-069 · blocked: refrigeration maintenance 18:00–22:00 (DEVT002)"></span>
+<span class="cell x" style="grid-column: span 2" data-tip="D5 21:00–22:00 · SLOT-JAI-070 · blocked: refrigeration maintenance 18:00–22:00 (DEVT002)"></span>
+<span class="rowh">D6</span>
+<span class="cell  past" style="grid-column: span 3" data-tip="D6 08:00–09:30 · SLOT-JAI-071 · free"></span>
+<span class="cell " style="grid-column: span 3" data-tip="D6 09:30–11:00 · SLOT-JAI-072 · free"></span>
+<span class="cell b" style="grid-column: span 3" data-tip="D6 11:00–12:30 · SLOT-JAI-073 · booked SHP1011"></span>
+<span class="cell " style="grid-column: span 3" data-tip="D6 12:30–14:00 · SLOT-JAI-074 · free"></span>
+<span class="cell " style="grid-column: span 3" data-tip="D6 14:00–15:30 · SLOT-JAI-075 · free"></span>
+<span class="cell " style="grid-column: span 3" data-tip="D6 15:30–17:00 · SLOT-JAI-076 · free"></span>
+<span class="cell " style="grid-column: span 3" data-tip="D6 17:00–18:30 · SLOT-JAI-077 · free"></span>
+<span class="cell " style="grid-column: span 3" data-tip="D6 18:30–20:00 · SLOT-JAI-078 · free"></span>
+<span class="cell " style="grid-column: span 3" data-tip="D6 20:00–21:30 · SLOT-JAI-079 · free"></span>
+</div>
+    </div>
+    <p style="font-size:13px;color:var(--ink-2);margin:12px 0 0">D4 12:00 is held by <code>SHP1009</code>'s 75-minute unload running past its 11:00 slot (D11). D6 runs 90-minute heavy slots.</p>
+    <div class="src">dock.slot_grid · claims from slot_claims (migrations 001 + 002) · outages from dock_status_events</div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Whole day, per dock</h2>
+      <p class="sub">Booked share of each dock's slots; the hatched part is blocked</p>
+      <div class="bars">
+        <span class="name">D1 standard</span><div class="track" data-tip="D1: 4 booked, 0 blocked of 14"><div class="fill on" style="width:28.6%"></div></div><span class="fig">4 / 14</span>
+        <span class="name">D2 standard</span><div class="track" data-tip="D2: 4 booked, 0 blocked of 14"><div class="fill on" style="width:28.6%"></div></div><span class="fig">4 / 14</span>
+        <span class="name">D3 standard</span><div class="track" data-tip="D3: 4 of 14 blocked by the leveller breakdown; its 1 booking sits inside the outage"><div class="fill hatch" style="width:28.6%"></div></div><span class="fig">4 blocked</span>
+        <span class="name">D4 standard</span><div class="track" data-tip="D4: 3 booked of 14 (one is SHP1009's overrun)"><div class="fill on" style="width:21.4%"></div></div><span class="fig">3 / 14</span>
+        <span class="name">D5 reefer</span><div class="track" data-tip="D5: 2 booked, 4 blocked (maintenance 18:00–22:00) of 14"><div class="fill on" style="width:14.3%"></div><div class="fill hatch" style="left:14.3%;width:28.6%;border-radius:0"></div></div><span class="fig">2 / 14</span>
+        <span class="name">D6 heavy</span><div class="track" data-tip="D6: 1 booked of 9 (90-min slots)"><div class="fill on" style="width:11.1%"></div></div><span class="fig">1 / 9</span>
+      </div>
+      <div class="src">dock.per_dock_day</div>
+    </section>
+
+    <section class="card">
+      <h2>Gurugram Cross-Dock</h2>
+      <p class="sub">3 docks, 27 slots, 09:00–18:00</p>
+      <div class="bars">
+        <span class="name">Booked</span><div class="track meter" data-tip="0 of 27 slots booked"><div class="fill on" style="width:0;min-width:0"></div></div><span class="fig">0 / 27</span>
+      </div>
+      <p style="font-size:14px;color:var(--ink-2);margin:12px 0 0"><code>SHP1021</code> (ETA 14:00, office supplies) is due today and has <b>no appointment</b>. Flag to the Gurugram coordinator before it reaches the gate.</p>
+      <div class="src">dock.per_dock_day · appointments has no row for SHP1021</div>
+    </section>
+  </div>
+
+  <div class="decision"><b>Decision this drives:</b> where to move unload crews, which outage to fix first, and whether
+    planned maintenance (D5 at 18:00) clashes with perishable arrivals (<code>SHP1015</code> reefer, ETA 18:30). Code still decides who gets which slot.</div>
+
+  <details class="sources"><summary>Where every number comes from</summary>
+    <ul>
+      <li>Usable slot = OPEN, not overlapped by a BREAKDOWN, MAINTENANCE or MANUAL_BLOCK event (D10), start at or after the clock.</li>
+      <li>Booked = an ACTIVE BOOKING row in <code>slot_claims</code>. Seed bookings are back-filled by migration 001; overruns by 002.</li>
+      <li>CAPACITY_REDUCTION (D2, DEVT003) slows a dock but does not block it, so it is reported, not hatched.</li>
+    </ul>
+  </details>
+  <footer class="foot">Static mockup, round 3 research. Numbers from the 4 Aug 2026 seed (see query-results.txt).</footer>
+</div>
+<script src="analytics.js"></script>
+</body>
+</html>
