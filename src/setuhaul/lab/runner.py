@@ -1,22 +1,22 @@
-""""Break it yourself" (round 3 WP3, features.md #1): fire N drivers at one free slot, live, on a
-throwaway copy of the demo database, and report the 7 integrity invariants by name.
+"""The "Break it yourself" lab (round 3 WP3, features.md #1): fire N drivers at one free slot,
+live, on a throwaway copy of the demo database, and report the 7 integrity invariants by name.
 
 Safety (the lab runs on the live demo server):
-- The demo DB is only ever *read*, once, through SQLite's backup API (`db.make_working_copy` opens
-  it `mode=ro`). Every write in this module goes to the copy in a fresh temp directory, which is
-  deleted in a `finally` whatever happens.
-- `LabRunner` allows one run at a time (a second caller gets `LabBusy`, HTTP 409), caps drivers at
-  `settings.lab_max_drivers` (never above 50), and bounds each run by `settings.lab_timeout_seconds`.
-- Code decides capacity: the guarded modes call `capacity.hold_option` and `capacity.confirm_hold`,
-  the same functions the agent's tools call. No LLM anywhere.
+- The demo DB is only ever *read*, once per run, through SQLite's backup API
+  (`db.make_working_copy` opens it `mode=ro`). Every write in this module goes to the copy in a
+  fresh temp directory, which is deleted in a `finally` whatever happens.
+- `LabRunner` allows one run at a time (a second caller gets `LabBusy`, HTTP 409), caps drivers
+  at `settings.lab_max_drivers` (never above 50), and bounds each run by
+  `settings.lab_timeout_seconds`.
+- Code decides capacity: both modes call `capacity.hold_option` and `capacity.confirm_hold`, the
+  same functions the agent's tools call. No LLM anywhere.
 
 Modes:
 - "race": N look-alike trucks (copies of SHP1012, like the integrity proof's template DB) all take
   the same shown option at the same instant. Expected: 1 booked, N-1 refused TAKEN_BY_OTHER.
-- "duplicates": one driver's hold request sent N times at once with one idempotency key plus one
-  resend under a new key (A20), then the confirm N times with one key. Expected: 1 hold, 1 booking.
-- "unguarded" (control arm): the brief's p. 4 read-then-write sequence on a *deliberately broken
-  copy* with the two per-slot unique indexes dropped and no BEGIN IMMEDIATE. It double-books.
+- "duplicates": one driver's hold request delivered N times at once under one idempotency key, plus
+  one resend under a new key (A20), then their confirm delivered N times under one key.
+  Expected: 1 hold, 1 booking; every repeat gets the first answer back.
 """
 
 from __future__ import annotations
@@ -25,31 +25,30 @@ import shutil
 import sqlite3
 import tempfile
 import threading
-import time
 import uuid
 from collections import Counter
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 from setuhaul import capacity
 from setuhaul.clock import Clock, FixedClock
 from setuhaul.config import LAB_HARD_MAX_DRIVERS, Settings
 from setuhaul.contracts import ConfirmOutcome, HoldOutcome, SlotOption, Verdict
 from setuhaul.db import connect, make_working_copy, transaction
+from setuhaul.domain.booking import LIVE_APPOINTMENT_STATUSES
 from setuhaul.lab.race import options_for, race, timed
 from setuhaul.log import get_logger
 
 log = get_logger(__name__)
 
-Mode = Literal["race", "duplicates", "unguarded"]
-MODES: tuple[str, ...] = ("race", "duplicates", "unguarded")
-
+MODES: tuple[str, ...] = ("race", "duplicates")
 DEFAULT_SLOT = "SLOT-JAI-048"  # D4 13:00-14:00, free in the seed (same slot as the recorded proof)
 TEMPLATE_SHIPMENT = "SHP1012"  # 8,000 kg, 45 min, standard dock: fits any free standard slot
-UNGUARDED_LABEL = "Deliberately broken copy, never the demo database"
-THINK_S = 0.02  # unguarded: the gap between "read free" and "write" (brief p. 4)
+RECORDED_RESULT = "/api/integrity"  # the recorded 335-race proof (eval/results/integrity.json)
+_LIVE = ",".join(f"'{s}'" for s in sorted(LIVE_APPOINTMENT_STATUSES))
+TIMEOUT_GRACE_S = 5.0  # after the timeout the race interrupts its statements; time to unwind
 
 # The labels `capacity.integrity_violations` prefixes each violation with, in its order.
 INVARIANTS: tuple[str, ...] = (
@@ -71,17 +70,6 @@ INVARIANT_NAMES: tuple[str, ...] = (
     "At most one active hold per shipment",
     "No active hold claim under a finished hold",
 )
-# Tables the demo DB must keep unchanged after any number of lab runs (tests prove it).
-WATCHED_TABLES: tuple[str, ...] = (
-    "holds",
-    "slot_claims",
-    "appointments",
-    "idempotency",
-    "chat_messages",
-    "thread_state",
-    "handoffs",
-)
-RECORDED_RESULT = "eval/results/integrity.json"
 
 
 class LabError(Exception):
@@ -172,12 +160,22 @@ def invariant_report(path: Path) -> tuple[list[dict[str, Any]], list[str]]:
     return rows, found
 
 
-def _scalar(path: Path, sql: str, args: tuple[Any, ...] = ()) -> int:
+def _effects(path: Path, shipment_ids: list[str]) -> tuple[int, int]:
+    """(holds, live bookings) the look-alikes own in the scratch copy: what the run really wrote."""
+    marks = ",".join("?" * len(shipment_ids))
     conn = connect(path)
     try:
-        return int(conn.execute(sql, args).fetchone()[0])
+        (holds,) = conn.execute(
+            f"SELECT COUNT(*) FROM holds WHERE shipment_id IN ({marks})", shipment_ids
+        ).fetchone()
+        (booked,) = conn.execute(
+            f"SELECT COUNT(*) FROM appointments WHERE shipment_id IN ({marks})"
+            f" AND appointment_status IN ({_LIVE})",
+            shipment_ids,
+        ).fetchone()
     finally:
         conn.close()
+    return int(holds), int(booked)
 
 
 def _lanes(
@@ -194,7 +192,10 @@ def _lanes(
     ]
 
 
-def _safe(job: Callable[[sqlite3.Connection], str]) -> Callable[[sqlite3.Connection], str]:
+Job = Callable[[sqlite3.Connection], str]
+
+
+def _safe(job: Job) -> Job:
     """A driver whose statement was interrupted (timeout) or failed reports it, never crashes."""
 
     def run(conn: sqlite3.Connection) -> str:
@@ -209,15 +210,21 @@ def _safe(job: Callable[[sqlite3.Connection], str]) -> Callable[[sqlite3.Connect
 # --------------------------------------------------------------------------- guarded race
 
 
-def _driver(option: SlotOption, key: str, clock: Clock, settings: Settings):
+def _driver(option: SlotOption, key: str, clock: Clock, settings: Settings) -> Job:
+    """One driver: hold the shown option, then confirm it if the hold succeeded."""
+
     def job(conn: sqlite3.Connection) -> str:
         h = capacity.hold_option(
             conn, option, key=f"lab-h-{key}", thread_id=None, clock=clock, settings=settings
         )
         if h.outcome is not HoldOutcome.HELD:
             return f"refused:{h.outcome}"
-        c = capacity.confirm_hold(conn, h.hold_id, key=f"lab-c-{key}", clock=clock, settings=settings)
-        return "booked" if c.outcome is ConfirmOutcome.CONFIRMED else f"refused:confirm {c.outcome}"
+        c = capacity.confirm_hold(
+            conn, h.hold_id or "", key=f"lab-c-{key}", clock=clock, settings=settings
+        )
+        if c.outcome is ConfirmOutcome.CONFIRMED:
+            return "booked"
+        return f"refused:CONFIRM_{c.outcome}"
 
     return _safe(job)
 
@@ -245,6 +252,7 @@ def _race_mode(
     winners = [sid for sid, o in zip(ids, outcomes, strict=True) if o == "booked"]
     return {
         "outcomes": outcomes,
+        "shipments": ids,
         "race_s": race_s,
         "lanes": _lanes(ids, outcomes, timings),
         "winner": winners[0] if len(winners) == 1 else None,
@@ -255,7 +263,7 @@ def _race_mode(
 # --------------------------------------------------------------------------- duplicates
 
 
-def _hold_once(option: SlotOption, key: str, clock: Clock, settings: Settings):
+def _hold_once(option: SlotOption, key: str, clock: Clock, settings: Settings) -> Job:
     def job(conn: sqlite3.Connection) -> str:
         h = capacity.hold_option(
             conn, option, key=key, thread_id=None, clock=clock, settings=settings
@@ -265,12 +273,12 @@ def _hold_once(option: SlotOption, key: str, clock: Clock, settings: Settings):
     return _safe(job)
 
 
-def _confirm_once(hold_id: str, key: str, clock: Clock, settings: Settings):
+def _confirm_once(hold_id: str, key: str, clock: Clock, settings: Settings) -> Job:
     def job(conn: sqlite3.Connection) -> str:
         c = capacity.confirm_hold(conn, hold_id, key=key, clock=clock, settings=settings)
         if c.outcome is ConfirmOutcome.CONFIRMED:
             return f"booked:{c.appointment_id}"
-        return f"refused:confirm {c.outcome}"
+        return f"refused:CONFIRM_{c.outcome}"
 
     return _safe(job)
 
@@ -281,8 +289,6 @@ def _duplicates_mode(
     run_key = uuid.uuid4().hex[:8]
     clock = FixedClock(now)
     sid = option.shipment_id
-    holds_before = _scalar(path, "SELECT COUNT(*) FROM holds WHERE shipment_id = ?", (sid,))
-    apts_before = _scalar(path, "SELECT COUNT(*) FROM appointments WHERE shipment_id = ?", (sid,))
 
     hold_jobs = [_hold_once(option, f"lab-dup-{run_key}", clock, settings)] * n
     hold_jobs.append(_hold_once(option, f"lab-dup-{run_key}-resent", clock, settings))
@@ -312,93 +318,30 @@ def _duplicates_mode(
             t_conf,
             offset=hold_s,
         )
-    outcomes = [word(o) for o in held + confirmed]
     return {
-        "outcomes": outcomes,
+        "outcomes": [word(o) for o in held + confirmed],
+        "shipments": [sid],
         "race_s": race_s,
         "lanes": lanes,
         "winner": sid,
-        "requests": 2 * n + 1,
-        "holds_created": _scalar(path, "SELECT COUNT(*) FROM holds WHERE shipment_id = ?", (sid,))
-        - holds_before,
-        "bookings_created": _scalar(
-            path, "SELECT COUNT(*) FROM appointments WHERE shipment_id = ?", (sid,)
-        )
-        - apts_before,
+        "requests": len(hold_jobs) + n,
         "distinct_hold_ids": len(hold_ids),
         "distinct_appointment_ids": len({o for o in confirmed if o.startswith("booked:")}),
     }
 
 
-# --------------------------------------------------------------------------- control arm
-
-
-def break_guards(path: Path) -> None:
-    """Make the scratch copy *deliberately broken*: drop the two per-slot unique indexes (one ACTIVE
-    claim per slot, one live appointment per slot). Only ever called on a throwaway copy."""
-    conn = connect(path)
-    try:
-        conn.execute("DROP INDEX IF EXISTS ux_active_claim_per_slot")
-        conn.execute("DROP INDEX IF EXISTS ux_active_appointment_per_slot")
-    finally:
-        conn.close()
-
-
-def _unguarded_driver(slot_id: str, shipment_id: str, now: datetime):
-    """The brief's p. 4 sequence: read "free", wait a moment, write. Autocommit, no BEGIN
-    IMMEDIATE, no conditional insert, no re-check. This is what capacity.py exists to prevent."""
-    stamp = now.isoformat(timespec="seconds")
-
-    def job(conn: sqlite3.Connection) -> str:
-        taken = conn.execute(
-            "SELECT (SELECT COUNT(*) FROM slot_claims WHERE slot_id = ? AND claim_status = 'ACTIVE')"
-            " + (SELECT COUNT(*) FROM appointments WHERE slot_id = ? AND appointment_status IN"
-            " ('PENDING_CONFIRMATION','CONFIRMED','IN_PROGRESS'))",
-            (slot_id, slot_id),
-        ).fetchone()[0]
-        if taken:
-            return "refused:SLOT_TAKEN"
-        time.sleep(THINK_S)
-        apt = f"APT-LAB-{uuid.uuid4().hex[:10].upper()}"
-        conn.execute(
-            "INSERT INTO appointments (appointment_id, shipment_id, slot_id, appointment_status,"
-            " booking_source, is_current, booked_at, confirmed_at, updated_at)"
-            " VALUES (?, ?, ?, 'CONFIRMED', 'DRIVER_CHAT', 1, ?, ?, ?)",
-            (apt, shipment_id, slot_id, stamp, stamp, stamp),
-        )
-        conn.execute(
-            "INSERT INTO slot_claims (claim_id, slot_id, shipment_id, claim_kind, claim_status,"
-            " appointment_id, seq, created_at, updated_at)"
-            " VALUES (?, ?, ?, 'BOOKING', 'ACTIVE', ?, 0, ?, ?)",
-            (f"CLM-LAB-{uuid.uuid4().hex[:10].upper()}", slot_id, shipment_id, apt, stamp, stamp),
-        )
-        return "booked"
-
-    return _safe(job)
-
-
-def _unguarded_mode(
-    path: Path, n: int, option: SlotOption, now: datetime, settings: Settings, deadline_s: float
-) -> dict[str, Any]:
-    break_guards(path)
-    ids = [f"SHPR{i:03d}" for i in range(1, n + 1)]
-    slot = option.slot_ids[0]
-    jobs = [_unguarded_driver(slot, sid, now) for sid in ids]
-    timings: list[tuple[float, float]] = []
-    elapsed = timed()
-    outcomes = race(path, jobs, timings=timings, deadline_s=deadline_s)
-    return {
-        "outcomes": outcomes,
-        "race_s": elapsed(),
-        "lanes": _lanes(ids, outcomes, timings),
-        "winner": None,
-        "requests": n,
-    }
-
-
 # --------------------------------------------------------------------------- one run
 
-_MODES = {"race": _race_mode, "duplicates": _duplicates_mode, "unguarded": _unguarded_mode}
+_MODES = {"race": _race_mode, "duplicates": _duplicates_mode}
+
+
+def check_request(mode: str, drivers: int, settings: Settings) -> None:
+    """Refuse a bad mode or a driver count over the cap (ValueError → HTTP 422)."""
+    if mode not in _MODES:
+        raise ValueError(f"unknown lab mode {mode!r}; use one of {', '.join(MODES)}")
+    cap = min(settings.lab_max_drivers, LAB_HARD_MAX_DRIVERS)
+    if not 2 <= drivers <= cap:
+        raise ValueError(f"drivers must be between 2 and {cap}")
 
 
 def run_lab(
@@ -412,11 +355,7 @@ def run_lab(
 ) -> dict[str, Any]:
     """One lab run on a throwaway copy of `source`, which is only read. The copy and its temp
     directory are deleted before this returns or raises."""
-    if mode not in _MODES:
-        raise ValueError(f"unknown lab mode {mode!r}")
-    cap = min(settings.lab_max_drivers, LAB_HARD_MAX_DRIVERS)
-    if not 2 <= drivers <= cap:
-        raise ValueError(f"drivers must be between 2 and {cap}")
+    check_request(mode, drivers, settings)
     total = timed()
     deadline_s = float(settings.lab_timeout_seconds)
     scratch_parent = settings.lab_scratch_dir
@@ -426,39 +365,45 @@ def run_lab(
     try:
         copy_t = timed()
         path = scratch_copy(source, scratch)
-        add_lookalikes(path, drivers)
+        add_lookalikes(path, drivers if mode == "race" else 1)
         copy_s = copy_t()
         option = pick_option(path, now, settings, preferred_slot)
         body = _MODES[mode](path, drivers, option, now, settings, deadline_s)
         invariants, violations = invariant_report(path)
+        holds_created, bookings_created = _effects(path, body.pop("shipments"))
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
     outcomes: list[str] = body.pop("outcomes")
     counts = Counter(outcomes)
-    booked = sum(v for k, v in counts.items() if k == "booked")
     refused = Counter(
         {k.removeprefix("refused:"): v for k, v in counts.items() if k.startswith("refused:")}
     )
-    errors = Counter({k.removeprefix("error:"): v for k, v in counts.items() if k.startswith("error:")})
-    guarded = mode != "unguarded"
+    errors = Counter(
+        {k.removeprefix("error:"): v for k, v in counts.items() if k.startswith("error:")}
+    )
+    requests: int = body.pop("requests")
     result: dict[str, Any] = {
         "run_id": f"LAB-{uuid.uuid4().hex[:8].upper()}",
         "mode": mode,
-        "guarded": guarded,
-        "label": "Our guard: BEGIN IMMEDIATE, re-check at commit, one active claim per slot"
-        if guarded
-        else UNGUARDED_LABEL,
         "drivers": drivers,
+        "requests": requests,
         "slot": {
             "slot_id": option.slot_ids[0],
             "dock_code": option.dock_code,
             "start": option.slot_start.strftime("%H:%M"),
             "preferred": option.slot_ids[0] == preferred_slot,
         },
-        "copied_at": now.isoformat(timespec="seconds"),
-        "booked": booked,
+        "as_of": now.isoformat(timespec="seconds"),
+        # What the copy holds after the run, not what drivers were told: the honest count.
+        "booked": bookings_created,
+        "holds_created": holds_created,
+        "told_booked": sum(v for k, v in counts.items() if k == "booked"),
         "refused": sum(refused.values()),
         "refused_by_reason": dict(sorted(refused.items())),
+        # Duplicates mode: requests that changed nothing and got the first answer back.
+        "repeats_absorbed": requests - holds_created - bookings_created
+        if mode == "duplicates"
+        else 0,
         "errors": dict(sorted(errors.items())),
         "conflicts": len(violations),
         "invariants": invariants,
@@ -475,7 +420,7 @@ def run_lab(
         extra={
             "mode": mode,
             "drivers": drivers,
-            "booked": booked,
+            "booked": bookings_created,
             "conflicts": len(violations),
             "duration_ms": result["duration_ms"],
         },
@@ -491,10 +436,18 @@ class LabRunner:
     memory. The lock is released by the worker thread when the run really ends, so a run that
     overshoots its timeout still blocks the next one until its threads are gone."""
 
-    def __init__(self, source: Path, settings: Settings, clock: Clock) -> None:
+    def __init__(
+        self,
+        source: Path,
+        settings: Settings,
+        clock: Clock,
+        *,
+        grace_s: float | None = None,
+    ) -> None:
         self._source = source
         self._settings = settings
         self._clock = clock
+        self._grace_s = TIMEOUT_GRACE_S if grace_s is None else grace_s
         self._lock = threading.Lock()
         self._latest: dict[str, Any] | None = None
         self._latest_lock = threading.Lock()
@@ -508,6 +461,7 @@ class LabRunner:
             return self._latest
 
     def run(self, mode: str, drivers: int) -> dict[str, Any]:
+        check_request(mode, drivers, self._settings)
         if not self._lock.acquire(blocking=False):
             raise LabBusy("a lab run is already in progress")
         box: dict[str, Any] = {}
@@ -527,13 +481,14 @@ class LabRunner:
         except BaseException:
             self._lock.release()
             raise
-        # The race interrupts its own statements at the timeout; allow a few seconds to unwind.
-        worker.join(self._settings.lab_timeout_seconds + 5)
+        # The race interrupts its own statements at the timeout; allow a little time to unwind.
+        worker.join(self._settings.lab_timeout_seconds + self._grace_s)
         if worker.is_alive():
+            log.warning("lab run overran its timeout", extra={"mode": mode, "drivers": drivers})
             raise LabTimeout("the lab run did not finish in time")
         if "error" in box:
             raise box["error"]
-        result = box["result"]
+        result: dict[str, Any] = box["result"]
         with self._latest_lock:
             self._latest = result
         return result

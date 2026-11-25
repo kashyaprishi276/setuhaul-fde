@@ -73,7 +73,12 @@ def race(
     done = threading.Event()
 
     def worker(i: int, job: Callable[[Any], Any]) -> None:
-        conn = connect(path)
+        try:
+            conn = connect(path)
+        except BaseException as e:  # never leave the other drivers waiting at the barrier
+            results[i] = e
+            barrier.abort()
+            return
         with conns_lock:
             conns.append(conn)
         try:
@@ -108,9 +113,11 @@ def race(
     if timings is not None:
         t0 = min(s for s, _ in spans)
         timings[:] = [(s - t0, e - t0) for s, e in spans]
-    for r in results:
-        if isinstance(r, BaseException):
-            raise r
+    errors = [r for r in results if isinstance(r, BaseException)]
+    if errors:  # the root cause first: a failed connect, not the BrokenBarrierError it caused
+        raise next(
+            (e for e in errors if not isinstance(e, threading.BrokenBarrierError)), errors[0]
+        )
     return results
 
 

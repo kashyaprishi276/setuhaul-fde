@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Break it yourself · SetuHaul</title>
+<link rel="stylesheet" href="/static/calm.css">
+<style>
+  /* Page layout only; every colour, size and radius is a calm.css token. */
+  .page { max-width: 1180px; margin: 0 auto; padding: var(--s5); display: grid; gap: var(--s4); }
+  .stack { display: grid; gap: var(--s4); align-content: start; }
+  .intro p { margin-top: var(--s1); max-width: 70ch; }
+  .cols { display: grid; gap: var(--s4); align-items: start; }
+  @media (min-width: 1100px) { .cols { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+  .body { padding: var(--s4); display: grid; gap: var(--s4); }
+  .runs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
+  .runs .btn.lg { height: auto; min-height: 64px; padding: var(--s3) var(--s4); flex-direction: column; gap: 2px; white-space: normal; }
+  .runs .btn small { font-size: var(--fs-12); font-weight: 400; opacity: 0.85; }
+  .runs .btn[disabled] { opacity: 0.5; cursor: wait; }
+  .kpis.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kpi.good .value { color: var(--ok-fg); }
+  .kpi.bad .value { color: var(--esc-fg); }
+  .status { min-height: 20px; color: var(--text-2); font-size: var(--fs-13); }
+  .status.err { color: var(--esc-fg); }
+  .meta { color: var(--text-2); font-size: var(--fs-13); display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); }
+  .inv { list-style: none; margin: 0; padding: 0; }
+  .inv li { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); padding: var(--s2) var(--s4); border-bottom: 1px solid var(--border); }
+  .inv li:last-child { border-bottom: 0; }
+  .inv .why { display: block; color: var(--text-3); font-size: var(--fs-12); }
+  .recorded { padding: var(--s4); display: grid; gap: var(--s2); }
+  .recorded .big { font-size: var(--fs-20); font-weight: 600; font-variant-numeric: tabular-nums; }
+  @media (max-width: 720px) {
+    .page { padding: var(--s4) var(--s3); }
+    .topbar { gap: var(--s2); padding: 0 var(--s3); }
+    .brand .word { display: none; }
+    .topbar nav { overflow-x: auto; scrollbar-width: none; min-width: 0; }
+    .topbar nav a { padding: 6px 8px; white-space: nowrap; }
+    .runs { grid-template-columns: 1fr; }
+    .runs .btn.lg { min-height: 56px; }
+    .kpi { padding: var(--s2) var(--s3); }
+    .kpi .value { font-size: var(--fs-24); }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="mark">SH</span><span class="word">SetuHaul</span></div>
+  <nav aria-label="Main">
+    <a href="/board">Board</a>
+    <a href="/stage">Stage</a>
+    <a href="/chat">Chat</a>
+    <a href="/analytics">Analytics</a>
+    <a href="/lab" aria-current="page">Lab</a>
+    <a href="/whatif">What-if</a>
+  </nav>
+  <div class="spacer"></div>
+  <button class="btn ghost theme-btn" id="theme" type="button" aria-label="Switch light or dark">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg>
+  </button>
+</header>
+
+<main class="page">
+  <section class="intro">
+    <h1>Break it yourself</h1>
+    <p class="muted">Fire many drivers at one free dock slot at the same instant. Every run works on a
+      fresh throwaway copy of the database, deleted when the run ends. The live board is never touched.</p>
+  </section>
+
+  <div class="cols">
+    <div class="stack">
+      <section class="panel" aria-labelledby="run-h">
+        <div class="panel-head"><h2 id="run-h">Run a race</h2><span class="badge ok">Our guard on</span></div>
+        <div class="body">
+          <div class="runs">
+            <button class="btn lg primary" type="button" data-drivers="10" data-mode="race">10 drivers<small>one slot, same instant</small></button>
+            <button class="btn lg primary" type="button" data-drivers="50" data-mode="race">50 drivers<small>one slot, same instant</small></button>
+            <button class="btn lg" type="button" data-drivers="20" data-mode="duplicates">20 duplicate messages<small>one driver, resent</small></button>
+          </div>
+          <p class="status" id="status" role="status" aria-live="polite">Press a button to run a race.</p>
+          <div class="kpis three" id="tiles">
+            <div class="kpi"><div class="label">Booked</div><div class="value">–</div><div class="foot">no run yet</div></div>
+            <div class="kpi"><div class="label">Refused</div><div class="value">–</div><div class="foot">&nbsp;</div></div>
+            <div class="kpi"><div class="label">Conflicts</div><div class="value">–</div><div class="foot">&nbsp;</div></div>
+          </div>
+          <div class="meta" id="meta"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="how-h">
+        <div class="panel-head"><h2 id="how-h">What each driver does</h2></div>
+        <div class="body">
+          <p class="muted">Each driver runs in its own thread with its own database connection. All are
+            released together. Each one asks to hold the slot it was shown, then confirms it, through the
+            same code the chat uses: <span class="id">capacity.hold_option</span> then
+            <span class="id">capacity.confirm_hold</span>. Each step takes the write lock first
+            (<span class="id">BEGIN IMMEDIATE</span>), checks the slot again, and the database allows
+            one active claim per slot. No AI model is in this path: code decides.</p>
+          <p class="muted">Duplicate messages: one driver's request arrives 20 times at once with one message
+            id, once more with a new id, then their "yes" arrives 20 times. Repeats get the first answer back.</p>
+        </div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="panel" aria-labelledby="inv-h">
+        <div class="panel-head"><h2 id="inv-h">The 7 invariants <span class="count" id="inv-count">7</span></h2><span class="faint" id="inv-when">checked after each run</span></div>
+        <ul class="inv" id="inv">
+          <li><span>At most one active claim per slot</span><span class="badge free">not run</span></li>
+          <li><span>Every active booking claim has a live appointment</span><span class="badge free">not run</span></li>
+          <li><span>Every live appointment claims its slot</span><span class="badge free">not run</span></li>
+          <li><span>At most one live appointment per slot</span><span class="badge free">not run</span></li>
+          <li><span>At most one current live appointment per shipment</span><span class="badge free">not run</span></li>
+          <li><span>At most one active hold per shipment</span><span class="badge free">not run</span></li>
+          <li><span>No active hold claim under a finished hold</span><span class="badge free">not run</span></li>
+        </ul>
+      </section>
+
+      <section class="panel" aria-labelledby="rec-h">
+        <div class="panel-head"><h2 id="rec-h">Recorded proof</h2><span class="badge">recorded run</span></div>
+        <div class="recorded" id="recorded">
+          <div class="big">335 race runs · 0 double bookings</div>
+          <p class="muted">10 and 50 drivers, multi-slot, retries and duplicates, hold expiry.</p>
+          <a href="/api/integrity">Open the recorded result</a>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <p class="sources">Live endpoint: <code>POST /api/lab/race</code> (one run at a time, at most 50 drivers).
+    Last result: <code>GET /api/lab/runs/latest</code>. Invariants: <code>capacity.integrity_violations()</code>.
+    Recorded: <code>eval/results/integrity.json</code> from <code>make integrity</code>.</p>
+</main>
+<script src="/static/js/lab.js" defer></script>
+</body>
+</html>
