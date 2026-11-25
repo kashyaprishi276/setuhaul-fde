@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
+<title>Analytics · SetuHaul</title>
+<link rel="stylesheet" href="/static/calm.css">
+<style>
+  /* Page layout only; every colour, size and radius is a calm.css token. */
+  body { min-height: 100vh; }
+  .topbar { flex-wrap: wrap; height: auto; min-height: 56px; row-gap: 0; }
+  .topbar nav { overflow-x: auto; }
+  .topbar nav a { white-space: nowrap; }
+  .page { max-width: 1440px; margin: 0 auto; padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
+  .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s3); }
+  .head p { color: var(--text-2); margin-top: var(--s1); max-width: 72ch; }
+  .tabs { display: flex; gap: var(--s1); border-bottom: 1px solid var(--border); }
+  .tabs button { border: 0; background: transparent; padding: var(--s2) var(--s3); margin-bottom: -1px; color: var(--text-2); font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; border-radius: var(--r-sm) var(--r-sm) 0 0; }
+  .tabs button:hover { background: var(--hover); color: var(--text); }
+  .tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+  .q { color: var(--text-2); }
+  .kpi { display: flex; flex-direction: column; gap: 2px; }
+  .kpi .foot { white-space: normal; }
+  .kpi .note { color: var(--text-2); font-size: var(--fs-13); }
+  .kpi.hero .value { font-size: var(--fs-56); font-variant-numeric: normal; }
+  .kpi .value { font-variant-numeric: normal; }
+  .kind { display: inline-flex; margin-left: var(--s1); vertical-align: 1px; }
+  .kind .badge { height: 18px; font-size: var(--fs-11); }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s3); align-items: start; }
+  .body { padding: var(--s3) var(--s4); display: flex; flex-direction: column; gap: var(--s3); }
+  .sub { color: var(--text-2); font-size: var(--fs-13); }
+  .src { color: var(--text-3); font-size: var(--fs-12); }
+  .src::before { content: "Source: "; }
+  .big { font-size: var(--fs-32); font-weight: 600; line-height: 1.1; }
+  .big small { font-size: var(--fs-14); color: var(--text-2); font-weight: 500; margin-left: 4px; }
+  .meter { height: 8px; border-radius: var(--r-pill); background: var(--accent-tint); overflow: hidden; }
+  .meter > span { display: block; height: 100%; background: var(--accent); border-radius: var(--r-pill); }
+  .seg { display: flex; gap: 2px; height: 8px; min-width: 120px; }
+  .seg > span { border-radius: var(--r-pill); background: var(--border-strong); min-width: 4px; }
+  .seg > span.on { background: var(--accent); }
+  .tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-13); }
+  .tbl th { text-align: left; color: var(--text-3); font-weight: 500; font-size: var(--fs-12); padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  .tbl td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .tbl tr:last-child td { border-bottom: 0; }
+  .tbl .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .scroll { overflow-x: auto; }
+  .races { min-width: 620px; }
+  .races td:first-child { min-width: 170px; }
+  .sw { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); margin-right: 6px; }
+  .sw.on { background: var(--accent); }
+  .rank { display: grid; grid-template-columns: 72px minmax(0, 1fr) 56px; gap: 6px var(--s2); align-items: center; font-size: var(--fs-13); }
+  .rank .bar { height: 8px; border-radius: 0 var(--r-pill) var(--r-pill) 0; background: var(--border-strong); }
+  .rank .bar.on { background: var(--accent); }
+  .rank .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); }
+  .decision { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--r-md); padding: var(--s3) var(--s4); color: var(--text-2); }
+  .decision b { color: var(--text); }
+  details.sources { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s3) var(--s4); }
+  details.sources summary { cursor: pointer; color: var(--text-2); font-weight: 500; }
+  details.sources .tbl { margin-top: var(--s2); }
+  details.sources pre { white-space: pre-wrap; word-break: break-word; margin: 4px 0 var(--s2); font-size: 11px; color: var(--text-2); }
+  .empty { color: var(--text-3); padding: var(--s3) var(--s4); }
+  [hidden] { display: none !important; }
+  @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid2 { grid-template-columns: 1fr; } }
+  @media (max-width: 480px) {
+    .page { padding: var(--s3); }
+    .topbar { padding: var(--s2) var(--s3); gap: var(--s2); }
+    .topbar nav { order: 3; width: 100%; }
+    .clock { font-size: var(--fs-12); }
+    .kpis { grid-template-columns: 1fr; }
+    .kpi.hero .value { font-size: var(--fs-40); }
+    .hide-sm { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="mark">SH</span>SetuHaul</div>
+  <nav aria-label="Main">
+    <a href="/board">Board</a>
+    <a href="/stage">Stage</a>
+    <a href="/chat">Chat</a>
+    <a href="/analytics" aria-current="page">Analytics</a>
+    <a href="/lab">Lab</a>
+    <a href="/whatif">What-if</a>
+  </nav>
+  <div class="spacer"></div>
+  <span class="clock" id="asof" title="Server clock (the demo clock), never the browser's">as of <b>--:--</b></span>
+  <button class="btn ghost theme-btn" id="theme" type="button" aria-label="Switch light or dark theme">◐</button>
+</header>
+
+<main class="page">
+  <div class="head">
+    <div>
+      <h1>Analytics</h1>
+      <p>What the service does for the facility, read straight from the database. Every number names its source; figures from a past test run say <i>recorded run</i>.</p>
+    </div>
+    <button class="btn" id="refresh" type="button">Refresh</button>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Analytics screens">
+    <button role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" type="button">Overview</button>
+    <button role="tab" id="tab-integrity" aria-controls="panel-integrity" aria-selected="false" type="button" tabindex="-1">Integrity</button>
+  </div>
+
+  <div class="notice" id="error" role="alert" hidden></div>
+
+  <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
+    <p class="empty">Loading…</p>
+  </section>
+  <section id="panel-integrity" role="tabpanel" aria-labelledby="tab-integrity" tabindex="0" hidden>
+    <p class="empty">Loading…</p>
+  </section>
+</main>
+<script src="/static/js/analytics.js" defer></script>
+</body>
+</html>

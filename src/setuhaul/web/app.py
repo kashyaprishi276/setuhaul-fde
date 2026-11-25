@@ -29,6 +29,7 @@ from setuhaul.contracts import LLMClient
 from setuhaul.log import bind, get_logger
 from setuhaul.web import board as board_queries
 from setuhaul.web import feasibility_view as views
+from setuhaul.web.analytics_routes import register_analytics
 
 log = get_logger("web")
 
@@ -249,6 +250,8 @@ def create_app(
             turns.clear()
         log.info("demo reset")
         return {"ok": True, "now": clk.now().isoformat()}
+
+    register_analytics(app, s, clk)  # round 3 WP2: /analytics, read-only
 
     app.mount(
         "/static",
