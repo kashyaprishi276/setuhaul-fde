@@ -60,6 +60,15 @@ def _page(name: str) -> HTMLResponse:
     )
 
 
+def _session_page(name: str, request: Request) -> HTMLResponse:
+    """A page that starts the demo session (sh_sid) if the browser has none, so /stage's two
+    parallel first chats share one session instead of each minting its own (round 3 WP1 find)."""
+    resp = _page(name)
+    if not request.cookies.get(SESSION_COOKIE):
+        resp.set_cookie(SESSION_COOKIE, uuid.uuid4().hex, httponly=True, samesite="lax")
+    return resp
+
+
 def _pass_token(passcode: str) -> str:
     return hashlib.sha256(f"setuhaul-demo:{passcode}".encode()).hexdigest()
 
@@ -127,12 +136,12 @@ def create_app(
         return RedirectResponse("/chat", status_code=303)
 
     @app.get("/chat")
-    def chat_page() -> HTMLResponse:
-        return _page("chat.html")
+    def chat_page(request: Request) -> HTMLResponse:
+        return _session_page("chat.html", request)
 
     @app.get("/board")
-    def board_page() -> HTMLResponse:
-        return _page("board.html")
+    def board_page(request: Request) -> HTMLResponse:
+        return _session_page("board.html", request)
 
     @app.get("/voice-check")
     def voice_check_page() -> HTMLResponse:
@@ -140,8 +149,8 @@ def create_app(
         return HTMLResponse(page.read_text(encoding="utf-8"))  # Devanagari test line
 
     @app.get("/stage")
-    def stage_page() -> HTMLResponse:
-        return _page("stage.html")
+    def stage_page(request: Request) -> HTMLResponse:
+        return _session_page("stage.html", request)
 
     @app.get("/api/feasibility")
     def feasibility_lens(
