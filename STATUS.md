@@ -110,7 +110,7 @@ Claude orchestrates, running parallel agents in git worktrees, one per track.
 
 | Task | Who | Started | Notes |
 |---|---|---|---|
-| Round 3 build: WP1 calm UI · WP2 analytics · WP3 lab · WP4 timeline + what-if ([spec](docs/specs/round3-build-spec.md), D19–D22) | **Rishi** (handed over by Aakash 2026-11-25) | 2026-11-25 | **Resumed 2026-11-25 (Claude, Rishi's shift):** 4 fresh Opus agents running in parallel: WP1 checkpoint 1 only, WP2, WP3 guarded race only (no control arm), WP4 timeline then what-if on new `build-timeline-whatif`. Merge order WP2 → WP4 → WP3 → WP1. Don't push to the `build-*` branches |
+| Round 3 build ([spec](docs/specs/round3-build-spec.md), D19–D22) | **Rishi** (Claude orchestrating) | 2026-11-25 | **Merged to main 2026-11-25:** WP2 `/analytics`, WP4 `/timeline` + `/whatif`, WP3 `/lab` (guarded), WP1 checkpoint 1, plus the sh_sid page-load fix. 840 tests, lint clean, scenarios 6/6, integrity 335/0. **Not deployed yet.** **Running now:** WP1 checkpoint 2 (`build-calm-ui`), WP3 control arm (`build-lab`). Don't push to those branches |
 
 ## Next up
 
