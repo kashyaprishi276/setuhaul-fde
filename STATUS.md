@@ -103,7 +103,7 @@ Claude orchestrates, running parallel agents in git worktrees, one per track.
 
 | Task | Who | Started | Notes |
 |---|---|---|---|
-| (nothing claimed: MVP deployed and smoke-tested; Sat runbook §4 remains) | | | |
+| Round 3 build: WP1 calm UI · WP2 analytics · WP3 lab · WP4 timeline + what-if ([spec](docs/specs/round3-build-spec.md), D19–D22) | Claude (orchestrator, Aakash's shift), 4 agents on `build-*` branches | 2026-11-25 | Merge after review; freeze Sat 15:00. If Aakash runs out of tokens, Rishi continues from this row |
 
 ## Next up
 
