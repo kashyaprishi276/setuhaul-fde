@@ -110,7 +110,7 @@ Claude orchestrates, running parallel agents in git worktrees, one per track.
 
 | Task | Who | Started | Notes |
 |---|---|---|---|
-| Round 3 build ([spec](docs/specs/round3-build-spec.md), D19–D22) | **Rishi** (Claude orchestrating) | 2026-11-25 | **Merged to main 2026-11-25:** WP2 `/analytics`, WP4 `/timeline` + `/whatif`, WP3 `/lab` (guarded), WP1 checkpoint 1, plus the sh_sid page-load fix. 840 tests, lint clean, scenarios 6/6, integrity 335/0. **Not deployed yet.** **Running now:** WP1 checkpoint 2 (`build-calm-ui`), WP3 control arm (`build-lab`). Don't push to those branches |
+| Round 3 build ([spec](docs/specs/round3-build-spec.md), D19–D22) | **Rishi** (Claude orchestrating) | 2026-11-25 | **Merged to main 2026-11-25:** WP2 `/analytics`, WP4 `/timeline` + `/whatif`, WP3 `/lab` (guarded), WP1 checkpoint 1, plus the sh_sid page-load fix. 840 tests, lint clean, scenarios 6/6, integrity 335/0. **Deployed 2026-11-25 from `c9cfb01`** (`fly deploy --ha=false`, 1 machine): all new pages 200; live `/lab` 10 drivers → Booked 1 · Refused 9 · Conflicts 0, 7/7 invariants, `/api/board` unchanged; 0 paid calls. Rishi: keep other sessions' words hidden on `/timeline`. **Running now:** WP1 checkpoint 2 (`build-calm-ui`), WP3 control arm (`build-lab`). Don't push to those branches |
 
 ## Next up
 
