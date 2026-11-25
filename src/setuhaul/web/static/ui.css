@@ -185,7 +185,7 @@ button{font:inherit;color:inherit}
 .wd-head{display:flex;align-items:center;gap:var(--s3);padding:8px var(--s4) 10px;background:var(--surface);border-bottom:1px solid var(--border)}
 .wd-av{width:40px;height:40px;border-radius:50%;background:var(--text);color:var(--surface);display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
 .wd-head b{display:block;font-size:16px;font-weight:600;line-height:1.25}
-.wd-head small{color:var(--text-2);font-size:13px}
+.wd-head small{display:block;color:var(--text-2);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wd-pin{margin:8px 10px 0;display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:6px 10px;font-size:14px}
 .wd-pin .big{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
 .wd-log{flex:1;overflow:auto;padding:var(--s4) var(--s3) var(--s2);display:flex;flex-direction:column;gap:var(--s3);background:var(--bg)}
