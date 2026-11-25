@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Driver Chat · Calm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="calm.css">
+<style>
+  body { min-height: 100vh; display: grid; grid-template-columns: 1fr minmax(320px, 400px) 1fr; gap: var(--s6); align-items: start; padding: var(--s5); }
+  .notes { grid-column: 1; justify-self: end; max-width: 300px; display: flex; flex-direction: column; gap: var(--s4); color: var(--text-2); font-size: var(--fs-13); }
+  .notes h1 { font-size: var(--fs-18); color: var(--text); }
+  .ctrl { display: flex; flex-direction: column; gap: var(--s2); }
+  .ctrl b { color: var(--text); font-size: var(--fs-12); font-weight: 600; }
+  .ctrl .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+  .ctrl button { border: 1px solid var(--border); background: var(--surface); padding: 6px 10px; border-radius: var(--r-sm); cursor: pointer; font-size: var(--fs-13); color: var(--text-2); }
+  .ctrl button[aria-pressed="true"] { border-color: var(--accent); color: var(--text); background: var(--accent-tint); }
+  /* the phone */
+  .phone { grid-column: 2; width: 100%; height: min(820px, calc(100vh - 48px)); display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--border); border-radius: 28px; overflow: hidden; box-shadow: var(--shadow-2); font-size: var(--fs-16); }
+  .ph-head { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); background: var(--surface); border-bottom: 1px solid var(--border); }
+  .ph-head .av { width: 40px; height: 40px; border-radius: 50%; background: var(--text); color: var(--surface); display: grid; place-items: center; font-weight: 700; font-size: var(--fs-14); flex: none; }
+  .ph-head .ti { flex: 1; min-width: 0; }
+  .ph-head .ti b { display: block; font-size: var(--fs-16); }
+  .ph-head .ti span { color: var(--text-2); font-size: var(--fs-13); }
+  .lang { height: 36px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); font-size: var(--fs-14); font-weight: 500; cursor: pointer; }
+  .log { flex: 1; overflow-y: auto; padding: var(--s4); display: flex; flex-direction: column; gap: var(--s3); }
+  .log > * { flex: none; }
+  .day { align-self: center; color: var(--text-3); font-size: var(--fs-12); }
+  .msg { max-width: 86%; padding: 10px 14px; border-radius: 18px; line-height: 1.45; }
+  .msg time { display: block; text-align: right; font-size: var(--fs-11); color: var(--text-3); margin-top: 2px; }
+  .msg.me { align-self: flex-end; background: var(--accent-tint); border-bottom-right-radius: 6px; }
+  .msg.bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 6px; }
+  .msg .say { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; height: 32px; padding: 0 10px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font-size: var(--fs-13); cursor: pointer; }
+  /* option buttons: the code-built list, one tap each */
+  .opts { display: flex; flex-direction: column; gap: var(--s2); align-self: stretch; }
+  .opt { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: var(--s3); min-height: 64px; padding: var(--s2) var(--s4) var(--s2) var(--s2); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); cursor: pointer; text-align: left; }
+  .opt:hover { border-color: var(--border-strong); }
+  .opt .n { width: 40px; height: 40px; border-radius: 50%; background: var(--subtle); display: grid; place-items: center; font-weight: 700; font-size: var(--fs-18); font-variant-numeric: tabular-nums; }
+  .opt .w { font-size: var(--fs-20); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .opt .g { color: var(--text-2); font-size: var(--fs-14); font-variant-numeric: tabular-nums; }
+  .opt .go { color: var(--text-3); }
+  .opt.taken { opacity: 0.5; pointer-events: none; }
+  .hint { color: var(--text-3); font-size: var(--fs-13); align-self: center; text-align: center; }
+  /* confirmation card */
+  .card { align-self: stretch; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; }
+  .card .top { display: flex; align-items: center; gap: var(--s2); padding: 10px var(--s4); font-weight: 600; font-size: var(--fs-14); }
+  .card.held .top { background: var(--held-bg); color: var(--held-fg); }
+  .card.booked .top { background: var(--ok-bg); color: var(--ok-fg); }
+  .card .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); padding: var(--s4); }
+  .card .f small { display: flex; align-items: center; gap: 4px; color: var(--text-2); font-size: var(--fs-13); }
+  .card .f b { display: block; font-size: var(--fs-32); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .card .meta { padding: 0 var(--s4) var(--s3); color: var(--text-3); font-size: var(--fs-12); font-variant-numeric: tabular-nums; }
+  .card .acts { display: grid; grid-template-columns: 1.4fr 1fr; gap: var(--s2); padding: 0 var(--s4) var(--s4); }
+  .card .acts .btn { height: 56px; font-size: var(--fs-18); border-radius: var(--r-lg); }
+  .card.held { border-color: var(--held-line); }
+  /* composer */
+  .composer { display: flex; align-items: flex-end; gap: var(--s2); padding: var(--s3); background: var(--surface); border-top: 1px solid var(--border); }
+  .composer input { flex: 1; min-width: 0; height: 48px; border-radius: 24px; border: 1px solid var(--border); background: var(--bg); padding: 0 var(--s4); font: inherit; font-size: var(--fs-16); color: var(--text); }
+  .mic { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; background: transparent; cursor: pointer; color: var(--text); padding: 0; }
+  .mic .c { width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; }
+  .mic small { font-size: var(--fs-11); color: var(--text-2); font-weight: 500; }
+  .send { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); display: grid; place-items: center; cursor: pointer; color: var(--text-2); }
+  /* listening sheet */
+  .sheet { display: none; flex-direction: column; gap: var(--s3); padding: var(--s4); background: var(--surface); border-top: 1px solid var(--border); }
+  .listening .sheet { display: flex; } .listening .composer { display: none; }
+  .sheet .lv { display: flex; align-items: center; gap: var(--s2); font-weight: 600; }
+  .sheet .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--esc-fg); animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.3; } }
+  .sheet textarea { font: inherit; font-size: var(--fs-16); min-height: 72px; border-radius: var(--r-md); border: 1px solid var(--border); padding: var(--s3); background: var(--bg); color: var(--text); resize: none; }
+  .sheet .row { display: grid; grid-template-columns: 1fr 1.4fr; gap: var(--s2); }
+  .sheet .row .btn { height: 52px; font-size: var(--fs-16); border-radius: var(--r-lg); }
+  .sheet p { color: var(--text-3); font-size: var(--fs-12); }
+  .right { grid-column: 3; max-width: 300px; color: var(--text-2); font-size: var(--fs-13); display: flex; flex-direction: column; gap: var(--s3); }
+  .right h2 { color: var(--text); }
+  .right ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+  @media (max-width: 1100px) { body { grid-template-columns: minmax(0, 1fr); padding: var(--s4); } .notes, .right { grid-column: 1; justify-self: center; max-width: 400px; } .phone { grid-column: 1; justify-self: center; max-width: 400px; } }
+  @media (max-width: 440px) { body { padding: 0; gap: 0; } .phone { order: -1; border-radius: 0; border: 0; height: 100vh; height: 100dvh; box-shadow: none; max-width: none; } .notes, .right { padding: var(--s4); } }
+</style>
+</head>
+<body>
+<aside class="notes">
+  <div><h1>Driver chat</h1><p>DRV006 Manoj Sharma, SHP1006. Late after Shahpura; asks for a slot after 12:00. Phone width, one column, big targets.</p></div>
+  <div class="ctrl"><b>Step (reviewer only)</b><div class="seg" id="steps">
+    <button type="button" data-s="options" aria-pressed="true">1 · Options</button>
+    <button type="button" data-s="held" aria-pressed="false">2 · Held</button>
+    <button type="button" data-s="booked" aria-pressed="false">3 · Booked</button>
+    <button type="button" data-s="voice" aria-pressed="false">Voice</button>
+  </div></div>
+  <div class="ctrl"><b>Language</b><div class="seg" id="langs">
+    <button type="button" data-l="hinglish" aria-pressed="true">Hinglish</button>
+    <button type="button" data-l="hi" aria-pressed="false">हिन्दी</button>
+    <button type="button" data-l="en" aria-pressed="false">English</button>
+  </div></div>
+  <div class="ctrl"><b>Theme</b><div><button class="btn theme-btn" id="theme" type="button"></button></div></div>
+</aside>
+
+<section class="phone" id="phone" aria-label="Driver's phone">
+  <header class="ph-head">
+    <span class="av">SH</span>
+    <div class="ti"><b>SetuHaul Dock Desk</b><span id="sub"></span></div>
+    <button class="lang" type="button" id="langbtn" aria-label="Change language"></button>
+  </header>
+  <div class="log" id="log" aria-live="polite"></div>
+  <div class="composer">
+    <input id="inp" type="text" aria-label="Message">
+    <button class="send" type="button" aria-label="Send"></button>
+    <button class="mic" type="button" id="mic"><span class="c"></span><small id="micl"></small></button>
+  </div>
+  <div class="sheet" role="dialog" aria-label="Voice input">
+    <div class="lv"><span class="dot" aria-hidden="true"></span><span id="lvt"></span></div>
+    <textarea id="tx" aria-label="What we heard. You can edit it."></textarea>
+    <p id="lvn"></p>
+    <div class="row"><button class="btn" type="button" id="vcancel"></button><button class="btn primary" type="button" id="vsend"></button></div>
+  </div>
+</section>
+
+<aside class="right">
+  <h2>Why it looks like this</h2>
+  <ul>
+    <li>Options are buttons, not text to parse. Each shows dock, time and gate time in large digits.</li>
+    <li>The numbers on the cards come from code (<code>options_json</code>, <code>held</code> in <code>/api/thread</code>). The model only words the bubble above them.</li>
+    <li>Every action has an icon and a word. Tap targets are 48–64 px (WCAG 2.5.5 asks for 44).</li>
+    <li>Voice fills the box; the driver checks it and taps Send. It never sends by itself (D18).</li>
+    <li>Booking needs a clear YES. The hold shows when it ends, as a time, not a ticking ring.</li>
+  </ul>
+</aside>
+
+<script src="calm.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id), I = SHC.icon;
+  SHC.theme($('theme'));
+  document.querySelector('.send').innerHTML = I('send', 20);
+  document.querySelector('.mic .c').innerHTML = I('mic', 26);
+  const T = {
+    hinglish: {
+      lang: 'hi-Latn', btn: 'Hinglish', sub: 'Jaipur DC · aapki bhasha mein',
+      me1: 'Bhai Shahpura ke baad jam hai, 11:20 tak pahunchunga. 12 ke baad koi slot?',
+      bot1: 'Theek hai Manoj ji, aap 11:20 tak pahunchoge. 12 baje ke baad ye slot khaali hain. Ek chuniye:',
+      hint: 'Chunne tak koi slot aapke liye rakha nahi gaya hai.',
+      gate: 'Gate', by: 'tak',
+      bot2: 'Dock D2, 12:00 aapke liye 10:20 tak rakha hai. Book karna hai to Haan dabaiye.',
+      held: 'Aapke liye rakha hai · abhi book nahi', ends: 'Hold 10:20 par khatam', yes: 'Haan, book karo', no: 'Nahi',
+      me3: 'Haan', bot3: 'Ho gaya. Dock D2, 12:00 book hai. Gate par 11:50 tak pahunchiye.',
+      booked: 'Booking pakki', dock: 'Dock', time: 'Samay', gatel: 'Gate tak',
+      listen: 'Bol rahe hain… sun rahe hain', heard: 'Bhai Shahpura ke baad jam hai, gyarah bees tak pahunchunga',
+      vnote: 'Jo suna, woh likha hai. Theek karke Bhejiye dabaiye.', cancel: 'Radd karein', send: 'Bhejiye', mic: 'Bolein', ph: 'Message likhiye…', hear: 'Suniye',
+    },
+    hi: {
+      lang: 'hi', btn: 'हिन्दी', sub: 'जयपुर DC · आपकी भाषा में',
+      me1: 'भाई शाहपुरा के बाद जाम है, 11:20 तक पहुँचूँगा। 12 के बाद कोई स्लॉट?',
+      bot1: 'ठीक है मनोज जी, आप 11:20 तक पहुँचेंगे। 12 बजे के बाद ये स्लॉट खाली हैं। एक चुनिए:',
+      hint: 'चुनने तक कोई स्लॉट आपके लिए रखा नहीं गया है।',
+      gate: 'गेट', by: 'तक',
+      bot2: 'डॉक D2, 12:00 आपके लिए 10:20 तक रखा है। बुक करना है तो हाँ दबाइए।',
+      held: 'आपके लिए रखा है · अभी बुक नहीं', ends: 'होल्ड 10:20 पर खत्म', yes: 'हाँ, बुक करो', no: 'नहीं',
+      me3: 'हाँ', bot3: 'हो गया। डॉक D2, 12:00 बुक है। गेट पर 11:50 तक पहुँचिए।',
+      booked: 'बुकिंग पक्की', dock: 'डॉक', time: 'समय', gatel: 'गेट तक',
+      listen: 'सुन रहे हैं…', heard: 'भाई शाहपुरा के बाद जाम है, ग्यारह बीस तक पहुँचूँगा',
+      vnote: 'जो सुना, वह लिखा है। ठीक करके भेजिए दबाइए।', cancel: 'रद्द करें', send: 'भेजिए', mic: 'बोलें', ph: 'संदेश लिखिए…', hear: 'सुनिए',
+    },
+    en: {
+      lang: 'en', btn: 'English', sub: 'Jaipur DC · replies in your language',
+      me1: 'Traffic after Shahpura. Reaching around 11:20. Any slot after 12?',
+      bot1: 'OK Manoj. You reach at about 11:20. These slots after 12:00 are free. Pick one:',
+      hint: 'Nothing is kept for you until you pick one.',
+      gate: 'Gate by', by: '',
+      bot2: 'Dock D2 at 12:00 is kept for you until 10:20. Tap Yes to book it.',
+      held: 'Kept for you · not booked yet', ends: 'Hold ends at 10:20', yes: 'Yes, book it', no: 'No',
+      me3: 'Yes', bot3: 'Done. Dock D2 at 12:00 is booked. Reach the gate by 11:50.',
+      booked: 'Booked', dock: 'Dock', time: 'Time', gatel: 'Gate by',
+      listen: 'Listening…', heard: 'Traffic after Shahpura, reaching eleven twenty',
+      vnote: 'This is what we heard. Fix it if needed, then tap Send.', cancel: 'Cancel', send: 'Send', mic: 'Speak', ph: 'Type a message…', hear: 'Listen',
+    },
+  };
+  // code-built options for SHP1006 after 12:00 (D2 12:00 = SLOT-JAI-019; gate time = slot start minus 10 min)
+  const OPTS = [['D2', '12:00', '11:50'], ['D1', '13:00', '12:50'], ['D2', '13:00', '12:50']];
+  const q = new URLSearchParams(location.search);
+  let step = T && ['options', 'held', 'booked', 'voice'].includes(q.get('step')) ? q.get('step') : 'options';
+  let lang = T[q.get('lang')] ? q.get('lang') : 'hinglish';
+
+  function render() {
+    const t = T[lang];
+    $('phone').lang = t.lang === 'hi' ? 'hi' : 'en';
+    $('sub').textContent = t.sub; $('langbtn').textContent = t.btn;
+    $('inp').placeholder = t.ph; $('micl').textContent = t.mic;
+    $('lvt').textContent = t.listen; $('tx').value = t.heard; $('lvn').textContent = t.vnote; $('vcancel').textContent = t.cancel; $('vsend').innerHTML = I('send') + ' ' + t.send;
+    const say = `<button class="say" type="button">${I('speaker', 14)} ${t.hear}</button>`;
+    const opt = (o, i) => `<button class="opt" type="button"><span class="n">${i + 1}</span><span><span class="w">${o[0]} · ${o[1]}</span><br><span class="g">${t.gate} ${o[2]} ${t.by}</span></span><span class="go">${I('arrow', 20)}</span></button>`;
+    const facts = `<div class="facts"><div class="f"><small>${I('dock', 14)} ${t.dock}</small><b>D2</b></div><div class="f"><small>${I('clock', 14)} ${t.time}</small><b>12:00</b></div><div class="f"><small>${I('truck', 14)} ${t.gatel}</small><b>11:50</b></div></div>`;
+    let h = `<span class="day">Tue 4 Aug</span>
+      <div class="msg me" lang="${t.lang === 'hi' ? 'hi' : 'en'}">${t.me1}<time>10:14</time></div>
+      <div class="msg bot">${t.bot1}<br>${say}<time>10:14</time></div>`;
+    if (step === 'options' || step === 'voice') h += `<div class="opts">${OPTS.map(opt).join('')}</div><p class="hint">${t.hint}</p>`;
+    if (step === 'held' || step === 'booked') {
+      h += `<div class="msg me">1<time>10:15</time></div>`;
+      h += `<div class="msg bot">${t.bot2}<br>${say}<time>10:15</time></div>`;
+      if (step === 'held') h += `<div class="card held"><div class="top">${I('clock', 16)} ${t.held}</div>${facts}<div class="meta">${t.ends}</div><div class="acts"><button class="btn primary" type="button">${I('check', 20)} ${t.yes}</button><button class="btn" type="button">${I('x', 20)} ${t.no}</button></div></div>`;
+    }
+    if (step === 'booked') {
+      h += `<div class="msg me">${t.me3}<time>10:16</time></div>`;
+      h += `<div class="msg bot">${t.bot3}<br>${say}<time>10:16</time></div>`;
+      h += `<div class="card booked"><div class="top">${I('check', 16)} ${t.booked}</div>${facts}<div class="meta">SHP1006 · SLOT-JAI-019 · Jaipur DC</div></div>`;
+    }
+    $('log').innerHTML = h;
+    $('log').scrollTop = 1e6; requestAnimationFrame(() => { $('log').scrollTop = 1e6; }); if (document.fonts) document.fonts.ready.then(() => { $('log').scrollTop = 1e6; });
+    $('phone').classList.toggle('listening', step === 'voice');
+  }
+  const pick = (box, attr, set) => box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); set(b.dataset[attr]); render(); });
+  pick($('steps'), 's', (v) => { step = v; });
+  pick($('langs'), 'l', (v) => { lang = v; });
+  $('mic').onclick = () => { step = 'voice'; document.querySelectorAll('#steps button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.s === 'voice'))); render(); };
+  $('vcancel').onclick = () => { step = 'options'; document.querySelectorAll('#steps button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.s === 'options'))); render(); };
+  $('log').addEventListener('click', (e) => {
+    if (e.target.closest('.opt')) { step = 'held'; }
+    else if (e.target.closest('.card.held .btn.primary')) { step = 'booked'; }
+    else return;
+    document.querySelectorAll('#steps button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.s === step))); render();
+  });
+  document.querySelectorAll('#steps button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.s === step)));
+  document.querySelectorAll('#langs button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.l === lang)));
+  render();
+})();
+</script>
+</body>
+</html>

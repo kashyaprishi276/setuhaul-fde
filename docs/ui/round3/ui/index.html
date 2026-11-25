@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calm UI Mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="calm.css">
+<style>
+  .page { max-width: 820px; margin: 0 auto; padding: var(--s7) var(--s5); display: flex; flex-direction: column; gap: var(--s5); }
+  .page > header p { color: var(--text-2); margin-top: var(--s2); font-size: var(--fs-16); line-height: 1.55; }
+  .page h1 { font-size: var(--fs-32); letter-spacing: -0.02em; }
+  .list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); }
+  .list li { border-bottom: 1px solid var(--border); }
+  .list li:last-child { border-bottom: 0; }
+  .list a { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--s4); padding: var(--s4) var(--s5); text-decoration: none; color: var(--text); }
+  .list a:hover { background: var(--hover); }
+  .list b { font-weight: 600; font-size: var(--fs-16); }
+  .list span { grid-column: 1; color: var(--text-2); }
+  .list .go { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--text-3); }
+  .list .tag { display: inline-block; margin-left: var(--s2); font-size: var(--fs-12); font-weight: 500; color: var(--text-2); background: var(--subtle); padding: 1px 8px; border-radius: var(--r-pill); vertical-align: 2px; }
+  h2 { font-size: var(--fs-14); color: var(--text-2); }
+  .docs { display: flex; gap: var(--s2); flex-wrap: wrap; }
+  .row { display: flex; justify-content: space-between; align-items: center; }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <div class="row"><span class="brand"><span class="mark">SH</span>SetuHaul · round 3</span><button class="btn ghost theme-btn" id="theme" type="button"></button></div>
+    <h1 style="margin-top:var(--s6)">Calm UI mockups</h1>
+    <p>Recommended direction: <b>Calm timeline</b>. Warm greys, one indigo accent, colour only for slot status, tabular numbers, one primary action per screen. Every number comes from the 4 Aug 10:15 seed snapshot plus the demo race (SHP1006 holds SLOT-JAI-019). Static files; open directly, no server.</p>
+  </header>
+
+  <section>
+    <h2 style="margin-bottom:var(--s3)">Screens</h2>
+    <ul class="list">
+      <li><a href="operator-board.html"><b>Operator board <span class="tag">recommended</span></b><span>Docks down the side, hours across: the picture dock teams already use. A short “needs attention” list on the right holds the only primary button.</span><span class="go" aria-hidden="true">→</span></a></li>
+      <li><a href="operator-board-alt.html"><b>Operator board, alternative <span class="tag">Quiet ledger</span></b><span>The same data as one sorted list of appointments. Simplest to read, but free capacity and the race are harder to see.</span><span class="go" aria-hidden="true">→</span></a></li>
+      <li><a href="driver-chat.html"><b>Driver chat</b><span>Phone width. Options are big buttons, the booking is a large card, voice is one tap and never sends by itself. Hinglish, Hindi and English.</span><span class="go" aria-hidden="true">→</span></a></li>
+      <li><a href="stage.html"><b>Stage (projector)</b><span>Two phones and the one slot they both want. Four steps, three plain sentences each, tagged AI, Code or Database. Use the arrow keys.</span><span class="go" aria-hidden="true">→</span></a></li>
+      <li><a href="handoff.html"><b>Hand-off card</b><span>SHP1015, cold-chain, no slot. “What to do” comes first with one call button; the facts and code's reasons sit below.</span><span class="go" aria-hidden="true">→</span></a></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2 style="margin-bottom:var(--s3)">Documents</h2>
+    <div class="docs">
+      <a class="btn" href="research.md">research.md</a>
+      <a class="btn" href="design-system.md">design-system.md</a>
+      <a class="btn" href="build-notes.md">build-notes.md</a>
+    </div>
+  </section>
+  <p class="sources">Shared files: <code>calm.css</code> (tokens and components), <code>calm.js</code> (timeline renderer, icons, theme), <code>seed-board.js</code> (real <code>/api/board</code> and <code>/api/drivers</code> payloads). Add <code>?theme=dark</code> or <code>?theme=light</code> to any page. Headless-Chrome screenshots of every screen are in <a href="screens/">screens/</a>.</p>
+</main>
+<script src="calm.js"></script>
+<script>SHC.theme(document.getElementById('theme'));</script>
+</body>
+</html>

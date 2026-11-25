@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dock Ledger · Calm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="calm.css">
+<style>
+  .page { max-width: 1280px; margin: 0 auto; padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
+  .head p { color: var(--text-2); margin-top: 2px; }
+  .summary { font-size: var(--fs-16); color: var(--text-2); }
+  .summary b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .summary .sep { color: var(--border-strong); margin: 0 var(--s2); }
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--s4); align-items: start; }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-14); }
+  th { text-align: left; font-weight: 500; color: var(--text-2); font-size: var(--fs-12); padding: var(--s2) var(--s4); border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 0 var(--s4); height: 44px; border-bottom: 1px solid var(--border); vertical-align: middle; white-space: nowrap; }
+  td.note { white-space: normal; color: var(--text-2); font-size: var(--fs-13); min-width: 180px; }
+  td.time { font-variant-numeric: tabular-nums; font-weight: 600; width: 96px; }
+  td.time small { font-weight: 400; color: var(--text-3); }
+  tr.grp td { height: 36px; background: var(--subtle); color: var(--text-2); font-size: var(--fs-12); font-weight: 600; }
+  tr.urgent td:first-child { box-shadow: inset 3px 0 0 var(--esc-line); }
+  tr.done td { color: var(--text-3); }
+  tr.row:hover td { background: var(--hover); cursor: default; }
+  tr.sel td { background: var(--accent-tint); }
+  .cap td { height: 40px; padding: 0 var(--s4); }
+  .cap td.num { text-align: right; }
+  .bar { height: 6px; border-radius: 3px; background: var(--subtle); overflow: hidden; width: 64px; display: inline-block; vertical-align: middle; margin-right: var(--s2); }
+  .bar i { display: block; height: 100%; background: var(--text-3); }
+  .side { display: flex; flex-direction: column; gap: var(--s4); }
+  @media (max-width: 1000px) { .main { grid-template-columns: 1fr; } }
+  @media (max-width: 720px) { .topbar nav, .fresh { display: none; } .page { padding: var(--s4); } .tbl-wrap { overflow-x: auto; } td.note, th.note { display: none; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="mark">SH</span>SetuHaul</div>
+  <nav aria-label="Main">
+    <a href="operator-board-alt.html" aria-current="page">Board</a>
+    <a href="handoff.html">Hand-offs</a>
+    <a href="stage.html">Stage</a>
+    <a href="driver-chat.html">Driver chat</a>
+  </nav>
+  <div class="spacer"></div>
+  <span class="fresh">Live · updated 1 s ago</span>
+  <span class="clock"><b>10:15</b> IST · Tue 4 Aug</span>
+  <button class="btn ghost theme-btn" id="theme" type="button"></button>
+</header>
+
+<main class="page">
+  <div class="head">
+    <h1>Today at Jaipur DC</h1>
+    <p>Direction B, “Quiet ledger”: one list of today's appointments, sorted by time. Compare with <a href="operator-board.html">the timeline board</a>.</p>
+  </div>
+  <p class="summary" id="summary"></p>
+
+  <div class="main">
+    <section class="panel tbl-wrap" aria-labelledby="th1">
+      <div class="panel-head"><h2 id="th1">Appointments</h2><span class="faint" style="font-size:var(--fs-12)">Booked and held slots · 4 Aug</span></div>
+      <table>
+        <thead><tr><th>Time</th><th>Dock</th><th>Shipment</th><th>Driver</th><th>Status</th><th class="note">Note</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </section>
+    <aside class="side">
+      <section class="panel" aria-labelledby="ch">
+        <div class="panel-head"><h2 id="ch">Free capacity</h2></div>
+        <table class="cap">
+          <thead><tr><th>Dock</th><th>Next free</th><th style="text-align:right">Left</th></tr></thead>
+          <tbody id="cap"></tbody>
+        </table>
+      </section>
+      <section class="panel" style="padding:var(--s4)">
+        <div style="font-weight:600">0 double-bookings in 335 race runs</div>
+        <p class="muted" style="font-size:var(--fs-13)"><code>make integrity</code>, five race types. Test run, not live.</p>
+      </section>
+    </aside>
+  </div>
+
+  <p class="sources">Rows: <code>GET /api/board</code> slots in state BOOKED or HELD, consecutive slots of one shipment merged. Driver names: <code>GET /api/drivers</code>. Hand-off row: <code>handoffs</code> via <code>/api/board</code>. Free capacity: FREE slots with start after now, per dock.</p>
+</main>
+
+<script src="seed-board.js"></script>
+<script src="calm.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id), E = SHC.esc;
+  SHC.theme($('theme'));
+  const board = window.SEED_BOARD, who = SHC.driverIndex(window.SEED_DRIVERS);
+  const dock = Object.fromEntries(board.docks.map((d) => [d.dock_id, d]));
+  const now = SHC.mins(board.now);
+  const k = SHC.kpis(board);
+  $('summary').innerHTML = `<b>${k.arriving}</b> trucks arriving by 12:15<span class="sep">/</span><b>${k.held}</b> hold waiting for a YES<span class="sep">/</span><b>${k.free}</b> free slots left<span class="sep">/</span>D3 down until <b>13:00</b>`;
+
+  // merge consecutive slots of one shipment on one dock (SHP1009 holds D4 11:00 and 12:00)
+  const live = board.slots.filter((s) => s.state === 'BOOKED' || s.state === 'HELD').sort((a, b) => a.start.localeCompare(b.start) || a.dock_id.localeCompare(b.dock_id));
+  const appts = [];
+  for (const s of live) {
+    const prev = appts.find((a) => a.shipment_id === s.shipment_id && a.dock_id === s.dock_id && a.end === s.start);
+    if (prev) { prev.end = s.end; prev.ids.push(s.slot_id); continue; }
+    appts.push({ ...s, ids: [s.slot_id] });
+  }
+  const badge = (a) => a.state === 'HELD' ? `<span class="badge held">Held · until ${SHC.hhmm(a.hold_expires_at)}</span>` : SHC.mins(a.end) <= now ? '<span class="badge">Done</span>' : SHC.mins(a.start) <= now ? '<span class="badge booked">Booked · slot started</span>' : '<span class="badge booked">Booked</span>';
+  const row = (a, cls, note) => { const d = who.get(a.shipment_id); return `<tr class="row ${cls || ''}" title="${E(a.ids.join(', '))}"><td class="time">${SHC.hhmm(a.start)}<small> – ${SHC.hhmm(a.end)}</small></td><td>${E(dock[a.dock_id].dock_code)}</td><td class="id">${E(a.shipment_id)}</td><td>${E(d ? d.name : '')}</td><td>${badge(a)}</td><td class="note">${note || E(a.note || '')}</td></tr>`; };
+  const grp = (t, n) => `<tr class="grp"><td colspan="6">${t} · ${n}</td></tr>`;
+  const soon = appts.filter((a) => SHC.mins(a.end) > now && SHC.mins(a.start) <= now + 120);
+  const later = appts.filter((a) => SHC.mins(a.start) > now + 120);
+  const done = appts.filter((a) => SHC.mins(a.end) <= now);
+  let h = grp('Needs a person', 1);
+  h += `<tr class="row urgent"><td class="time">17:00<small> – 18:00</small></td><td>D5</td><td class="id">SHP1015</td><td>Mohammed Salim</td><td><span class="badge esc">Urgent hand-off</span></td><td class="note">Cold-chain load, ETA 18:30, no usable slot. Sent to Anita Joshi. <a href="handoff.html">Open</a></td></tr>`;
+  h += grp('Now and next 2 hours', soon.length) + soon.map((a) => row(a, a.state === 'HELD' ? 'sel' : '', a.state === 'HELD' ? 'Picked in chat by Manoj Sharma. Not booked until he replies YES.' : a.note ? 'Booked on a dock that is down (DEVT001).' : '')).join('');
+  h += grp('Later today', later.length) + later.map((a) => row(a)).join('');
+  h += grp('Done or past', done.length) + done.map((a) => row(a, 'done', a.note ? 'Overlaps the D3 breakdown from 09:15.' : '')).join('');
+  $('rows').innerHTML = h;
+
+  $('cap').innerHTML = board.docks.map((d) => {
+    const free = board.slots.filter((s) => s.dock_id === d.dock_id && s.state === 'FREE' && SHC.mins(s.start) > now);
+    const total = board.slots.filter((s) => s.dock_id === d.dock_id && SHC.mins(s.start) > now).length || 1;
+    return `<tr><td><b>${E(d.dock_code)}</b> <span class="faint" style="font-size:12px">${E(d.dock_type.toLowerCase())}</span></td><td class="num">${free[0] ? SHC.hhmm(free[0].start) : '<span class="faint">none</span>'}</td><td class="num"><span class="bar"><i style="width:${Math.round(free.length / total * 100)}%"></i></span>${free.length}</td></tr>`;
+  }).join('');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Race Stage · Calm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="calm.css">
+<style>
+  /* Projector: everything in rem, root scales with the screen. 1280x720 -> 16px, 1920x1080 -> 24px. */
+  html { font-size: clamp(16px, 1.25vw, 24px); }
+  body { height: 100vh; overflow: hidden; display: grid; grid-template-rows: auto 1fr auto; font-size: 1rem; }
+  .bar { display: flex; align-items: center; gap: 1.2rem; padding: 0.7rem 1.6rem; border-bottom: 1px solid var(--border); background: var(--surface); }
+  .bar .ti { font-weight: 600; font-size: 1.1rem; }
+  .bar .ti span { color: var(--text-2); font-weight: 400; }
+  .bar .spacer { flex: 1; }
+  .steps { display: flex; gap: 0.3rem; }
+  .steps button { height: 2.2rem; min-width: 2.2rem; padding: 0 0.7rem; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text-2); cursor: pointer; font-size: 0.9rem; font-weight: 500; }
+  .steps button[aria-pressed="true"] { background: var(--text); color: var(--surface); border-color: var(--text); }
+  .stage { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 1.4rem; padding: 1.1rem 1.6rem; min-height: 0; }
+  /* phones */
+  .ph { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 1.2rem; overflow: hidden; min-height: 0; }
+  .ph-h { display: flex; align-items: center; gap: 0.7rem; padding: 0.8rem 1rem; border-bottom: 1px solid var(--border); }
+  .ph-h .av { width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--subtle); display: grid; place-items: center; font-weight: 700; font-size: 1rem; }
+  .ph-h b { display: block; font-size: 1.05rem; }
+  .ph-h small { color: var(--text-2); font-size: 0.8rem; }
+  .ph-log { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 0.6rem; padding: 0.9rem; overflow: hidden; background: var(--bg); }
+  .ph-log > * { flex: none; }
+  .b { max-width: 92%; padding: 0.55rem 0.8rem; border-radius: 1rem; font-size: 1rem; line-height: 1.4; }
+  .b.me { align-self: flex-end; background: var(--accent-tint); border-bottom-right-radius: 0.3rem; }
+  .b.bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 0.3rem; }
+  .chips { display: flex; flex-direction: column; gap: 0.35rem; }
+  .chip { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--border); border-radius: 0.7rem; background: var(--surface); font-variant-numeric: tabular-nums; font-size: 1rem; }
+  .chip .n { width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--subtle); display: grid; place-items: center; font-weight: 700; font-size: 0.85rem; }
+  .chip b { font-weight: 600; }
+  .chip small { color: var(--text-2); margin-left: auto; font-size: 0.8rem; }
+  .chip.tap { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
+  .chip.gone { opacity: 0.45; text-decoration: line-through; }
+  .mini { border-radius: 0.8rem; padding: 0.6rem 0.8rem; font-size: 0.95rem; }
+  .mini b { font-size: 1.4rem; font-variant-numeric: tabular-nums; display: block; letter-spacing: -0.01em; }
+  .mini.held { background: var(--held-bg); color: var(--held-fg); border: 1px solid var(--held-line); }
+  .mini.booked { background: var(--ok-bg); color: var(--ok-fg); }
+  .mini.taken { background: var(--subtle); color: var(--text-2); }
+  /* centre: the one slot */
+  .centre { display: flex; flex-direction: column; gap: 0.9rem; min-height: 0; }
+  .slotcard { background: var(--surface); border: 1px solid var(--border); border-radius: 1.2rem; padding: 1rem 1.5rem; text-align: center; }
+  .slotcard .k { color: var(--text-2); font-size: 0.95rem; }
+  .slotcard .w { font-size: 2.8rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; margin: 0.2rem 0; }
+  .slotcard .id { color: var(--text-3); font-size: 0.85rem; }
+  .slotcard .st { margin-top: 0.6rem; display: inline-flex; align-items: center; gap: 0.5rem; height: 2.2rem; padding: 0 1rem; border-radius: var(--r-pill); font-size: 1.05rem; font-weight: 600; }
+  .st.free { border: 1px solid var(--border-strong); color: var(--text-2); }
+  .st.held { background: var(--held-bg); color: var(--held-fg); }
+  .st.booked { background: var(--ok-bg); color: var(--ok-fg); }
+  .result { font-size: 1.25rem; font-weight: 600; line-height: 1.3; text-align: center; }
+  .result span { color: var(--text-2); font-weight: 400; display: block; font-size: 1rem; margin-top: 0.2rem; }
+  .trace { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; overflow: hidden; }
+  .trace li { display: grid; grid-template-columns: 6rem 1fr; gap: 0.8rem; align-items: baseline; padding: 0.55rem 1rem; border-bottom: 1px solid var(--border); font-size: 1rem; line-height: 1.4; }
+  .trace li:last-child { border-bottom: 0; }
+  .trace li.new { background: var(--accent-tint); }
+  .tag { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; font-weight: 600; color: var(--text-2); white-space: nowrap; }
+  .tag svg { width: 0.95rem; height: 0.95rem; }
+  .trace .refuse { font-weight: 600; }
+  .foot span { white-space: nowrap; }
+  .foot { display: flex; justify-content: space-between; align-items: center; gap: 1.6rem; padding: 0.7rem 1.6rem; border-top: 1px solid var(--border); background: var(--surface); font-size: 0.95rem; color: var(--text-2); }
+  .foot b { color: var(--text); font-weight: 600; }
+  .foot .proof { display: inline-flex; align-items: center; gap: 0.5rem; }
+  .foot .proof svg { color: var(--ok-fg); }
+  :lang(hi) { line-height: 1.6; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="ti">Two drivers, one slot <span>· SetuHaul Jaipur DC · demo clock 10:15</span></div>
+  <div class="spacer"></div>
+  <div class="steps" role="group" aria-label="Presenter steps (arrow keys work too)" id="steps">
+    <button type="button" data-s="1" aria-pressed="true">1 · Delay</button>
+    <button type="button" data-s="2" aria-pressed="false">2 · Both tap 1</button>
+    <button type="button" data-s="3" aria-pressed="false">3 · New options</button>
+    <button type="button" data-s="4" aria-pressed="false">4 · YES</button>
+  </div>
+  <button class="btn ghost theme-btn" id="theme" type="button"></button>
+</header>
+
+<main class="stage">
+  <section class="ph" aria-label="Driver A phone"><div class="ph-h"><span class="av">A</span><div><b>Manoj Sharma</b><small>DRV006 · SHP1006 · Hinglish</small></div></div><div class="ph-log" id="pa"></div></section>
+  <section class="centre" aria-live="polite">
+    <div class="slotcard">
+      <div class="k">The slot both drivers want</div>
+      <div class="w">Dock D2 · 12:00</div>
+      <div class="id">SLOT-JAI-019 · standard · 25 t</div>
+      <div class="st free" id="st"></div>
+    </div>
+    <div class="result" id="result"></div>
+    <ol class="trace" id="trace"></ol>
+  </section>
+  <section class="ph" aria-label="Driver B phone"><div class="ph-h"><span class="av">B</span><div><b>Kailash Gurjar</b><small>DRV013 · SHP1013 · हिन्दी</small></div></div><div class="ph-log" id="pb" lang="hi"></div></section>
+</main>
+
+<footer class="foot">
+  <span>AI reads and writes the words. <b>Code and the database decide every slot.</b></span>
+  <span class="proof" id="proof"><b>0 double-bookings</b> in 335 race runs (make integrity)</span>
+</footer>
+
+<script src="calm.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id), I = SHC.icon;
+  SHC.theme($('theme'));
+  $('proof').insertAdjacentHTML('afterbegin', I('check', 18));
+  const AI = `<span class="tag">${I('chat')} AI</span>`, CODE = `<span class="tag">${I('check')} Code</span>`, DB = `<span class="tag">${I('db')} Database</span>`;
+  const chip = (n, w, g, cls) => `<div class="chip ${cls || ''}"><span class="n">${n}</span><b>${w}</b><small>gate ${g}</small></div>`;
+  const A1 = `<div class="b me">Bhai Shahpura ke baad jam hai, 11:20 tak pahunchunga. 12 ke baad koi slot?</div><div class="b bot">12 ke baad ye slot khaali hain. Ek chuniye:</div>`;
+  const B1 = `<div class="b me">भाई एक घंटा लेट हूँ, 11:00 तक पहुँचूँगा।</div><div class="b bot">ये स्लॉट खाली हैं। एक चुनिए:</div>`;
+  const S = {
+    1: {
+      st: ['free', 'Free · shown to 2 drivers, held by nobody'],
+      result: 'Both phones show D2 12:00 as option 1.<span>Showing an option is not a hold. Nothing is reserved yet.</span>',
+      trace: [
+        [AI, 'Read Manoj: arriving 11:20, wants a slot after 12:00.'],
+        [AI, 'Read Kailash: one hour late, arriving 11:00.'],
+        [CODE, 'Checked all 79 Jaipur slots for each truck (dock type, weight, arrival time). 47 fit; D2 12:00 is the earliest for both.'],
+      ],
+      a: A1 + `<div class="chips">${chip(1, 'D2 · 12:00', '11:50')}${chip(2, 'D1 · 13:00', '12:50')}${chip(3, 'D2 · 13:00', '12:50')}</div>`,
+      b: B1 + `<div class="chips">${chip(1, 'D2 · 12:00', '11:50')}${chip(2, 'D1 · 13:00', '12:50')}${chip(3, 'D2 · 13:00', '12:50')}</div>`,
+    },
+    2: {
+      st: ['held', 'Held for SHP1006 · until 10:20'],
+      result: 'Manoj’s claim was written first. Kailash’s was refused.<span>The database allows one active claim per slot, so the second write cannot succeed.</span>',
+      trace: [
+        [CODE, 'Manoj tapped 1. Placed a hold on SLOT-JAI-019 for 5 minutes.'],
+        [DB, 'Kailash tapped 1. The slot already has an active claim. The insert is refused.', 'refuse'],
+        [CODE, 'Told Kailash the slot was taken (TAKEN_BY_OTHER). No booking was changed.'],
+      ],
+      a: A1 + `<div class="b me">1</div><div class="mini held">Held for you · not booked yet<b>D2 · 12:00 · gate 11:50</b>Reply Haan by 10:20</div>`,
+      b: B1 + `<div class="b me">1</div><div class="mini taken">D2 12:00 अभी किसी और ने ले लिया।</div>`,
+    },
+    3: {
+      st: ['held', 'Held for SHP1006 · until 10:20'],
+      result: 'Kailash gets three new options straight away.<span>Code searched again. He never sees a slot that is already taken.</span>',
+      trace: [
+        [DB, 'Kailash’s claim on SLOT-JAI-019 was refused: Manoj already holds it.', 'refuse'],
+        [CODE, 'Searched again for Kailash: D1 13:00, D2 13:00, D3 13:00.'],
+        [AI, 'Worded the apology and the new list in Hindi. The numbers come from code.'],
+      ],
+      a: A1 + `<div class="b me">1</div><div class="mini held">Held for you · not booked yet<b>D2 · 12:00 · gate 11:50</b>Reply Haan by 10:20</div>`,
+      b: `<div class="b me">1</div><div class="b bot">माफ़ कीजिए, D2 12:00 अभी दूसरे ट्रक ने ले लिया। ये खाली हैं:</div><div class="chips">${chip(1, 'D1 · 13:00', '12:50')}${chip(2, 'D2 · 13:00', '12:50')}${chip(3, 'D3 · 13:00', '12:50')}</div>`,
+    },
+    4: {
+      st: ['booked', 'Booked for SHP1006'],
+      result: 'Manoj said YES. The slot is booked.<span>Code checked the slot again inside the booking transaction before writing it.</span>',
+      trace: [
+        [CODE, 'Manoj held SLOT-JAI-019. Kailash was refused and got three new options.'],
+        [AI, 'Read Manoj: “Haan” means yes to the held slot.'],
+        [CODE, 'Re-checked D2 12:00 for SHP1006 at commit. Still fits. Booked it and cancelled his old D4 10:00 appointment.'],
+      ],
+      a: `<div class="b me">1</div><div class="b me">Haan</div><div class="mini booked">${I('check', 14)} Booking pakki<b>D2 · 12:00 · gate 11:50</b>SHP1006 · SLOT-JAI-019</div>`,
+      b: `<div class="b bot">माफ़ कीजिए, D2 12:00 अभी दूसरे ट्रक ने ले लिया। ये खाली हैं:</div><div class="chips">${chip(1, 'D1 · 13:00', '12:50')}${chip(2, 'D2 · 13:00', '12:50')}${chip(3, 'D3 · 13:00', '12:50')}</div>`,
+    },
+  };
+  let step = +(new URLSearchParams(location.search).get('step')) || 1;
+  function render() {
+    const s = S[step];
+    document.querySelectorAll('#steps button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.s === step)));
+    $('st').className = 'st ' + s.st[0]; $('st').textContent = s.st[1];
+    $('result').innerHTML = s.result;
+    $('trace').innerHTML = s.trace.map(([tag, text, cls], i) => `<li class="${i === s.trace.length - 1 ? 'new' : ''}">${tag}<span class="${cls || ''}">${text}</span></li>`).join('');
+    $('pa').innerHTML = s.a; $('pb').innerHTML = s.b;
+  }
+  $('steps').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { step = +b.dataset.s; render(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' && step < 4) { step++; render(); } if (e.key === 'ArrowLeft' && step > 1) { step--; render(); } });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dock Board · Calm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="calm.css">
+<style>
+  .page { max-width: 1440px; margin: 0 auto; padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
+  .head p { color: var(--text-2); margin-top: 2px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); padding: 2px; }
+  .seg button { border: 0; background: transparent; padding: 4px 10px; border-radius: 4px; color: var(--text-2); font-weight: 500; cursor: pointer; font-size: var(--fs-13); }
+  .seg button[aria-pressed="true"] { background: var(--subtle); color: var(--text); }
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--s4); align-items: start; }
+  .board-panel .tl { padding: 0 var(--s4) 0 0; }
+  .board-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--s4); padding: var(--s3) var(--s4); border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .detail { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s1) var(--s5); align-items: start; padding: var(--s4); border-top: 1px solid var(--border); background: var(--subtle); border-radius: 0 0 var(--r-md) var(--r-md); }
+  .detail .where { font-size: var(--fs-18); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .detail .where small { display: block; font-size: var(--fs-12); font-weight: 400; color: var(--text-3); }
+  .detail dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--s4); margin: 0; font-size: var(--fs-13); }
+  .detail dt { color: var(--text-2); }
+  .detail dd { margin: 0; }
+  .detail .who-decides { grid-column: 2 / -1; color: var(--text-3); font-size: var(--fs-12); margin-top: var(--s1); }
+  .side { display: flex; flex-direction: column; gap: var(--s4); position: sticky; top: var(--s4); }
+  .grp { padding: var(--s2) var(--s4) 0; color: var(--text-3); font-size: var(--fs-12); font-weight: 500; }
+  .proof { padding: var(--s4); display: flex; gap: var(--s3); align-items: flex-start; }
+  .proof .big { font-size: var(--fs-16); font-weight: 600; }
+  .proof .ic { color: var(--ok-fg); margin-top: 2px; }
+  .toast-wrap { position: fixed; right: var(--s5); bottom: var(--s5); z-index: 50; }
+  .skel { background: linear-gradient(90deg, var(--subtle), var(--hover), var(--subtle)); background-size: 200% 100%; animation: sk 1.4s linear infinite; border-radius: var(--r-sm); }
+  @keyframes sk { to { background-position: -200% 0; } }
+  .reviewer { border-top: 1px dashed var(--border); padding-top: var(--s3); display: flex; gap: var(--s3); align-items: center; flex-wrap: wrap; color: var(--text-3); font-size: var(--fs-12); }
+  .reviewer select { font: inherit; padding: 4px 6px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  .empty { padding: var(--s6) var(--s4); text-align: center; color: var(--text-2); }
+  .empty b { display: block; color: var(--text); margin-bottom: 2px; }
+  @media (max-width: 1100px) { .main { grid-template-columns: 1fr; } .side { position: static; } .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 720px) { .topbar nav, .fresh { display: none; } .page { padding: var(--s4); } .board-scroll { overflow-x: auto; } .board-scroll .tl { min-width: 820px; } .detail { grid-template-columns: 1fr; } }
+  body.tv { font-size: 16px; } body.tv .tl { --row: 72px; } body.tv .slot { font-size: 16px; } body.tv .slot .l2 { font-size: 14px; } body.tv .reviewer, body.tv .detail { display: none; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="mark">SH</span>SetuHaul</div>
+  <nav aria-label="Main">
+    <a href="operator-board.html" aria-current="page">Board</a>
+    <a href="handoff.html">Hand-offs</a>
+    <a href="stage.html">Stage</a>
+    <a href="driver-chat.html">Driver chat</a>
+  </nav>
+  <div class="spacer"></div>
+  <span class="fresh" id="fresh">Live · updated 1 s ago</span>
+  <span class="clock"><b>10:15</b> IST · Tue 4 Aug</span>
+  <button class="btn ghost theme-btn" id="theme" type="button"></button>
+</header>
+
+<main class="page">
+  <div id="banner"></div>
+  <div class="head">
+    <div>
+      <h1>Docks today</h1>
+      <p>SetuHaul Jaipur Distribution Centre · FAC-JAI-01 · open 06:00–22:00</p>
+    </div>
+    <div class="seg" role="group" aria-label="Time range">
+      <button type="button" aria-pressed="true" data-r="09:00-18:00">Working hours</button>
+      <button type="button" aria-pressed="false" data-r="06:00-22:00">Full day</button>
+    </div>
+  </div>
+
+  <section class="kpis" aria-label="Today at a glance" id="kpis"></section>
+
+  <div class="main">
+    <section class="panel board-panel" aria-labelledby="bh">
+      <div class="panel-head">
+        <h2 id="bh">Dock timeline</h2>
+        <div class="legend" aria-label="Legend">
+          <span class="badge booked">Booked</span><span class="badge held">Held</span><span class="badge free">Free</span><span class="badge blocked">Blocked</span>
+        </div>
+      </div>
+      <div class="board-scroll"><div id="tl"></div></div>
+      <div class="detail" id="detail" aria-live="polite"></div>
+    </section>
+
+    <aside class="side">
+      <section class="panel" aria-labelledby="qh">
+        <div class="panel-head"><h2 id="qh">Needs attention <span class="count" id="qn">4</span></h2></div>
+        <div id="queue"></div>
+      </section>
+      <section class="panel proof" aria-label="Integrity proof">
+        <span class="ic"></span>
+        <div>
+          <div class="big">0 double-bookings in 335 race runs</div>
+          <p class="muted" style="font-size:var(--fs-13)">Five race types, run concurrently by <code>make integrity</code>. Test run, not live traffic.</p>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <p class="sources">
+    Every number here is computed from data the app already serves. Timeline, KPIs and queue: <code>GET /api/board</code> (slot_claims, holds, appointment_slots, dock_status_events, handoffs). Driver names: <code>GET /api/drivers</code>. Proof: <code>GET /api/integrity</code> (eval/results/integrity.json).
+    Snapshot: 4 Aug 2026 10:15 from <code>data/setuhaul_schema_and_seed.sql</code>, plus the demo race (SHP1006 holds SLOT-JAI-019).
+  </p>
+  <div class="reviewer">
+    <span>Reviewer only: preview a state</span>
+    <select id="state" aria-label="Preview state">
+      <option value="live">Live (normal)</option>
+      <option value="loading">Loading</option>
+      <option value="stale">Connection lost (stale)</option>
+      <option value="empty">Nothing needs attention</option>
+      <option value="booked">Toast: driver confirmed</option>
+      <option value="tv">Wall screen (?tv=1)</option>
+    </select>
+  </div>
+</main>
+<div class="toast-wrap" id="toasts" aria-live="polite"></div>
+
+<script src="seed-board.js"></script>
+<script src="calm.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id), E = SHC.esc, I = SHC.icon;
+  SHC.theme($('theme'));
+  document.querySelector('.proof .ic').innerHTML = I('check', 20);
+  let board = JSON.parse(JSON.stringify(window.SEED_BOARD));
+  const drivers = window.SEED_DRIVERS, who = SHC.driverIndex(drivers);
+  const docks = Object.fromEntries(board.docks.map((d) => [d.dock_id, d]));
+  let range = ['09:00', '18:00'], selected = 'SLOT-JAI-019';
+
+  function kpis() {
+    const k = SHC.kpis(board);
+    const tile = (label, value, unit, foot, src) => `<div class="kpi" title="Source: ${E(src)}"><div class="label">${label}</div><div class="value">${value}${unit ? `<small>${unit}</small>` : ''}</div><div class="foot">${foot}</div></div>`;
+    $('kpis').innerHTML =
+      tile('Arriving in the next 2 hours', k.arriving, 'trucks', '10:15–12:15 · booked or held', '/api/board: distinct shipment_id of BOOKED/HELD slots starting within 120 min') +
+      tile('Holds waiting for a YES', k.held, '', (() => { const h = board.slots.find((s) => s.state === 'HELD'); return h ? `${h.shipment_id} · until ${SHC.hhmm(h.hold_expires_at)}` : 'none right now'; })(),'/api/board: slots with state HELD') +
+      tile('Free slots left today', k.free, 'of 79', 'not yet started', '/api/board: FREE slots with start after now') +
+      tile('Docks down now', k.docksDown, 'of 6', 'D3 · back at 13:00', '/api/board: BLOCKED/OUTAGE slots covering now');
+  }
+
+  function detail(s) {
+    if (!s) { $('detail').innerHTML = '<p class="muted">Select a slot to see its details.</p>'; return; }
+    const d = docks[s.dock_id], drv = s.shipment_id ? who.get(s.shipment_id) : null;
+    const state = { FREE: '<span class="badge free">Free</span>', HELD: '<span class="badge held">Held</span>', BOOKED: '<span class="badge booked">Booked</span>', BLOCKED: '<span class="badge blocked">Blocked</span>', OUTAGE: '<span class="badge blocked">Dock down</span>', PAST: '<span class="badge">Past</span>' }[s.state];
+    let rows = `<dt>Status</dt><dd>${state}</dd>`;
+    if (s.shipment_id) rows += `<dt>Shipment</dt><dd><span class="id">${E(s.shipment_id)}</span>${drv ? ` · ${E(drv.name)} (${E(drv.driver_id)})` : ''}</dd>`;
+    if (s.state === 'HELD') rows += `<dt>Hold</dt><dd>Until <time>${SHC.hhmm(s.hold_expires_at)}</time>. Waiting for the driver to reply YES.</dd>`;
+    if (s.note) rows += `<dt>Note</dt><dd>${E(s.note)}</dd>`;
+    const why = s.state === 'HELD' ? 'A hold is not a booking. When the driver says YES, code checks the slot again inside the booking transaction.'
+      : s.state === 'FREE' ? 'Free means no active claim. Code still checks dock type, weight and timing before offering it to a truck.'
+      : s.state === 'BOOKED' && s.note ? 'This booking overlaps a dock event. Check with the dock before the truck arrives.'
+      : '';
+    $('detail').innerHTML = `<div class="where">${E(d.dock_code)} · <time>${SHC.hhmm(s.start)}–${SHC.hhmm(s.end)}</time><small class="id">${E(s.slot_id)}</small></div><dl>${rows}</dl><div></div>${why ? `<p class="who-decides">${why}</p>` : ''}`;
+  }
+
+  function timeline() {
+    SHC.timeline($('tl'), board, drivers, { from: range[0], to: range[1], select: selected, onSelect: (s) => { selected = s.slot_id; timeline(); detail(s); } });
+  }
+
+  function queue(empty) {
+    if (empty) { $('qn').textContent = '0'; $('queue').innerHTML = '<div class="empty"><b>Nothing needs you right now</b>New hand-offs and expiring holds appear here.</div>'; return; }
+    const show = (slot) => `<button class="btn ghost" type="button" data-show="${slot}" style="padding:0 8px;margin-left:-8px;height:28px">Show on board ${I('arrow', 14)}</button>`;
+    $('queue').innerHTML = `
+      <div class="grp">Needs a person</div>
+      <ul class="queue">
+        <li class="qi urgent">
+          <span class="t">SHP1015 · cold-chain load, no slot</span><span class="badge esc">Urgent</span>
+          <span class="d">ETA 18:30, after its D5 17:00 slot. D5 is closed 18:00–22:00 for maintenance. Sent to Anita Joshi, shift manager, at 10:15.</span>
+          <span class="a"><a class="btn primary" href="handoff.html">Open hand-off</a></span>
+        </li>
+      </ul>
+      <div class="grp">Watch</div>
+      <ul class="queue">
+        <li class="qi"><span class="t">SHP1006 · held on D2 12:00</span><span class="badge held">Until 10:20</span><span class="d">Manoj Sharma picked it in chat. Not booked until he replies YES.</span><span class="a">${show('SLOT-JAI-019')}</span></li>
+        <li class="qi"><span class="t">D3 is down until 13:00</span><span class="badge blocked">3 slots</span><span class="d">Hydraulic dock leveller failure (DEVT001). Code will not offer D3 before 13:00.</span><span class="a">${show('SLOT-JAI-032')}</span></li>
+        <li class="qi"><span class="t">SHP1005 · booked on D3 09:00</span><span class="badge">Check</span><span class="d">This booking overlaps the D3 breakdown that started at 09:15.</span><span class="a">${show('SLOT-JAI-030')}</span></li>
+      </ul>`;
+    $('qn').textContent = '4';
+  }
+  $('queue').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-show]'); if (!b) return;
+    selected = b.dataset.show;
+    const s = board.slots.find((x) => x.slot_id === selected);
+    if (s && SHC.mins(s.start) < SHC.mins(range[0])) { range = ['06:00', '22:00']; document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.r === '06:00-22:00'))); }
+    timeline(); detail(s);
+    document.querySelector(`.slot[data-slot="${selected}"]`)?.focus();
+  });
+  document.querySelectorAll('.seg button').forEach((b) => b.onclick = () => {
+    document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    range = b.dataset.r.split('-'); timeline();
+  });
+
+  function render(st) {
+    document.body.classList.toggle('tv', st === 'tv');
+    $('banner').innerHTML = ''; $('toasts').innerHTML = '';
+    $('fresh').className = 'fresh'; $('fresh').textContent = 'Live · updated 1 s ago';
+    board = JSON.parse(JSON.stringify(window.SEED_BOARD));
+    if (st === 'loading') {
+      $('kpis').innerHTML = '<div class="kpi"><div class="skel" style="height:64px"></div></div>'.repeat(4);
+      $('tl').innerHTML = '<div style="padding:16px;display:grid;gap:12px">' + '<div class="skel" style="height:40px"></div>'.repeat(6) + '</div>';
+      $('detail').innerHTML = '<p class="muted">Loading the board…</p>';
+      $('queue').innerHTML = '<div style="padding:16px;display:grid;gap:12px"><div class="skel" style="height:56px"></div><div class="skel" style="height:56px"></div></div>';
+      return;
+    }
+    if (st === 'stale') {
+      $('fresh').className = 'fresh stale'; $('fresh').textContent = 'No update for 14 s';
+      $('banner').innerHTML = `<div class="notice" role="alert">${I('alert', 18)}<div><b>Connection lost. Showing the board from 10:15:02.</b> Slots may have changed since then. Retrying every 2 seconds. Nothing is booked from this screen.</div></div>`;
+    }
+    if (st === 'booked') {
+      const s = board.slots.find((x) => x.slot_id === 'SLOT-JAI-019'); s.state = 'BOOKED'; delete s.hold_expires_at;
+      const old = board.slots.find((x) => x.slot_id === 'SLOT-JAI-045'); old.state = 'FREE'; old.shipment_id = null;
+      $('toasts').innerHTML = `<div class="toast ok" role="status"><span class="ic">${I('check', 12)}</span><div><b>SHP1006 booked on D2 12:00</b><span>Manoj Sharma replied YES. Checked again at commit. His old D4 10:00 appointment (APT1006) was cancelled.</span></div><button class="btn ghost theme-btn" type="button" aria-label="Dismiss" onclick="this.parentElement.remove()">${I('x')}</button></div>`;
+    }
+    kpis(); timeline(); detail(board.slots.find((x) => x.slot_id === selected)); queue(st === 'empty');
+  }
+  $('state').onchange = (e) => render(e.target.value);
+  if (/[?&]tv=1/.test(location.search)) { $('state').value = 'tv'; }
+  render($('state').value);
+})();
+</script>
+</body>
+</html>
