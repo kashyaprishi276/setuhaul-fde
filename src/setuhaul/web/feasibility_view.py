@@ -9,22 +9,34 @@ idempotency row, no message row. Verdicts and reasons are the enum values code r
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 from setuhaul import repo
 from setuhaul.agent import extraction
 from setuhaul.config import REPO_ROOT, Settings
-from setuhaul.contracts import DriverFacts, EtaSource, Verdict
+from setuhaul.contracts import (
+    Confidence,
+    DriverFacts,
+    EtaEstimate,
+    EtaSource,
+    FacilitySnapshot,
+    ShipmentContext,
+    Verdict,
+)
 from setuhaul.domain import eta, feasibility
 
 RESULTS_DIR = REPO_ROOT / "eval" / "results"
 INTEGRITY_FILE = "integrity.json"
 DEMO_RUN2_FILE = "demo-run2/demo.json"
 GOLD_FILE = REPO_ROOT / "eval" / "datasets" / "extraction_gold.json"
+WHATIF_STEP_MIN = 5  # the what-if slider and the counterfactual search step
+WHATIF_LABEL = "WHAT-IF · NOTHING BOOKED"
+_HHMM = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
 
 
 def web_thread_id(sid: str | None, driver_id: str) -> str | None:
@@ -44,9 +56,16 @@ def lens(
     now: datetime,
     settings: Settings,
     sid: str | None,
+    eta_hhmm: str | None = None,
 ) -> dict[str, Any]:
     """Code's verdict on every candidate start slot at the shipment's facility, for the ETA code
-    would use right now. Raises KeyError for an unknown shipment."""
+    would use right now. Raises KeyError for an unknown shipment.
+
+    `eta_hhmm` (local "HH:MM" on now's day, round 3 WP4) is a what-if gate time. It replaces only
+    the ETA; everything else is unchanged. The result then adds `what_if`, `earliest` (code's
+    counterfactual) and each slot's `latest_gate`. Raises ValueError for a malformed time.
+    Without it the output is exactly the D17 lens."""
+    what_if_at = what_if_time(eta_hhmm, now) if eta_hhmm is not None else None
     sc = repo.load_shipment_context(conn, shipment_id)
     if sc is None:
         raise KeyError(shipment_id)
@@ -61,6 +80,8 @@ def lens(
     # Same inputs as tools.search_options + the loop's SearchInput.
     update = repo.latest_eta_update(conn, sc.shipment_id)
     est = eta.estimate_eta(sc, facts, update, now, settings)
+    if what_if_at is not None:
+        est = _fixed_eta(sc.shipment_id, what_if_at, "what-if")
     latest_finish = extraction.to_local_datetime(facts.latest_finish, now) if facts else None
     earliest_wanted = extraction.to_local_datetime(facts.earliest_wanted, now) if facts else None
     snap = repo.load_facility_snapshot(conn, sc.facility_id, now)
@@ -110,7 +131,7 @@ def lens(
         )
 
     from_thread = facts is not None and est.source is EtaSource.MESSAGE
-    return {
+    body: dict[str, Any] = {
         "shipment_id": sc.shipment_id,
         "driver_id": sc.driver_id,
         "facility_id": sc.facility_id,
@@ -139,6 +160,157 @@ def lens(
             "past": counts["past"],
             "by_reason": dict(sorted(by_reason.items(), key=lambda kv: (-kv[1], kv[0]))),
         },
+    }
+    if what_if_at is None:
+        return body
+
+    latest = latest_gates(sc, snap, now, settings, latest_finish)
+    for s in slots:
+        gate = latest.get(s["slot_id"])
+        s["latest_gate"] = f"{gate:%H:%M}" if gate else None
+    body["eta_used"] |= {"source": "what_if", "estimate_source": "WHAT_IF"}
+    body["what_if"] = {
+        "label": WHATIF_LABEL,
+        "eta": f"{what_if_at:%H:%M}",
+        "step_min": WHATIF_STEP_MIN,
+        "gate_to_dock_min": settings.gate_to_dock_min,
+        "no_show_grace_min": snap.no_show_grace_min,
+        "range": [f"{_ceil_step(now):%H:%M}", snap.close_time],
+    }
+    body["earliest"] = _earliest(slots, what_if_at, now, settings, snap)
+    return body
+
+
+# --------------------------------------------------------------------------- what-if (WP4)
+
+
+def what_if_time(hhmm: str, now: datetime) -> datetime:
+    """A what-if gate time: local 24h "HH:MM" on now's day (the snapshot day), no rollover."""
+    m = _HHMM.match(hhmm or "")
+    if m is None:
+        raise ValueError(f"expected HH:MM, got {hhmm!r}")
+    return now.replace(hour=int(m[1]), minute=int(m[2]), second=0, microsecond=0)
+
+
+def _fixed_eta(shipment_id: str, at: datetime, basis: str) -> EtaEstimate:
+    # Like capacity._recheck: a known gate time, no buffer.
+    return EtaEstimate(
+        shipment_id=shipment_id,
+        earliest=at,
+        latest=at,
+        confidence=Confidence.HIGH,
+        source=EtaSource.MESSAGE,
+        basis=basis,
+    )
+
+
+def _ceil_step(now: datetime) -> datetime:
+    """now rounded up to the next WHATIF_STEP_MIN boundary (10:15:00 stays 10:15)."""
+    base = now.replace(second=0, microsecond=0)
+    if base < now:
+        base += timedelta(minutes=1)
+    return base + timedelta(minutes=-base.minute % WHATIF_STEP_MIN)
+
+
+def latest_gates(
+    sc: ShipmentContext,
+    snap: FacilitySnapshot,
+    now: datetime,
+    settings: Settings,
+    latest_finish: datetime | None = None,
+) -> dict[str, datetime]:
+    """For each start slot, the latest gate time (5-minute steps from now to close) at which
+    feasibility.evaluate_options says FEASIBLE. Slots no arrival time fixes are absent. The
+    domain decides every step; this only searches."""
+    close = what_if_time(snap.close_time, now)
+    out: dict[str, datetime] = {}
+    t = _ceil_step(now)
+    while t <= close:
+        est = _fixed_eta(sc.shipment_id, t, "what-if search")
+        for o in feasibility.evaluate_options(
+            sc, est, snap, now, settings, latest_finish=latest_finish
+        ):
+            if o.verdict is Verdict.FEASIBLE:
+                out[o.slot_ids[0]] = t
+        t += timedelta(minutes=WHATIF_STEP_MIN)
+    return out
+
+
+def _brief(s: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "slot_id": s["slot_id"],
+        "dock_code": s["dock_code"],
+        "start": s["start"][11:16],
+        "latest_gate": s["latest_gate"],
+    }
+
+
+def _earliest(
+    slots: list[dict[str, Any]],
+    at: datetime,
+    now: datetime,
+    settings: Settings,
+    snap: FacilitySnapshot,
+) -> dict[str, Any]:
+    """Code's counterfactual for a what-if gate time: the slot this arrival just missed that the
+    smallest move earlier wins back, and the first slot that fits at this arrival."""
+    e = f"{at:%H:%M}"
+    live = [s for s in slots if not s["past"]]
+    first = next((s for s in live if s["verdict"] == Verdict.FEASIBLE.value), None)
+    missed = [
+        s
+        for s in live
+        if s["verdict"] != Verdict.FEASIBLE.value
+        and s["latest_gate"] is not None
+        and s["latest_gate"] < e
+    ]
+    # The latest gate time just before this arrival; ties: earlier slot, then dock code.
+    cf = None
+    if missed:
+        best = max(s["latest_gate"] for s in missed)
+        cf = min(
+            (s for s in missed if s["latest_gate"] == best),
+            key=lambda s: (s["start"], s["dock_code"]),
+        )
+
+    first_fit = None
+    if first is not None:
+        first_fit = _brief(first) | {
+            "report_by": first["report_by"][11:16],
+            "unload_start": first["unload_start"][11:16],
+        }
+    counterfactual = _brief(cf) | {"reasons_at_eta": cf["reasons"]} if cf else None
+    if counterfactual and first_fit:
+        line = (
+            f"{counterfactual['dock_code']} {counterfactual['start']} fits if the truck reaches "
+            f"the gate by {counterfactual['latest_gate']}. At {e} the first slot that fits is "
+            f"{first_fit['dock_code']} {first_fit['start']} (reach the gate by "
+            f"{first_fit['report_by']})."
+        )
+    elif counterfactual:
+        line = (
+            f"{counterfactual['dock_code']} {counterfactual['start']} fits if the truck reaches "
+            f"the gate by {counterfactual['latest_gate']}. At {e} nothing fits today."
+        )
+    elif first_fit:
+        line = (
+            f"{first_fit['dock_code']} {first_fit['start']} is the first slot that fits at {e}: "
+            f"reach the gate by {first_fit['report_by']}. It still fits up to "
+            f"{first_fit['latest_gate']}."
+        )
+    else:
+        line = f"Nothing fits today at {e} or any earlier arrival: code escalates to a person."
+    return {
+        "eta": e,
+        "first_fit": first_fit,
+        "counterfactual": counterfactual,
+        "line": line,
+        "basis": (
+            f"domain/feasibility.evaluate_options re-run every {WHATIF_STEP_MIN} min from "
+            f"{_ceil_step(now):%H:%M} to {snap.close_time}; gate-to-dock "
+            f"{settings.gate_to_dock_min} min (D5), no-show grace {snap.no_show_grace_min} min "
+            "(RULE002)."
+        ),
     }
 
 

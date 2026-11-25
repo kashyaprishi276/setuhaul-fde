@@ -142,13 +142,20 @@ def create_app(
         return _page("stage.html")
 
     @app.get("/api/feasibility")
-    def feasibility_lens(shipment_id: str, request: Request) -> dict[str, Any]:
-        """D17 X-Ray lens: code's verdict on every slot for one truck. Read-only."""
+    def feasibility_lens(
+        shipment_id: str, request: Request, eta: str | None = None
+    ) -> dict[str, Any]:
+        """D17 X-Ray lens: code's verdict on every slot for one truck. Read-only. `eta=HH:MM`
+        (round 3 WP4) re-runs it for a what-if gate time on the snapshot day."""
         conn = db.connect(s.working_db)
         try:
-            return views.lens(conn, shipment_id, clk.now(), s, request.cookies.get(SESSION_COOKIE))
+            return views.lens(
+                conn, shipment_id, clk.now(), s, request.cookies.get(SESSION_COOKIE), eta
+            )
         except KeyError:
             raise HTTPException(404, f"unknown shipment {shipment_id}") from None
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
         finally:
             conn.close()
 
