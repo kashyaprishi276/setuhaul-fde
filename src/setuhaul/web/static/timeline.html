@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Booking timeline · SetuHaul</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/calm.css">
+<style>
+  /* Page layout only: every colour, size and radius is a calm.css token. */
+  .page { max-width: 1100px; margin: 0 auto; padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
+  .head p { color: var(--text-2); margin-top: 2px; }
+  .find { display: flex; gap: var(--s2); flex-wrap: wrap; }
+  .find input { font: inherit; height: 36px; width: 220px; max-width: 100%; padding: 0 var(--s3); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); color: var(--text); }
+  .tags { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+  .tags button { border: 0; padding: 0; background: none; cursor: pointer; }
+  .tags button[aria-pressed="false"] .badge { opacity: 0.4; }
+  .tag-code { background: var(--accent-tint); color: var(--accent); }
+  .tag-person { background: transparent; border: 1px solid var(--border-strong); color: var(--text); }
+  ol.events { list-style: none; margin: 0; padding: 0; }
+  ol.events li { display: grid; grid-template-columns: 92px 96px minmax(0, 1fr); gap: var(--s3); align-items: start; padding: var(--s3) var(--s4); border-top: 1px solid var(--border); }
+  ol.events li:first-child { border-top: 0; }
+  ol.events li.turn { border-top: 1px solid var(--border-strong); }
+  ol.events li.seed { background: var(--subtle); }
+  .when time { display: block; font-weight: 600; }
+  .when small { display: block; color: var(--text-3); font-size: var(--fs-12); }
+  .what { min-width: 0; overflow-wrap: anywhere; }
+  .what .rows { display: block; margin-top: 2px; color: var(--text-3); font-size: var(--fs-12); font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .what .hidden { color: var(--text-3); font-style: italic; }
+  .note-seed { background: var(--subtle); color: var(--text-2); }
+  .empty { padding: var(--s6) var(--s4); text-align: center; color: var(--text-2); display: flex; flex-direction: column; gap: var(--s3); align-items: center; }
+  .empty b { color: var(--text); }
+  .picks { display: flex; gap: var(--s2); flex-wrap: wrap; justify-content: center; }
+  .topbar nav a { white-space: nowrap; }
+  .panel-head { flex-wrap: wrap; }
+  .panel-head h2 { flex-wrap: wrap; }
+  @media (max-width: 720px) {
+    .topbar { gap: var(--s2); padding: 0 var(--s3); }
+    .topbar nav { flex: 1; min-width: 0; overflow-x: auto; }
+    .topbar nav a { padding: 6px 6px; }
+    .topbar .spacer { display: none; }
+    .page { padding: var(--s3); }
+    ol.events li { grid-template-columns: 76px minmax(0, 1fr); padding: var(--s3); }
+    ol.events li .what { grid-column: 1 / -1; }
+  }
+  @media (max-width: 480px) { .brand span.word { display: none; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="mark">SH</span><span class="word">SetuHaul</span></div>
+  <nav aria-label="Main">
+    <a href="/board">Board</a>
+    <a href="/stage">Stage</a>
+    <a href="/chat">Chat</a>
+    <a href="/analytics">Analytics</a>
+    <a href="/lab">Lab</a>
+    <a href="/whatif">What-if</a>
+  </nav>
+  <div class="spacer"></div>
+  <button class="btn ghost theme-btn" id="theme" type="button" aria-label="Switch light or dark">◐</button>
+</header>
+
+<main class="page">
+  <div class="head">
+    <div>
+      <h1>How this booking happened</h1>
+      <p id="sub">Every step, to the second, from stored rows. The model only reads words and picks a tool; code and the database decide.</p>
+    </div>
+    <form class="find" id="find" role="search">
+      <label class="sr" for="q">Shipment or appointment id</label>
+      <input id="q" name="q" placeholder="SHP1006 or APT1008" autocomplete="off" spellcheck="false">
+      <button class="btn primary" type="submit">Show</button>
+    </form>
+  </div>
+
+  <div id="note" hidden></div>
+
+  <section class="panel" aria-labelledby="ev-h">
+    <div class="panel-head">
+      <h2 id="ev-h">Events <span class="count" id="n">0</span> <span class="badge">FROM STORED ROWS · NOTHING WRITTEN</span></h2>
+      <div class="tags" id="tags" role="group" aria-label="Show events by who acted"></div>
+    </div>
+    <div id="body">
+      <div class="empty">
+        <b>Pick a booking or a hand-off</b>
+        <span>Open one from the board, or try a shipment from the seed.</span>
+        <div class="picks">
+          <a class="btn" href="/timeline?shipment_id=SHP1006">SHP1006</a>
+          <a class="btn" href="/timeline?shipment_id=SHP1013">SHP1013</a>
+          <a class="btn" href="/timeline?shipment_id=SHP1015">SHP1015</a>
+          <a class="btn" href="/timeline?appointment_id=APT1008">APT1008</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p class="sources" id="sources">Sources: <code>loop.turn_trace</code> (idempotency <code>msg:*</code>), <code>chat_messages</code>, <code>holds</code>, <code>slot_claims</code>, <code>appointments</code>, <code>handoffs</code>. Read-only: <code>GET /api/timeline</code>.</p>
+</main>
+<script src="/static/js/timeline.js"></script>
+</body>
+</html>
