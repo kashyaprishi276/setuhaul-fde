@@ -118,6 +118,11 @@
     } catch (e) { /* nothing to show yet */ }
   }
 
+  // Narrow screens: the nav scrolls sideways; keep the current page's link in view.
+  const nav = document.querySelector('.topbar nav');
+  const here = nav && nav.querySelector('a[aria-current="page"]');
+  if (here && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = here.offsetLeft - nav.offsetLeft - (nav.clientWidth - here.offsetWidth) / 2;
+
   buttons().forEach((b) => b.addEventListener('click', () => run(b)));
   loadRecorded();
   loadLatest();

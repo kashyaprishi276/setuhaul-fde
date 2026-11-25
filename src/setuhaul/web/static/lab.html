@@ -12,6 +12,11 @@
   .intro p { margin-top: var(--s1); max-width: 70ch; }
   .cols { display: grid; gap: var(--s4); align-items: start; }
   @media (min-width: 1100px) { .cols { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+  /* One column: the result's invariants come straight after the result, the explainer last. */
+  @media (max-width: 1099px) {
+    .stack { display: contents; }
+    #run-panel { order: 1; } #inv-panel { order: 2; } #rec-panel { order: 3; } #how-panel { order: 4; }
+  }
   .body { padding: var(--s4); display: grid; gap: var(--s4); }
   .runs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
   .runs .btn.lg { height: auto; min-height: 64px; padding: var(--s3) var(--s4); flex-direction: column; gap: 2px; white-space: normal; }
@@ -31,15 +36,18 @@
   .recorded .big { font-size: var(--fs-20); font-weight: 600; font-variant-numeric: tabular-nums; }
   @media (max-width: 720px) {
     .page { padding: var(--s4) var(--s3); }
-    .topbar { gap: var(--s2); padding: 0 var(--s3); }
+    .topbar { gap: var(--s1); padding: 0 var(--s3); }
     .brand .word { display: none; }
-    .topbar nav { overflow-x: auto; scrollbar-width: none; min-width: 0; }
-    .topbar nav a { padding: 6px 8px; white-space: nowrap; }
+    .topbar nav { overflow-x: auto; scrollbar-width: none; min-width: 0; gap: 0; }
+    .topbar nav a { padding: 6px 5px; white-space: nowrap; font-size: var(--fs-13); }
     .runs { grid-template-columns: 1fr; }
     .runs .btn.lg { min-height: 56px; }
+    .kpis.three { gap: var(--s2); }
     .kpi { padding: var(--s2) var(--s3); }
     .kpi .value { font-size: var(--fs-24); }
+    .kpi .foot { white-space: normal; overflow-wrap: anywhere; }
   }
+  @media (max-width: 420px) { .brand { display: none; } }
 </style>
 </head>
 <body>
@@ -68,7 +76,7 @@
 
   <div class="cols">
     <div class="stack">
-      <section class="panel" aria-labelledby="run-h">
+      <section class="panel" id="run-panel" aria-labelledby="run-h">
         <div class="panel-head"><h2 id="run-h">Run a race</h2><span class="badge ok">Our guard on</span></div>
         <div class="body">
           <div class="runs">
@@ -86,7 +94,7 @@
         </div>
       </section>
 
-      <section class="panel" aria-labelledby="how-h">
+      <section class="panel" id="how-panel" aria-labelledby="how-h">
         <div class="panel-head"><h2 id="how-h">What each driver does</h2></div>
         <div class="body">
           <p class="muted">Each driver runs in its own thread with its own database connection. All are
@@ -102,7 +110,7 @@
     </div>
 
     <div class="stack">
-      <section class="panel" aria-labelledby="inv-h">
+      <section class="panel" id="inv-panel" aria-labelledby="inv-h">
         <div class="panel-head"><h2 id="inv-h">The 7 invariants <span class="count" id="inv-count">7</span></h2><span class="faint" id="inv-when">checked after each run</span></div>
         <ul class="inv" id="inv">
           <li><span>At most one active claim per slot</span><span class="badge free">not run</span></li>
@@ -115,7 +123,7 @@
         </ul>
       </section>
 
-      <section class="panel" aria-labelledby="rec-h">
+      <section class="panel" id="rec-panel" aria-labelledby="rec-h">
         <div class="panel-head"><h2 id="rec-h">Recorded proof</h2><span class="badge">recorded run</span></div>
         <div class="recorded" id="recorded">
           <div class="big">335 race runs · 0 double bookings</div>
