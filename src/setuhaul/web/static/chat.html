@@ -4,43 +4,60 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
 <title>Driver chat · SetuHaul</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/tokens.css">
+<link rel="stylesheet" href="/static/calm.css">
 <link rel="stylesheet" href="/static/ui.css">
 <link rel="stylesheet" href="/static/xray.css">
 <style>
-  body{height:100vh;display:grid;grid-template-columns:260px minmax(380px,1fr) minmax(360px,440px);overflow:hidden}
-  .presenter{margin:12px;padding:12px;overflow:auto}
-  .presenter p{margin:.4em 0;color:var(--ledger-muted);font-size:var(--fs-xs)}
-  .presenter a{color:var(--ledger-accent)}
-  .stagewrap{display:grid;place-items:center;padding:16px;position:relative;overflow:hidden}
+  body{height:100vh;display:flex;flex-direction:column;overflow:hidden}
+  .chat-grid{flex:1;min-height:0;display:grid;grid-template-columns:280px minmax(380px,1fr) minmax(360px,440px)}
+  .presenter{margin:var(--s4);padding:var(--s4);overflow:auto;align-self:start;max-height:calc(100% - 32px)}
+  .presenter p{margin:.4em 0;color:var(--text-2);font-size:var(--fs-12)}
+  .presenter a{color:var(--accent)}
+  .stagewrap{display:grid;place-items:center;padding:var(--s4);position:relative;overflow:hidden}
   .stagewrap .desk-tag{position:absolute;top:14px;left:18px}
-  .seam{border-left:3px dashed var(--ledger-rule-strong);display:flex;flex-direction:column;overflow:auto;background:var(--ledger-bg)}
-  .seam .desk-tag{padding:14px 14px 8px}
-  .seam .tr{background:var(--ledger-surface);margin:0 12px;border:1px solid var(--ledger-rule);flex:0 0 auto}
-  .seam .checklist{margin:12px 12px 0;font-size:14px}
-  .shown{margin:12px;padding:10px 12px;background:var(--ledger-surface);border:1px solid var(--ledger-rule);font-size:var(--fs-sm)}
-  .shown h3{margin:0 0 6px;font:600 var(--fs-xs)/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ledger-muted)}
-  .shown ol{margin:0;padding-left:20px;font-family:var(--font-mono)}
-  .shown .note{color:var(--ledger-muted);font-size:var(--fs-xs);margin:6px 0 0}
+  .stagewrap .wd-phone{height:min(780px,calc(100vh - 56px - 32px))}
+  .seam{border-left:1px solid var(--border);display:flex;flex-direction:column;gap:var(--s3);overflow:auto;background:var(--surface);padding-bottom:var(--s4)}
+  .seam .desk-tag{padding:var(--s4) var(--s4) 0}
+  .seam .tr{background:var(--surface);margin:0 var(--s3);border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;flex:0 0 auto}
+  .seam .checklist{margin:0 var(--s3);font-size:14px}
+  .shown{margin:0 var(--s3);padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-md);font-size:var(--fs-13)}
+  .shown h3{margin:0 0 6px;font-size:var(--fs-12);font-weight:600;color:var(--text-2)}
+  .shown ol{margin:0;padding-left:20px;font-variant-numeric:tabular-nums}
+  .shown .note{color:var(--text-3);font-size:var(--fs-12);margin:6px 0 0}
   .demo-toggle{display:none}
-  .banner{position:absolute;left:0;right:0;top:0;z-index:5}
-  @media (max-width:1100px){body{grid-template-columns:240px 1fr}.seam{display:none}}
-  /* the driver's view: 360 px and below, the phone is the whole screen */
+  .banner{position:absolute;left:var(--s4);right:var(--s4);top:var(--s3);z-index:5}
+  @media (max-width:1100px){.chat-grid{grid-template-columns:260px 1fr}.seam{display:none}}
+  /* the driver's view: 720 px and below, the phone is the whole screen */
   @media (max-width:720px){
-    body{display:block;height:100vh}
-    .presenter{display:none;position:fixed;inset:44px 8px auto 8px;z-index:20;max-height:70vh;margin:0}
+    .topbar{display:none}
+    .chat-grid{display:block;height:100vh}
+    .presenter{display:none;position:fixed;inset:44px 8px auto 8px;z-index:20;max-height:70vh;margin:0;box-shadow:var(--shadow-2)}
     body.show-demo .presenter{display:block}
     .stagewrap{padding:0;height:100vh;display:block}
     .stagewrap .desk-tag{display:none}
-    .wd-phone{border:0;border-radius:0;width:100%;height:100%;box-shadow:none}
-    .clear .cr b{font-size:36px}
-    .demo-toggle{display:block;position:fixed;top:6px;right:8px;z-index:21;font:700 11px/1 var(--font-mono);padding:6px 8px;background:var(--ledger-surface);border:2px dashed var(--ledger-rule-strong);color:var(--ledger-ink);cursor:pointer}
+    .wd-phone,.stagewrap .wd-phone{border:0;border-radius:0;width:100%;height:100%;box-shadow:none}
+    .demo-toggle{display:block;position:fixed;top:6px;right:8px;z-index:21;font-size:11px;font-weight:600;line-height:1;padding:6px 8px;background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--r-pill);color:var(--text-2);cursor:pointer}
     .wd-status{padding-right:72px}
   }
 </style>
 </head>
-<body class="desk-words">
+<body>
+<header class="topbar">
+  <div class="brand"><span class="mark">SH</span><span class="nm">SetuHaul</span></div>
+  <nav aria-label="Main">
+    <a href="/board">Board</a>
+    <a href="/stage">Stage</a>
+    <a href="/chat" aria-current="page">Chat</a>
+    <a href="/analytics">Analytics</a>
+    <a href="/lab">Lab</a>
+    <a href="/whatif">What-if</a>
+  </nav>
+  <div class="spacer"></div>
+  <button class="btn ghost theme-btn" id="theme" type="button" aria-label="Switch colour theme">◐</button>
+</header>
+<div class="chat-grid">
 <aside class="presenter tooling" aria-label="Demo control (presenter only)">
   <div class="tl">Demo control · presenter only</div>
   <p>Not part of the driver’s product. Drivers never choose who they are: the service knows them from their phone number.</p>
@@ -48,20 +65,21 @@
   <div id="drivers"><p>Loading seed drivers…</p></div>
   <div class="tl" style="margin-top:12px">Try saying</div>
   <div id="says"></div>
-  <p style="margin-top:12px"><a href="/board" target="_blank" rel="noopener">Open dock ledger ↗</a> · <a href="/stage">Stage view</a></p>
+  <p style="margin-top:12px"><a href="/board" target="_blank" rel="noopener">Open the board ↗</a> · <a href="/stage">Stage view</a></p>
 </aside>
-<button class="demo-toggle" id="dt" type="button" aria-expanded="false">DEMO ▾</button>
+<button class="demo-toggle" id="dt" type="button" aria-expanded="false">Demo ▾</button>
 <main class="stagewrap">
   <div class="banner err" id="down" hidden role="alert"></div>
-  <span class="desk-tag words"><i></i>Words desk · what the driver sees</span>
+  <span class="desk-tag words"><i></i>What the driver sees</span>
   <div id="phone"></div>
 </main>
-<aside class="seam desk-ledger" aria-label="This turn: model versus code">
-  <span class="desk-tag ledger"><i></i>The seam · this turn</span>
+<aside class="seam" aria-label="This turn: model versus code">
+  <span class="desk-tag ledger"><i></i>This turn · what the model did, what code decided</span>
   <div id="trace"></div>
   <div class="checklist off" id="checklist">Code's verdicts for this truck appear after the first reply.</div>
   <section class="shown" id="shown"><h3>Shown to this driver</h3><p class="note">Nothing shown yet.</p></section>
 </aside>
+</div>
 <div class="overlay" id="auth" hidden role="dialog" aria-modal="true" aria-labelledby="authh"><div class="card"><h2 id="authh">Demo pass expired</h2><p>The server asked for the passcode again (401). Your last message was not processed, so nothing was held or booked.</p><a href="/login?expired=1">Enter passcode</a></div></div>
 <script src="/static/js/core.js"></script>
 <script src="/static/js/voice.js"></script>
@@ -124,7 +142,7 @@
   $('dt').onclick = () => { const on = document.body.classList.toggle('show-demo'); $('dt').setAttribute('aria-expanded', String(on)); };
   const sync = async () => { try { const r = await SH.api('/healthz'); const j = await r.json(); SH.clock.sync(j.now); } catch (e) { /* the phone clock waits */ } };
   sync(); setInterval(sync, 30000);
-  SH.theme();
+  SH.theme($('theme'));
   loadDrivers();
 })();
 </script>

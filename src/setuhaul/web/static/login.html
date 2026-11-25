@@ -4,167 +4,131 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
 <title>Sign in · SetuHaul demo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* SetuHaul "Two Desks" tokens. The Words desk is everything the model touches (driver text, extracted
-   facts, reply wording). The Ledger desk is everything code and the database decide (slots, holds,
-   checks, hand-off records). design-system.md documents every token and its contrast. */
+/* tokens.css, inlined: this page must work before the passcode opens the static files */
+/* SetuHaul "Calm timeline" tokens (round 3, D19). The values are the ones in calm.css (the source of
+   truth, docs/ui/round3/ui/design-system.md on research-3-ui): warm-grey neutrals, one indigo accent,
+   colour only for status. The second block keeps every round-2 "Two Desks" name as an alias, so ui.css,
+   xray.css, the JS-built markup and login.html keep working during the port (--ledger-ink is asserted
+   by test_login_inlines_tokens_and_static_is_gated). Aliases are var() references, so they follow the
+   theme without being repeated in the dark blocks. */
 :root {
   color-scheme: light;
-  /* Words desk: warm paper, rounded, humanist type */
-  --words-bg: #f4eee3;
-  --words-surface: #fffcf6;
-  --words-raised: #fbf5ea;
-  --words-ink: #2b2219;
-  --words-muted: #65564a;
-  --words-line: #ddd0bc;
-  --words-me: #efe2cd;
-  --words-accent: #9a3d10;
-  /* Ledger desk: cold, ruled, square, mono numbers */
-  --ledger-bg: #eceff3;
-  --ledger-surface: #ffffff;
-  --ledger-raised: #f6f8fa;
-  --ledger-ink: #0e1a26;
-  --ledger-muted: #485665;
-  --ledger-rule: #ccd4dd;
-  --ledger-rule-strong: #8d9bab;
-  --ledger-accent: #1b4f8c;
-  /* the boundary */
-  --model: #9a3d10;
-  --model-tint: #f6e2d4;
-  --code: #1b4f8c;
-  --code-tint: #dce7f5;
-  --db: #3f5b2a;
-  --db-tint: #e3ecd8;
-  /* slot states: shape and glyph first, colour last */
-  --free-line: #2e6b4f;
-  --free-fill: #ffffff;
-  --free-ink: #1d4a35;
-  --held-line: #9a5800;
-  --held-fill: #fbe7c0;
-  --held-ink: #573100;
-  --booked-fill: #1e3a5c;
-  --booked-ink: #ffffff;
-  --blocked-line: #6b7682;
-  --blocked-fill: #e2e6eb;
-  --blocked-ink: #333e49;
-  --outage-line: #b3261e;
-  --outage-fill: #f7dcd9;
-  --outage-ink: #73170f;
-  --past-wash: rgba(14, 26, 38, 0.07);
-  --past-ink: #5d6a77;
-  --shown-line: #7a4fd1;
-  --now: #c2410c;
-  --now-ink: #ffffff;
-  --ok: #2e6b4f;
-  --bad: #b3261e;
-  --urgent: #b3261e;
-  --urgent-tint: #fbe4e1;
-  --warn-tint: #fff1d6;
-  /* stage identities (always paired with a letter and a border style) */
-  --phone-a: #6d28d9;
-  --phone-b: #0f766e;
-  /* type */
-  --font-words: "Mukta", "Noto Sans Devanagari", "Noto Sans", system-ui, sans-serif;
-  --font-ledger: "IBM Plex Sans", "Noto Sans", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --fs-xs: 12px;
-  --fs-sm: 13px;
-  --fs-md: 15px;
-  --fs-lg: 18px;
-  --fs-xl: 24px;
-  --fs-2xl: 32px;
-  --fs-3xl: 44px;
-  --lh-latin: 1.45;
-  --lh-deva: 1.8;
-  /* space, radius */
-  --sp-1: 4px;
-  --sp-2: 8px;
-  --sp-3: 12px;
-  --sp-4: 16px;
-  --sp-5: 24px;
-  --sp-6: 32px;
-  --r-ledger: 2px;
-  --r-words: 14px;
-  --r-pill: 999px;
-  /* motion: spatial vs effect (research F3, F4). No bounce on anything that means "booked". */
-  --m-fast: 160ms;
-  --m-commit: 320ms;
-  --m-release: 480ms;
-  --m-flash: 600ms;
-  --ease-spatial: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-effect: linear;
-  --shadow-words: 0 1px 0 rgba(43, 34, 25, 0.08), 0 6px 18px rgba(43, 34, 25, 0.08);
+  --bg: #f6f6f4; --surface: #ffffff; --subtle: #f0f0ed; --hover: #ebebe7; --border: #e3e3df; --border-strong: #8e8e87;
+  --text: #1d1d1b; --text-2: #55554f; --text-3: #6b6b65;
+  --accent: #3451b2; --accent-hover: #2a4396; --accent-tint: #eceffa; --on-accent: #ffffff; --focus: #3451b2;
+  --free-fg: #6b6b65; --free-bg: #ffffff;
+  --held-fg: #7a4a00; --held-bg: #fdf3df; --held-line: #a86f0c;
+  --booked-fg: #1d1d1b; --booked-bg: #ececE8; --booked-mark: #2b6e47;
+  --blocked-fg: #55554f; --blocked-bg: #efefec; --blocked-hatch: rgba(29, 29, 27, 0.07);
+  --esc-fg: #a8251b; --esc-bg: #fcebe9; --esc-line: #d4574b;
+  --ok-fg: #2b6e47; --ok-bg: #e7f2ea;
+  /* stage identities A / B (always paired with a letter and a border style, never a status) */
+  --phone-a: #3451b2; --phone-b: #2f6f68;
+  --font: "Inter", "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-deva: "Noto Sans Devanagari", "Inter", system-ui, sans-serif;
+  --fs-11: 11px; --fs-12: 12px; --fs-13: 13px; --fs-14: 14px; --fs-16: 16px; --fs-18: 18px; --fs-20: 20px;
+  --fs-24: 24px; --fs-32: 32px; --fs-40: 40px; --fs-56: 56px;
+  --lh: 1.45; --lh-deva: 1.75;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-pill: 999px;
+  --shadow-1: 0 1px 2px rgba(29, 29, 27, 0.06);
+  --shadow-2: 0 2px 4px rgba(29, 29, 27, 0.04), 0 8px 24px rgba(29, 29, 27, 0.08);
+  --ease: cubic-bezier(0.2, 0, 0, 1); --t-fast: 120ms; --t-med: 200ms;
 }
-
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --words-bg: #1d1813; --words-surface: #29221b; --words-raised: #231d17; --words-ink: #f3e9db; --words-muted: #c4b39e; --words-line: #43382d; --words-me: #3a2f24; --words-accent: #f2a676;
-    --ledger-bg: #0c1319; --ledger-surface: #131c25; --ledger-raised: #18222c; --ledger-ink: #e4ebf2; --ledger-muted: #9db0c1; --ledger-rule: #283442; --ledger-rule-strong: #4a5a6c; --ledger-accent: #8fb9ee;
-    --model: #f2a676; --model-tint: #3b261a; --code: #8fb9ee; --code-tint: #172a40; --db: #a9cf8a; --db-tint: #1f2c17;
-    --free-line: #62c193; --free-fill: #131c25; --free-ink: #a8e4c6;
-    --held-line: #f2b544; --held-fill: #3a2a0e; --held-ink: #fbd995;
-    --booked-fill: #2f5f96; --booked-ink: #ffffff;
-    --blocked-line: #8c97a3; --blocked-fill: #1e2731; --blocked-ink: #c5ced7;
-    --outage-line: #f28b82; --outage-fill: #3a1a18; --outage-ink: #f8c3be;
-    --past-wash: rgba(255, 255, 255, 0.05); --past-ink: #93a2b1; --shown-line: #b79cf5;
-    --now: #fb923c; --now-ink: #1a0d05; --ok: #62c193; --bad: #f28b82; --urgent: #f28b82; --urgent-tint: #3a1a18; --warn-tint: #3a2a0e;
-    --phone-a: #b79cf5; --phone-b: #5ed3c4;
-    --shadow-words: 0 1px 0 rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.35);
+    --bg: #131312; --surface: #1b1b1a; --subtle: #232321; --hover: #2a2a28; --border: #2e2e2b; --border-strong: #6b6b65;
+    --text: #ececE8; --text-2: #a6a69f; --text-3: #8e8e87;
+    --accent: #93a8f4; --accent-hover: #b1c0f7; --accent-tint: #1f2540; --on-accent: #131312; --focus: #93a8f4;
+    --free-fg: #8e8e87; --free-bg: #1b1b1a;
+    --held-fg: #f3c56b; --held-bg: #35290f; --held-line: #c99a3e;
+    --booked-fg: #ececE8; --booked-bg: #2a2a28; --booked-mark: #6fcf97;
+    --blocked-fg: #a6a69f; --blocked-bg: #232321; --blocked-hatch: rgba(255, 255, 255, 0.05);
+    --esc-fg: #f5a097; --esc-bg: #3a1916; --esc-line: #c8574c;
+    --ok-fg: #6fcf97; --ok-bg: #16301f;
+    --phone-a: #93a8f4; --phone-b: #6cc7bb;
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.4);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --words-bg: #1d1813; --words-surface: #29221b; --words-raised: #231d17; --words-ink: #f3e9db; --words-muted: #c4b39e; --words-line: #43382d; --words-me: #3a2f24; --words-accent: #f2a676;
-  --ledger-bg: #0c1319; --ledger-surface: #131c25; --ledger-raised: #18222c; --ledger-ink: #e4ebf2; --ledger-muted: #9db0c1; --ledger-rule: #283442; --ledger-rule-strong: #4a5a6c; --ledger-accent: #8fb9ee;
-  --model: #f2a676; --model-tint: #3b261a; --code: #8fb9ee; --code-tint: #172a40; --db: #a9cf8a; --db-tint: #1f2c17;
-  --free-line: #62c193; --free-fill: #131c25; --free-ink: #a8e4c6;
-  --held-line: #f2b544; --held-fill: #3a2a0e; --held-ink: #fbd995;
-  --booked-fill: #2f5f96; --booked-ink: #ffffff;
-  --blocked-line: #8c97a3; --blocked-fill: #1e2731; --blocked-ink: #c5ced7;
-  --outage-line: #f28b82; --outage-fill: #3a1a18; --outage-ink: #f8c3be;
-  --past-wash: rgba(255, 255, 255, 0.05); --past-ink: #93a2b1; --shown-line: #b79cf5;
-  --now: #fb923c; --now-ink: #1a0d05; --ok: #62c193; --bad: #f28b82; --urgent: #f28b82; --urgent-tint: #3a1a18; --warn-tint: #3a2a0e;
-  --phone-a: #b79cf5; --phone-b: #5ed3c4;
-  --shadow-words: 0 1px 0 rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.35);
+  --bg: #131312; --surface: #1b1b1a; --subtle: #232321; --hover: #2a2a28; --border: #2e2e2b; --border-strong: #6b6b65;
+  --text: #ececE8; --text-2: #a6a69f; --text-3: #8e8e87;
+  --accent: #93a8f4; --accent-hover: #b1c0f7; --accent-tint: #1f2540; --on-accent: #131312; --focus: #93a8f4;
+  --free-fg: #8e8e87; --free-bg: #1b1b1a;
+  --held-fg: #f3c56b; --held-bg: #35290f; --held-line: #c99a3e;
+  --booked-fg: #ececE8; --booked-bg: #2a2a28; --booked-mark: #6fcf97;
+  --blocked-fg: #a6a69f; --blocked-bg: #232321; --blocked-hatch: rgba(255, 255, 255, 0.05);
+  --esc-fg: #f5a097; --esc-bg: #3a1916; --esc-line: #c8574c;
+  --ok-fg: #6fcf97; --ok-bg: #16301f;
+  --phone-a: #93a8f4; --phone-b: #6cc7bb;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+/* ---------- round-2 names, kept as aliases of the calm tokens ---------- */
+:root {
+  --words-bg: var(--bg); --words-surface: var(--surface); --words-raised: var(--subtle); --words-ink: var(--text);
+  --words-muted: var(--text-2); --words-line: var(--border); --words-me: var(--accent-tint); --words-accent: var(--accent);
+  --ledger-bg: var(--bg); --ledger-surface: var(--surface); --ledger-raised: var(--subtle); --ledger-ink: var(--text);
+  --ledger-muted: var(--text-2); --ledger-rule: var(--border); --ledger-rule-strong: var(--border-strong); --ledger-accent: var(--accent);
+  /* the AI / code / database boundary: quiet labels, the accent marks what code decided */
+  --model: var(--text-2); --model-tint: var(--subtle); --code: var(--accent); --code-tint: var(--accent-tint);
+  --db: var(--ok-fg); --db-tint: var(--ok-bg);
+  --free-line: var(--border); --free-fill: var(--free-bg); --free-ink: var(--free-fg);
+  --held-fill: var(--held-bg); --held-ink: var(--held-fg);
+  --booked-fill: var(--booked-bg); --booked-ink: var(--booked-fg);
+  --blocked-line: var(--border-strong); --blocked-fill: var(--blocked-bg); --blocked-ink: var(--blocked-fg);
+  --outage-line: var(--esc-line); --outage-fill: var(--esc-bg); --outage-ink: var(--esc-fg);
+  --past-wash: var(--subtle); --past-ink: var(--text-3); --shown-line: var(--accent);
+  --now: var(--accent); --now-ink: var(--on-accent);
+  --ok: var(--ok-fg); --bad: var(--esc-fg); --urgent: var(--esc-line); --urgent-tint: var(--esc-bg); --warn-tint: var(--held-bg);
+  --font-words: var(--font); --font-ledger: var(--font); --font-mono: var(--font);
+  --fs-xs: 12px; --fs-sm: 13px; --fs-md: 14px; --fs-lg: 18px; --fs-xl: 24px; --fs-2xl: 32px; --fs-3xl: 44px;
+  --lh-latin: var(--lh);
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+  --r-ledger: var(--r-sm); --r-words: 18px;
+  --m-fast: 120ms; --m-commit: 200ms; --m-release: 200ms; --m-flash: 600ms;
+  --ease-spatial: var(--ease); --ease-effect: linear;
+  --shadow-words: var(--shadow-2);
 }
 </style>
 <style>
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0}
-body{font-family:var(--font-ledger);font-size:var(--fs-md);line-height:var(--lh-latin);background:var(--ledger-bg);color:var(--ledger-ink);-webkit-font-smoothing:antialiased}
-:focus-visible{outline:3px solid var(--ledger-accent);outline-offset:2px}
-.desk-words{background:var(--words-bg);color:var(--words-ink);font-family:var(--font-words)}
-.desk-ledger{background:var(--ledger-bg);color:var(--ledger-ink);font-family:var(--font-ledger)}
-.desk-tag{display:inline-flex;align-items:center;gap:6px;font:600 var(--fs-xs)/1 var(--font-mono);letter-spacing:.08em;text-transform:uppercase}
-.desk-tag i{width:10px;height:10px;display:inline-block}
-.desk-tag.words{color:var(--model)} .desk-tag.words i{background:var(--model);border-radius:50%}
-.desk-tag.ledger{color:var(--code)} .desk-tag.ledger i{border:2px solid var(--code)}
+body{font-family:var(--font);font-size:var(--fs-14);line-height:var(--lh);background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.desk-tag{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-12);font-weight:500;color:var(--text-3)}
+.desk-tag i{display:none}
 </style>
 <style>
   body{min-height:100vh;display:grid;grid-template-columns:1fr 1fr}
   .side{padding:48px;display:flex;flex-direction:column;justify-content:center;gap:16px}
-  .words-side{border-right:3px dashed var(--ledger-rule-strong)}
-  .words-side h1{font:600 40px/1.15 var(--font-words);margin:0;max-width:14ch}
-  .words-side p{font-size:18px;max-width:34ch;margin:0;color:var(--words-muted)}
-  .bubble{align-self:flex-start;background:var(--words-surface);border:1px solid var(--words-line);border-radius:var(--r-words);border-bottom-left-radius:4px;padding:10px 14px;font-size:17px;max-width:30ch}
-  .bubble.me{align-self:flex-end;background:var(--words-me);border-bottom-left-radius:var(--r-words);border-bottom-right-radius:4px;margin-right:12%}
-  form{background:var(--ledger-surface);border:1.5px solid var(--ledger-ink);padding:28px;max-width:380px;width:100%}
+  .words-side{background:var(--surface);border-right:1px solid var(--border)}
+  .words-side h1{font-size:36px;font-weight:600;line-height:1.15;letter-spacing:-.02em;margin:0;max-width:14ch}
+  .words-side p{font-size:16px;max-width:36ch;margin:0;color:var(--text-2)}
+  .bubble{align-self:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:18px;border-bottom-left-radius:6px;padding:10px 14px;font-size:16px;max-width:30ch;font-variant-numeric:tabular-nums}
+  .bubble.me{align-self:flex-end;background:var(--accent-tint);border-color:transparent;border-bottom-left-radius:18px;border-bottom-right-radius:6px;margin-right:12%}
+  form{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:28px;max-width:380px;width:100%;box-shadow:var(--shadow-1)}
   form .desk-tag{margin-bottom:14px}
-  label{display:block;font:600 var(--fs-xs)/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ledger-muted);margin-bottom:6px}
-  input{width:100%;font:500 20px/1.2 var(--font-mono);padding:10px 12px;border:1.5px solid var(--ledger-rule-strong);border-radius:var(--r-ledger);background:var(--ledger-surface);color:var(--ledger-ink);letter-spacing:.2em}
-  button[type=submit]{margin-top:14px;width:100%;font:600 16px/1 var(--font-ledger);padding:12px;border:0;background:var(--ledger-ink);color:var(--ledger-surface);border-radius:var(--r-ledger);cursor:pointer}
-  .msg{display:none;margin:0 0 12px;padding:8px 10px;font-size:var(--fs-sm);border-left:4px solid}
-  .msg.bad{border-color:var(--bad);background:var(--urgent-tint);color:var(--outage-ink)}
-  .msg.exp{border-color:var(--held-line);background:var(--warn-tint);color:var(--held-ink)}
-  .fine{font:var(--fs-xs)/1.5 var(--font-mono);color:var(--ledger-muted);max-width:380px}
-  @media (max-width:760px){body{grid-template-columns:1fr}.words-side{border-right:0;border-bottom:3px dashed var(--ledger-rule-strong);padding:28px 20px}.words-side h1{font-size:30px}.side{padding:28px 20px}}
+  label{display:block;font-size:var(--fs-13);font-weight:500;color:var(--text-2);margin-bottom:6px}
+  input{width:100%;font:500 20px/1.2 var(--font);height:48px;padding:0 12px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--text);letter-spacing:.2em}
+  button[type=submit]{margin-top:14px;width:100%;height:48px;font:600 16px/1 var(--font);border:0;background:var(--accent);color:var(--on-accent);border-radius:var(--r-md);cursor:pointer}
+  button[type=submit]:hover{background:var(--accent-hover)}
+  .msg{display:none;margin:0 0 12px;padding:8px 10px;font-size:var(--fs-13);border-radius:var(--r-md)}
+  .msg.bad{background:var(--esc-bg);color:var(--esc-fg)}
+  .msg.exp{background:var(--held-bg);color:var(--held-fg)}
+  .fine{font-size:var(--fs-12);line-height:1.5;color:var(--text-3);max-width:380px}
+  @media (max-width:760px){body{grid-template-columns:1fr}.words-side{border-right:0;border-bottom:1px solid var(--border);padding:28px 20px}.words-side h1{font-size:28px}.side{padding:28px 20px}}
 </style>
 </head>
 <body>
 <section class="side words-side desk-words" aria-hidden="false">
-  <span class="desk-tag words"><i></i>Words</span>
+  <span class="desk-tag words"><i></i>SetuHaul driver exception service</span>
   <h1>Drivers write. The model reads.</h1>
   <div class="bubble me">Traffic after Shahpura. Reaching around 11:20.</div>
   <div class="bubble">1) Dock D2 at 12:00, reach the gate by 11:50</div>
@@ -172,7 +136,7 @@ body{font-family:var(--font-ledger);font-size:var(--fs-md);line-height:var(--lh-
 </section>
 <section class="side desk-ledger">
   <form method="post" action="/login">
-    <span class="desk-tag ledger"><i></i>Ledger · SetuHaul driver exception service</span>
+    <span class="desk-tag ledger"><i></i>Demo sign-in</span>
     <p class="msg bad" id="bad" role="alert">Wrong passcode. Nothing was opened. Try again.</p>
     <p class="msg exp" id="exp" role="alert">Your demo pass expired, so the server asked again (401). Nothing was held or booked in the meantime.</p>
     <label for="p">Demo passcode</label>

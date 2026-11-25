@@ -5,12 +5,17 @@
    because code decides expiry.
    D17 X-Ray lens: setLens(key, /api/feasibility JSON) re-colours every cell to that truck's verdict
    (exact enum values from feasibility.evaluate_options; the board never computes one itself). Offered
-   cells carry the rank (1-3) the driver's phone shows. setRace() marks the one slot two trucks wanted. */
+   cells carry the rank (1-3) the driver's phone shows. setRace() marks the one slot two trucks wanted.
+   D19 calm cells: line 1 the shipment or a sentence-case status word, line 2 the driver's name (setNames,
+   from /api/drivers), "until HH:MM" plus the live countdown for a hold, or the event note. With
+   opts.link, a BOOKED or HELD cell links to /timeline?shipment_id=<id> (the board only, never the stage). */
 (function () {
   'use strict';
   const T = SH.time;
   const GLYPH = { FREE: '○', HELD: '◔', BOOKED: '●', BLOCKED: '⊘', OUTAGE: '⚠', PAST: '·' };
   const WORD = { FREE: 'free', HELD: 'held', BOOKED: 'booked', BLOCKED: 'blocked', OUTAGE: 'outage', PAST: 'past' };
+  const DOCK_TYPE = { STANDARD: 'Standard', REEFER: 'Reefer', HEAVY: 'Heavy' };
+  const LABEL = { FREE: 'Free', HELD: 'Held', BOOKED: 'Booked', BLOCKED: 'Blocked', OUTAGE: 'Dock down', PAST: '' };
   const TTL_MS = 300e3;
 
   SH.Board = class {
@@ -19,7 +24,7 @@
       this.from = opts.from || '08:00'; this.to = opts.to || '22:00';
       this.m0 = T.mins('xxxxxxxxxxx' + this.from); this.m1 = T.mins('xxxxxxxxxxx' + this.to);
       this.els = new Map(); this.prev = new Map(); this.rows = new Map(); this.first = true; this.shown = new Set();
-      this.lenses = {}; this.active = null; this.race = null;
+      this.lenses = {}; this.active = null; this.race = null; this.names = new Map();
       root.classList.add('lg-board'); if (opts.compact) root.classList.add('compact');
       const hrs = (this.m1 - this.m0) / 60;
       const minW = opts.compact ? '0' : `calc(var(--gutter) + ${hrs} * ${opts.hourMin || 92}px)`;
@@ -43,27 +48,36 @@
       let r = this.rows.get(d.dock_id);
       if (r) return r;
       const el = document.createElement('div'); el.className = 'lg-row'; el.dataset.dock = d.dock_id;
-      el.innerHTML = `<div class="lg-dock"><span class="code">${SH.esc(d.dock_code)}</span><span class="meta">${SH.esc(d.dock_type)} · ${d.max_vehicle_weight_kg / 1000} t${d.dock_status !== 'ACTIVE' ? ' · ' + SH.esc(d.dock_status) : ''}</span><span class="cnt"></span></div><div class="lg-lane" style="--hourw:calc(100% / ${(this.m1 - this.m0) / 60})"><div class="lg-past"></div></div>`;
+      el.innerHTML = `<div class="lg-dock"><span class="code">${SH.esc(d.dock_code)}</span><span class="meta">${SH.esc(DOCK_TYPE[d.dock_type] || d.dock_type)} · ${d.max_vehicle_weight_kg / 1000} t${d.dock_status !== 'ACTIVE' ? ' · ' + SH.esc(d.dock_status) : ''}</span><span class="cnt"></span></div><div class="lg-lane" style="--hourw:calc(100% / ${(this.m1 - this.m0) / 60})"><div class="lg-past"></div></div>`;
       this.rowsEl.append(el);
       r = { el, lane: el.querySelector('.lg-lane'), cnt: el.querySelector('.cnt'), past: el.querySelector('.lg-past') };
       this.rows.set(d.dock_id, r);
       return r;
     }
     paint(el, s) {
-      el.className = 'slot ' + s.state + (this.shown.has(s.slot_id) && s.state === 'FREE' ? ' shown' : '');
+      const ended = this.now && s.end <= this.now && (s.state === 'BOOKED' || s.state === 'HELD');
+      el.className = 'slot ' + s.state + (this.shown.has(s.slot_id) && s.state === 'FREE' ? ' shown' : '') + (s.state === 'BOOKED' && s.note ? ' flag' : '') + (ended ? ' done' : '');
       el.dataset.shipment = s.shipment_id || '';
       const w = this.o.compact;
-      let lbl = s.shipment_id || WORD[s.state], sub = '';
+      let lbl = s.shipment_id || LABEL[s.state], sub = '';
       if (s.state === 'BLOCKED' || s.state === 'OUTAGE') { sub = s.note || ''; }
-      if (s.state === 'HELD') sub = w ? '' : 'not booked';
-      if (s.state === 'FREE' && this.shown.has(s.slot_id)) { if (w) lbl = 'shown'; else sub = 'shown, not held'; }
-      const l2 = s.state === 'HELD' ? `<span class="ring" aria-hidden="true"></span><span class="ttl"></span>${sub ? `<span class="sub">${SH.esc(sub)}</span>` : ''}` : (sub ? `<span class="sub">${SH.esc(sub)}</span>` : '');
-      el.innerHTML = `<span class="l1"><span class="g" aria-hidden="true">${GLYPH[s.state]}</span><span class="lbl">${SH.esc(lbl)}</span></span>${l2 ? `<span class="l2">${l2}</span>` : ''}`;
+      if (s.state === 'BOOKED') sub = s.note || this.names.get(s.shipment_id) || '';
+      if (s.state === 'HELD') sub = w || !s.hold_expires_at ? '' : `until ${T.hhmm(s.hold_expires_at)}`;
+      if (s.state === 'FREE' && this.shown.has(s.slot_id)) { if (w) lbl = 'Shown'; else sub = 'shown, not held'; }
+      const l2 = s.state === 'HELD' ? `<span class="ring" aria-hidden="true"></span>${sub ? `<span class="sub">${SH.esc(sub)}</span>` : ''}<span class="ttl"></span>` : (sub ? `<span class="sub">${SH.esc(sub)}</span>` : '');
+      const go = this.o.link && s.shipment_id && (s.state === 'BOOKED' || s.state === 'HELD');
+      const l1 = go ? `<a class="lbl go" href="/timeline?shipment_id=${encodeURIComponent(s.shipment_id)}" title="Open the booking timeline for ${SH.esc(s.shipment_id)}">${SH.esc(lbl)}</a>` : `<span class="lbl">${SH.esc(lbl)}</span>`;
+      el.innerHTML = `<span class="l1"><span class="g" aria-hidden="true">${GLYPH[s.state]}</span>${l1}</span>${l2 ? `<span class="l2">${l2}</span>` : ''}`;
       el.dataset.exp = s.hold_expires_at || '';
       el.setAttribute('aria-label', `${s.slot_id}, ${T.hhmm(s.start)} to ${T.hhmm(s.end)}, ${WORD[s.state]}${s.shipment_id ? ', ' + s.shipment_id : ''}${s.note ? ', ' + s.note : ''}`);
       el.title = `${s.slot_id} · ${T.hhmm(s.start)}–${T.hhmm(s.end)} · ${s.state}${s.shipment_id ? ' · ' + s.shipment_id : ''}${s.hold_expires_at ? ' · hold expires ' + T.hms(s.hold_expires_at) : ''}${s.note ? ' · ' + s.note : ''}`;
       el.dataset.base = el.title;
       this.applyLens(el);
+    }
+    // shipment_id -> driver name, from /api/drivers (line 2 of a booked cell). Repaints once.
+    setNames(map) {
+      this.names = map;
+      if (this.lastBoard) for (const s of this.lastBoard.slots) { const el = this.els.get(s.slot_id); if (el && s.state === 'BOOKED') this.paint(el, s); }
     }
     /* ---------- X-Ray lens (D17) ---------- */
     setLens(key, data) {
@@ -246,6 +260,12 @@
 
   /* Integrity verdict card (research D5): a test report, never a live counter. */
   SH.verdict = function (root, j, compact) {
+    if (compact === 'line') {
+      root.classList.add('line');
+      root.innerHTML = j ? `<span class="ok-ic" aria-hidden="true">✓</span><div><div class="big">${j.total_conflicts} double-bookings in ${j.total_runs} race runs</div><div class="src">${Object.keys(j.races || {}).length} race types, ${(j.invariants || []).length} invariants, run concurrently by ${SH.esc(j.command || 'make integrity')} on ${SH.esc((j.generated_at || '').slice(0, 10))}. Test run, not live traffic.</div></div>`
+        : '<div class="src">Integrity proof not loaded. Run make integrity (eval/results/integrity.json).</div>';
+      return;
+    }
     if (j && compact) { const d = j.generated_at; root.innerHTML = `<div class="lbl"><span>Integrity proof</span><b>TEST RUN, NOT LIVE</b></div><div class="big">${j.total_runs} race runs · <em>${j.total_conflicts} double-bookings</em></div><div class="src">${Object.keys(j.races || {}).length} race types · ${(j.invariants || []).length} invariants · ${SH.esc(j.command || 'make integrity')} · ${d.slice(0, 10)}</div>`; return; }
     if (!j) { root.innerHTML = `<div class="lbl"><span>Integrity</span><b>TEST RUN</b></div><p style="margin:0">Proof not loaded. Run <span class="mono">make integrity</span> and see eval/results/integrity.json.</p>`; return; }
     const races = Object.entries(j.races || {});

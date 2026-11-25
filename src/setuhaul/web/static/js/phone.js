@@ -2,17 +2,18 @@
    Reads: POST /api/chat → {thread_id, reply, state, turns_left, trace}; GET /api/thread/{id}
    → {options_json, facts_json.held, appointment_id} for numbered buttons and the clearance card.
    Every fallback is plain text: the reply string is always shown exactly as the server sent it.
-   D17: HELD and CONFIRMED turns get the clearance card (DOCK · GATE BY · UNLOAD) above the reply.
+   D17: HELD and CONFIRMED turns get the clearance card (Dock · Gate by · Unload) above the reply;
+   D19 restyles it as the calm confirmation card (xray.css), same data.
    Voice (docs/specs/voice-spec.md §B): every SHVoice call is guarded by `window.SHVoice &&`; without
    it the mic and 🔊 controls stay hidden. Dictation fills the composer and is never auto-sent. */
 (function () {
   'use strict';
   const T = SH.time;
-  const HL = { read: 'Aapka message padh rahe hain…', check: 'Dock check kar rahe hain…', retry: 'Nahi gaya. Dobara bhejne ke liye tap karein', yes: 'YES, book karo', no: 'No', handed: 'Ek vyakti ko diya gaya', cap: 'Is demo session ke messages khatam. Board par “Reset demo” dabaiye.', ph: 'Message likhiye', send: 'Bhejo', sub: 'Dock appointment · aapki bhasha mein', confirm: 'Confirm karne ke liye YES bhejiye', booked: 'BOOKED', held: 'HELD · NOT BOOKED YET' };
+  const HL = { read: 'Aapka message padh rahe hain…', check: 'Dock check kar rahe hain…', retry: 'Nahi gaya. Dobara bhejne ke liye tap karein', yes: 'YES, book karo', no: 'No', handed: 'Ek vyakti ko diya gaya', cap: 'Is demo session ke messages khatam. Board par “Reset demo” dabaiye.', ph: 'Message likhiye', send: 'Bhejo', sub: 'Dock appointment · aapki bhasha mein', confirm: 'Confirm karne ke liye YES bhejiye', booked: 'Booked', held: 'Held · not booked yet' };
   const UI = {
-    en: { read: 'Reading your message…', check: 'Checking docks…', retry: 'Not delivered. Tap to retry', yes: 'YES, book it', no: 'No', handed: 'Handed to a person', cap: 'This demo session has used its message allowance. Press “Reset demo” on the board to start again.', ph: 'Type a message', send: 'Send', sub: 'Dock appointments · replies in your language', confirm: 'Reply YES to confirm', booked: 'BOOKED', held: 'HELD · NOT BOOKED YET' },
+    en: { read: 'Reading your message…', check: 'Checking docks…', retry: 'Not delivered. Tap to retry', yes: 'YES, book it', no: 'No', handed: 'Handed to a person', cap: 'This demo session has used its message allowance. Press “Reset demo” on the board to start again.', ph: 'Type a message', send: 'Send', sub: 'Dock appointments · replies in your language', confirm: 'Reply YES to confirm', booked: 'Booked', held: 'Held · not booked yet' },
     hinglish: HL, 'hi-Latn': HL,
-    hi: { read: 'आपका मैसेज पढ़ रहे हैं…', check: 'डॉक देख रहे हैं…', retry: 'नहीं गया। दोबारा भेजने के लिए टैप करें', yes: 'YES, बुक करें', no: 'No', handed: 'एक व्यक्ति को सौंपा गया', cap: 'इस डेमो सेशन के मैसेज खत्म। बोर्ड पर “Reset demo” दबाएँ।', ph: 'मैसेज लिखें', send: 'भेजें', sub: 'डॉक अपॉइंटमेंट · आपकी भाषा में', confirm: 'पक्का करने के लिए YES भेजें', booked: 'BOOKED', held: 'HELD · NOT BOOKED YET' },
+    hi: { read: 'आपका मैसेज पढ़ रहे हैं…', check: 'डॉक देख रहे हैं…', retry: 'नहीं गया। दोबारा भेजने के लिए टैप करें', yes: 'YES, बुक करें', no: 'No', handed: 'एक व्यक्ति को सौंपा गया', cap: 'इस डेमो सेशन के मैसेज खत्म। बोर्ड पर “Reset demo” दबाएँ।', ph: 'मैसेज लिखें', send: 'भेजें', sub: 'डॉक अपॉइंटमेंट · आपकी भाषा में', confirm: 'पक्का करने के लिए YES भेजें', booked: 'Booked', held: 'Held · not booked yet' },
   };
   const TTL_MS = 300e3;
   const PERSON = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
@@ -192,10 +193,10 @@
       c.className = 'clear ' + out.result; c.lang = 'en';
       if (out.result === 'HELD' && out.expires_at) c.dataset.exp = out.expires_at;
       c.innerHTML = `<div class="ch"><span>${out.result === 'HELD' ? SH.esc(u.held) : '✓ ' + SH.esc(u.booked)}</span><span>${SH.esc(tm)}</span></div>
-        <div class="cr"><div><small>DOCK</small><b>${SH.esc(out.dock || '—')}</b></div><div><small>GATE BY</small><b>${SH.esc(gate)}</b></div><div><small>UNLOAD</small><b>${SH.esc(unload)}</b></div></div>
+        <div class="cr"><div><small>Dock</small><b>${SH.esc(out.dock || '—')}</b></div><div><small>Gate by</small><b>${SH.esc(gate)}</b></div><div><small>Unload</small><b>${SH.esc(unload)}</b></div></div>
         ${out.result === 'HELD'
           ? `<div class="cf"><span class="ring" aria-hidden="true"></span><span class="ttl">${out.expires_at ? '' : '—'}</span><span class="ask">${SH.esc(u.confirm)}</span></div>`
-          : `<div class="cf"><span class="stamp">BOOKED</span><span class="ask">${SH.esc(th && th.appointment_id ? th.appointment_id : '')}</span></div>`}`;
+          : `<div class="cf"><span class="stamp">${SH.esc(u.booked)}</span><span class="ask">${SH.esc(th && th.appointment_id ? th.appointment_id : '')}</span></div>`}`;
       this.log.append(c);
       return c;
     }
