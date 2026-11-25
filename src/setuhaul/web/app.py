@@ -30,6 +30,7 @@ from setuhaul.log import bind, get_logger
 from setuhaul.web import board as board_queries
 from setuhaul.web import feasibility_view as views
 from setuhaul.web.analytics_routes import register_analytics
+from setuhaul.web.lab_routes import register_lab
 from setuhaul.web.timeline_routes import register_timeline
 
 log = get_logger("web")
@@ -261,6 +262,7 @@ def create_app(
 
     register_analytics(app, s, clk)  # round 3 WP2: /analytics, read-only
     register_timeline(app, s, clk)  # round 3 WP4: /timeline, /whatif, read-only
+    register_lab(app, s, clk)  # round 3 WP3: /lab, writes only to a throwaway copy
 
     app.mount(
         "/static",

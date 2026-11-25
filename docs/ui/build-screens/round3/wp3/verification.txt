@@ -1,0 +1,26 @@
+WP3 /lab headless-Chrome check, 2026-11-25. Local FakeLLM server (no .env, no passcode), scenario clock from 10:15.
+Buttons pressed in the page: 10 drivers x3, 50 drivers x1, 20 duplicate messages x2.
+
+Every guarded race: Booked 1, Refused N-1 (TAKEN_BY_OTHER), Conflicts 0, 7 of 7 invariants hold.
+Duplicates (20): 41 messages, 1 hold, 1 booking, 39 repeats absorbed, Conflicts 0.
+Race time in the browser: 10 drivers 0.15-0.27 s; 50 drivers 2.06 s (2.08 s total); 20 duplicates 0.36-1.06 s.
+
+Demo DB fingerprint (opened read-only; watched row counts + SHA-256 of the full logical dump):
+  before: {"holds": 0, "slot_claims": 15, "appointments": 20, "idempotency": 0, "chat_messages": 20, "thread_state": 0, "handoffs": 0} 09add6ba173a282296d62491afe72fb1729c2751c274acfe0e87d403b2ba74e7
+  after : {"holds": 0, "slot_claims": 15, "appointments": 20, "idempotency": 0, "chat_messages": 20, "thread_state": 0, "handoffs": 0} 09add6ba173a282296d62491afe72fb1729c2751c274acfe0e87d403b2ba74e7
+  identical: yes (after the first 10-driver run, and again after all runs)
+
+/api/board before (10:15:42) vs after the first 10-driver run (10:16:08) and after all runs (10:18:17):
+  identical apart from the "now" field (79 slots).
+Lab scratch dir after all runs: 0 files left.
+
+Viewports: 1920x1080 light and dark, 360x780 light and dark; page scrollWidth equals the viewport (no sideways scroll);
+at 360 px all six nav links fit (nav scrollWidth 288 = clientWidth 288).
+Console: only 404s for /favicon.ico and, on the first load before any run, /api/lab/runs/latest (no run yet).
+
+Screenshots:
+  lab-empty-1920x1080-light.png        before any run
+  lab-10-drivers-1920x1080-light.png   the checked 10-driver run (Booked 1 · Refused 9 · Conflicts 0)
+  lab-50-drivers-1920x1080-dark.png    50 drivers (Booked 1 · Refused 49 · Conflicts 0)
+  lab-20-duplicates-360-light.png      20 duplicate messages (Booked 1 · Repeats absorbed 39 · Conflicts 0)
+  lab-10-drivers-360-dark.png          10 drivers at 360 px, dark

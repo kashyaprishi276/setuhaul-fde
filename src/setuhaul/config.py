@@ -30,6 +30,11 @@ DEFAULT_ETA_BUFFER_MEDIUM_MIN = 15
 DEFAULT_ETA_BUFFER_LOW_MIN = 30
 DEFAULT_MAX_TURNS_PER_SESSION = 30
 DEFAULT_WEB_PORT = 8000
+# "Break it yourself" lab (/lab, round 3 WP3): races run on a throwaway copy, never the demo DB.
+# 50 is a hard ceiling (LAB_HARD_MAX_DRIVERS); the setting can only lower it.
+LAB_HARD_MAX_DRIVERS = 50
+DEFAULT_LAB_MAX_DRIVERS = 50
+DEFAULT_LAB_TIMEOUT_SECONDS = 30
 
 
 def _path(raw: str) -> Path:
@@ -65,6 +70,9 @@ class Settings:
     demo_passcode: str | None
     web_port: int = DEFAULT_WEB_PORT
     llm_provider: str = "anthropic"
+    lab_max_drivers: int = DEFAULT_LAB_MAX_DRIVERS
+    lab_timeout_seconds: int = DEFAULT_LAB_TIMEOUT_SECONDS
+    lab_scratch_dir: Path | None = None  # None = the system temp directory
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
@@ -83,6 +91,11 @@ class Settings:
         inferred = (
             "openrouter" if "openrouter.ai" in env.get("ANTHROPIC_BASE_URL", "") else "anthropic"
         )
+        lab_max = _int(env, "SETUHAUL_LAB_MAX_DRIVERS", DEFAULT_LAB_MAX_DRIVERS, minimum=2)
+        if lab_max > LAB_HARD_MAX_DRIVERS:
+            raise ValueError(f"SETUHAUL_LAB_MAX_DRIVERS must be <= {LAB_HARD_MAX_DRIVERS}")
+        lab_dir = env.get("SETUHAUL_LAB_SCRATCH_DIR")
+
         provider = env.get("SETUHAUL_LLM_PROVIDER") or inferred
         if provider not in LLM_PROVIDERS:
             raise ValueError(
@@ -120,4 +133,9 @@ class Settings:
             demo_passcode=env.get("SETUHAUL_DEMO_PASSCODE") or None,
             # Hosts such as Render inject PORT; it is the one setting without our prefix.
             web_port=_int(env, "PORT", DEFAULT_WEB_PORT, minimum=1),
+            lab_max_drivers=lab_max,
+            lab_timeout_seconds=_int(
+                env, "SETUHAUL_LAB_TIMEOUT_SECONDS", DEFAULT_LAB_TIMEOUT_SECONDS, minimum=1
+            ),
+            lab_scratch_dir=_path(lab_dir) if lab_dir else None,
         )
