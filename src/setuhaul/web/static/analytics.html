@@ -9,6 +9,7 @@
   body { min-height: 100vh; }
   .topbar { flex-wrap: wrap; height: auto; min-height: 56px; row-gap: 0; }
   .topbar nav { overflow-x: auto; }
+  .topbar nav a { white-space: nowrap; }
   .page { max-width: 1440px; margin: 0 auto; padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
   .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s3); }
   .head p { color: var(--text-2); margin-top: var(--s1); max-width: 72ch; }
@@ -42,6 +43,8 @@
   .tbl tr:last-child td { border-bottom: 0; }
   .tbl .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .scroll { overflow-x: auto; }
+  .races { min-width: 620px; }
+  .races td:first-child { min-width: 170px; }
   .sw { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); margin-right: 6px; }
   .sw.on { background: var(--accent); }
   .rank { display: grid; grid-template-columns: 72px minmax(0, 1fr) 56px; gap: 6px var(--s2); align-items: center; font-size: var(--fs-13); }

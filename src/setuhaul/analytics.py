@@ -204,8 +204,8 @@ OUTCOME_LABELS = {
     "singles_won": "short trucks won",
     "A:CONFIRMED/B:TAKEN_BY_OTHER": "A booked, B told taken",
     "A:EXPIRED/B:HELD": "A expired, B held",
-    "bookings_created:1": "exactly 1 booking",
-    "holds_created:1": "exactly 1 hold",
+    "bookings_created:1": "runs with exactly 1 booking",
+    "holds_created:1": "runs with exactly 1 hold",
 }
 
 

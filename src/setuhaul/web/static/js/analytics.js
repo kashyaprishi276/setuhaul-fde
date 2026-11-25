@@ -149,7 +149,7 @@
     const excPanel = `<h2 style="margin-top:var(--s2)">Where today's exceptions stand</h2>
       ${seg(stParts, stParts.map((p) => `${p.label}: ${p.n}`).join(', '))}
       <table class="tbl">${stParts.map((p) => `<tr><td><span class="sw${p.on ? ' on' : ''}"></span>${esc(p.label)}</td><td class="n">${p.n}</td></tr>`).join('')}</table>
-      ${srcLine(exc)}`;
+      <div class="src"><code>analytics.exception_status</code></div>`;
 
     const lt = b.series.late_trucks;
     const maxSlip = Math.max(1, ...lt.map((r) => r.slip_min));
@@ -201,7 +201,7 @@
     }).join('');
     const racePanel = panel('Race tests', races.length ? `${races.length} races` : null, races.length
       ? `<p class="sub">Each race starts many drivers at the same instant on the same capacity. <span class="sw on"></span>the request that won · <span class="sw"></span>the rest. ${kindBadge(rec)}</p>
-        <div class="scroll"><table class="tbl"><tr><th>Race</th><th class="n">Drivers</th><th class="n">Runs</th><th>Outcome</th><th class="n">Double bookings</th></tr>${raceRows}</table></div>
+        <div class="scroll"><table class="tbl races"><tr><th>Race</th><th class="n">Drivers</th><th class="n">Runs</th><th>Outcome</th><th class="n">Double bookings</th></tr>${raceRows}</table></div>
         ${srcLine(rec)}`
       : `<p class="empty">The recorded race file is not in this build (run <code>make integrity</code>).</p>`);
 
