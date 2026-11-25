@@ -13,10 +13,11 @@ pytestmark = pytest.mark.unit
 
 def test_julianday_makes_shp1017_slip_a_hair_over_30():
     # SHP1017: original ETA 12:15, driver-declared 12:45 (v_latest_eta). The trap, reproduced.
-    raw = sqlite3.connect(":memory:").execute(
-        "SELECT (julianday('2026-08-04T12:45:00+05:30') - julianday('2026-08-04T12:15:00+05:30'))"
-        " * 1440"
-    ).fetchone()[0]
+    sql = (
+        "SELECT (julianday('2026-08-04T12:45:00+05:30')"
+        " - julianday('2026-08-04T12:15:00+05:30')) * 1440"
+    )
+    raw = sqlite3.connect(":memory:").execute(sql).fetchone()[0]
     assert raw > 30 and raw != 30.0
     assert round_minutes(raw) == 30
 

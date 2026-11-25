@@ -67,7 +67,7 @@ def m(payload, name):
     return payload["metrics"][name]
 
 
-# ------------------------------------------------------------------ shape: every number has a source
+# ------------------------------------------------------------- shape: every number has a source
 
 
 @pytest.mark.parametrize("screen", ["overview", "integrity"])
@@ -237,7 +237,7 @@ def test_integrity_duplicates_caught_msg015_and_exc009(integ):
     assert m(integ, "resends_caught_live")["value"] == 0
 
 
-# ------------------------------------------------------------------ live: numbers move after a booking
+# ---------------------------------------------------------- live: numbers move after a booking
 
 
 def test_booking_moves_the_numbers_and_double_bookings_stay_0(working_db):
