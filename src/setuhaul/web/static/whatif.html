@@ -4,29 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
-<title>ETA what-if · SetuHaul</title>
+<title>What-if · SetuHaul Operations Portal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/calm.css">
+<link rel="stylesheet" href="/static/portal.css">
 <style>
-  /* Page layout only: every colour, size and radius is a calm.css token. */
-  .page { max-width: 1440px; margin: 0 auto; padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
-  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
-  .head p { color: var(--text-2); margin-top: 2px; }
-  .topbar nav a { white-space: nowrap; }
-  .controls { padding: var(--s4); display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: var(--s3) var(--s5); align-items: center; }
+  /* Page layout only: every colour, size and radius is a portal.css token. */
+  .controls { padding: 20px 24px; display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: var(--s3) var(--s5); align-items: center; }
   .controls label { color: var(--text-2); font-size: var(--fs-13); display: block; margin-bottom: 4px; }
-  .controls select { font: inherit; width: 100%; height: 36px; padding: 0 var(--s2); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); color: var(--text); }
+  .controls select { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); color: var(--text); }
   .eta-row { display: flex; align-items: center; gap: var(--s4); flex-wrap: wrap; }
   .eta-out { font-size: var(--fs-32); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; min-width: 96px; }
-  .eta-row input[type=range] { flex: 1; min-width: 180px; accent-color: var(--accent); height: 32px; }
+  .eta-row input[type=range] { flex: 1; min-width: 180px; accent-color: var(--app); height: 32px; }
   .presets { display: flex; gap: var(--s2); flex-wrap: wrap; align-items: center; grid-column: 1 / -1; color: var(--text-2); font-size: var(--fs-13); }
   .presets .btn { height: 32px; font-size: var(--fs-13); padding: 0 var(--s3); }
-  .answer { padding: var(--s4); display: flex; flex-direction: column; gap: var(--s2); }
+  .answer { padding: 20px 24px; display: flex; flex-direction: column; gap: var(--s2); }
   .answer .line { font-size: var(--fs-18); font-weight: 600; }
   .answer .basis { color: var(--text-3); font-size: var(--fs-12); }
   .counts { display: flex; gap: var(--s2); flex-wrap: wrap; align-items: center; color: var(--text-2); font-size: var(--fs-13); }
-  .grid-wrap { overflow-x: auto; padding: var(--s3) var(--s4) var(--s4); }
+  .grid-wrap { overflow-x: auto; padding: 0 20px 20px; }
   table.grid { border-collapse: separate; border-spacing: 4px; width: 100%; min-width: 900px; table-layout: fixed; }
   table.grid th { color: var(--text-3); font-size: var(--fs-12); font-weight: 500; text-align: left; padding: 0 4px; font-variant-numeric: tabular-nums; }
   table.grid th.dock { width: 92px; }
@@ -41,15 +37,10 @@
   .cell.PAST { background: transparent; color: var(--text-3); border: 1px solid var(--border); }
   .cell.changed { box-shadow: inset 3px 0 0 var(--esc-line); }
   .cell.sel { box-shadow: 0 0 0 2px var(--accent); }
-  .why { padding: var(--s3) var(--s4); border-top: 1px solid var(--border); background: var(--subtle); border-radius: 0 0 var(--r-md) var(--r-md); font-size: var(--fs-14); }
+  .why { padding: 14px 24px; border-top: 1px solid var(--border); background: var(--subtle); border-radius: 0 0 var(--r-lg) var(--r-lg); font-size: var(--fs-14); }
   .why b { display: block; }
   .why .muted { font-size: var(--fs-13); }
   @media (max-width: 720px) {
-    .topbar { gap: var(--s2); padding: 0 var(--s3); }
-    .topbar nav { flex: 1; min-width: 0; overflow-x: auto; }
-    .topbar nav a { padding: 6px 6px; }
-    .topbar .spacer { display: none; }
-    .page { padding: var(--s3); }
     .controls { grid-template-columns: 1fr; }
     .answer .line { font-size: var(--fs-16); }
     .grid-wrap { padding: var(--s2); }
@@ -57,34 +48,16 @@
     table.grid th.dock { width: 44px; }
     .cell span { white-space: normal; }
   }
-  @media (max-width: 480px) { .brand span.word { display: none; } }
 </style>
 </head>
-<body>
-<header class="topbar">
-  <div class="brand"><span class="mark">SH</span><span class="word">SetuHaul</span></div>
-  <nav aria-label="Main">
-    <a href="/board">Board</a>
-    <a href="/stage">Stage</a>
-    <a href="/chat">Chat</a>
-    <a href="/analytics">Analytics</a>
-    <a href="/lab">Lab</a>
-    <a href="/whatif" aria-current="page">What-if</a>
-  </nav>
-  <div class="spacer"></div>
-  <button class="btn ghost theme-btn" id="theme" type="button" aria-label="Switch light or dark">◐</button>
-</header>
+<body data-app="whatif">
+<main class="pt-main" id="main">
+  <section class="pt-banner" id="banner" data-eyebrow="What-if" data-title="What if the truck reaches the gate at another time?" data-sub="Code re-runs its feasibility check for every slot.">
+    <div class="pt-banner-actions"><span class="btn" id="label">WHAT-IF · NOTHING BOOKED</span></div>
+  </section>
+  <p id="sub" class="muted">Code re-runs its feasibility check for every slot. Nothing is held or booked, and the driver's chat is untouched.</p>
 
-<main class="page">
-  <div class="head">
-    <div>
-      <h1>What if the truck reaches the gate at another time?</h1>
-      <p id="sub">Code re-runs its feasibility check for every slot. Nothing is held or booked, and the driver's chat is untouched.</p>
-    </div>
-    <span class="badge held" id="label">WHAT-IF · NOTHING BOOKED</span>
-  </div>
-
-  <section class="panel controls" aria-label="What-if inputs">
+<section class="panel controls" aria-label="What-if inputs">
     <div>
       <label for="ship">Truck</label>
       <select id="ship"><option value="SHP1006">SHP1006</option></select>
@@ -121,6 +94,7 @@
 
   <p class="sources">Source: <code>GET /api/feasibility?shipment_id=…&amp;eta=HH:MM</code> runs <code>domain/feasibility.evaluate_options</code> unchanged, with only the ETA replaced. Reason names are the code's <code>Reason</code> values. Read-only.</p>
 </main>
+<script src="/static/js/shell.js"></script>
 <script src="/static/js/whatif.js"></script>
 </body>
 </html>

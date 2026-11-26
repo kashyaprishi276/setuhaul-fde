@@ -358,15 +358,14 @@ def test_latest_is_404_before_any_run(settings):
         assert c.get("/api/lab/runs/latest").status_code == 404
 
 
-def test_lab_page_is_served_calm_and_gated(settings):
+def test_lab_page_is_served_in_the_portal_and_gated(settings):
     with make_client(settings) as c:
         page = c.get("/lab")
         assert page.status_code == 200
         html = page.text
-        assert '<link rel="stylesheet" href="/static/calm.css">' in html
+        assert '<link rel="stylesheet" href="/static/portal.css">' in html
+        assert '<body data-app="lab">' in html and '<script src="/static/js/shell.js">' in html
         assert "/static/js/lab.js" in html
-        for href in ("/board", "/stage", "/chat", "/analytics", "/lab", "/whatif"):
-            assert f'href="{href}"' in html
         assert c.get("/static/js/lab.js").status_code == 200
     gated = replace(settings, demo_passcode="dock-demo")
     with make_client(gated) as c:

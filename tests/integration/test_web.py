@@ -33,11 +33,11 @@ def test_passcode_gate(settings):
     gated = replace(settings, demo_passcode="dock-demo")
     with make_client(gated) as c:
         assert c.get("/api/board").status_code == 401
-        assert c.get("/chat", follow_redirects=False).headers["location"] == "/login"
+        assert c.get("/driver", follow_redirects=False).headers["location"] == "/login"
         bad = c.post("/login", data={"passcode": "nope"}, follow_redirects=False)
         assert bad.headers["location"] == "/login?bad=1"
         ok = c.post("/login", data={"passcode": "dock-demo"}, follow_redirects=False)
-        assert ok.headers["location"] == "/chat"
+        assert ok.headers["location"] == "/driver"
         assert c.get("/api/board").status_code == 200  # cookie now set
         assert c.get("/healthz").status_code == 200
 

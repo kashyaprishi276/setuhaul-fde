@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
+<title>Docks · SetuHaul Operations Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/portal.css">
+<style>
+  .dmain { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s5); align-items: start; }
+  .side { display: flex; flex-direction: column; gap: var(--s4); }
+  .board-card { overflow: hidden; }
+  .board-card .card-head { padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  #handoffs { padding: 0 16px 8px; }
+  body.tv .lg-board { --row: 72px; }
+  body.tv .slot { font-size: 16px; }
+  @media (max-width: 1280px) { .dmain { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-app="docks">
+<main class="pt-main" id="main">
+  <section class="pt-banner" id="banner" data-eyebrow="Docks" data-title="Every dock, every hour" data-sub="Loading the facility…">
+    <div class="pt-banner-actions">
+      <button class="btn" type="button" id="reset" title="Load the seed data again for today and clear every hold, booking and hand-off made in the demo"><span id="ri"></span>Reset demo</button>
+    </div>
+  </section>
+
+  <div class="banner warn" id="stale" hidden role="alert"></div>
+
+  <section class="kpis" id="kpis" aria-label="Today at a glance"></section>
+
+  <section class="card" id="lensbox" hidden aria-label="X-Ray lens (presenter, ?lens=1)">
+    <div class="lensbox">
+      <span class="lens-tag">X-Ray lens · code's verdict for one truck</span>
+      <p class="seam-note">Everything on this board comes from the database. Nothing on it was written by the model.</p>
+      <div class="truckbar" id="trucks" role="toolbar" aria-label="X-Ray: see the board through one truck's eyes"><span class="tl">X-Ray a truck</span><span class="muted">Loading…</span></div>
+      <div class="checklist off" id="checklist" aria-live="polite">Pick a truck to see code’s verdict on every slot for it.</div>
+      <div class="lens-inspect" id="inspect"></div>
+    </div>
+  </section>
+
+  <div class="dmain">
+    <section class="card board-card" aria-labelledby="bh">
+      <div class="card-head">
+        <div><h2 id="bh">Dock timeline</h2><p>Click a booked or held slot to see how that booking happened.</p></div>
+        <div class="legend" aria-label="Legend"><span class="badge booked">Booked</span><span class="badge held">Held</span><span class="badge free">Free</span><span class="badge blocked">Blocked</span></div>
+      </div>
+      <div id="board"></div>
+    </section>
+    <aside class="side">
+      <section class="card" aria-labelledby="hoh">
+        <div class="card-head"><div><h2 id="hoh">Needs attention <span class="count" id="hocount">0</span></h2><p>Cases code handed to a person.</p></div></div>
+        <div id="handoffs"><p class="empty">Nothing needs a person right now. When code finds no safe slot it writes a hand-off here.</p></div>
+      </section>
+      <section class="verdict" id="verdict" aria-label="Integrity proof"></section>
+    </aside>
+  </div>
+  <p class="sources">Timeline, tiles and hand-offs: <code>GET /api/board</code>. Driver names: <code>GET /api/drivers</code>. Proof: <code>GET /api/integrity</code> (eval/results/integrity.json). Reset: <code>POST /api/reset</code>.</p>
+</main>
+<div class="overlay" id="auth" hidden role="dialog" aria-modal="true" aria-labelledby="authh"><div class="card"><h2 id="authh">Demo pass expired</h2><p>The server asked for the passcode again (401). Nothing was changed. The board stops updating until you sign in.</p><a class="go" href="/login?expired=1">Enter passcode</a></div></div>
+<div class="sr" role="status" aria-live="polite" id="live"></div>
+<script src="/static/js/shell.js"></script>
+<script src="/static/js/core.js"></script>
+<script src="/static/js/board.js"></script>
+<script src="/static/js/lens.js"></script>
+<script>
+(function () {
+  'use strict';
+  const T = SH.time, E = SH.esc, $ = (id) => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  const LENS = q.get('lens') === '1'; // the X-Ray tools are presenter-only, behind ?lens=1
+  if (q.get('tv') === '1') document.body.classList.add('tv');
+  $('lensbox').hidden = !LENS;
+  $('ri').outerHTML = SH.icon('refresh');
+  const hl = (ship, on) => { board.highlight(ship, on); document.querySelectorAll('.ho').forEach((e) => e.classList.toggle('hl-ring', !!(on && ship && e.dataset.shipment === ship))); };
+  const board = new SH.Board($('board'), {
+    legend: false, link: true, hourMin: innerWidth >= 1800 ? 80 : 96,
+    onsay: (t) => { $('live').textContent = t; }, onhover: hl,
+    oninspect: (v, id, j) => { if (LENS) SH.Lens.inspect($('inspect'), v, id, j); },
+  });
+  const handoffs = new SH.Handoffs($('handoffs'), { count: $('hocount'), onhover: hl });
+  let lastNow = null, facility = null, picked = null, polls = 0, kpiHtml = '';
+
+  /* KPI tiles, computed from the /api/board payload only (each names its source on hover). */
+  function kpis(b) {
+    const now = T.mins(b.now), soon = now + 120, M = (iso) => T.mins(iso);
+    const live = b.slots.filter((s) => (s.state === 'BOOKED' || s.state === 'HELD') && M(s.start) > now && M(s.start) <= soon);
+    const held = b.slots.filter((s) => s.state === 'HELD');
+    const free = b.slots.filter((s) => s.state === 'FREE' && M(s.start) > now);
+    const downNow = b.slots.filter((s) => (s.state === 'BLOCKED' || s.state === 'OUTAGE') && M(s.start) <= now && M(s.end) > now);
+    const code = Object.fromEntries(b.docks.map((d) => [d.dock_id, d.dock_code]));
+    const down = [...new Set(downNow.map((s) => s.dock_id))].map((id) => {
+      const run = b.slots.filter((s) => s.dock_id === id).sort((x, y) => (x.start < y.start ? -1 : 1));
+      let end = downNow.find((s) => s.dock_id === id).end;
+      for (const s of run) if (s.start === end && (s.state === 'BLOCKED' || s.state === 'OUTAGE')) end = s.end;
+      return `${code[id] || id} · back at ${T.hhmm(end)}`;
+    });
+    const tile = (value, unit, label, foot, src) => `<div class="kpi" title="Source: ${E(src)}"><div class="value">${value}${unit ? `<small>${E(unit)}</small>` : ''}</div><div class="label">${E(label)}</div><div class="foot">${E(foot)}</div></div>`;
+    const h = held[0];
+    const end2 = `${String(Math.floor(soon / 60) % 24).padStart(2, '0')}:${String(soon % 60).padStart(2, '0')}`;
+    const html =
+      tile(new Set(live.map((s) => s.shipment_id)).size, 'trucks', 'Arriving in the next 2 hours', `${T.hhmm(b.now)}–${end2} · booked or held`, '/api/board: distinct shipment_id of BOOKED or HELD slots starting within 120 min') +
+      tile(held.length, '', 'Holds waiting for a YES', h ? `${h.shipment_id} · until ${T.hhmm(h.hold_expires_at)}` : 'none right now', '/api/board: slots with state HELD (holds.expires_at)') +
+      tile(free.length, `of ${b.slots.length}`, 'Free slots left today', 'not yet started', '/api/board: FREE slots that start after now') +
+      tile(down.length, `of ${b.docks.length}`, 'Docks down now', down.join(', ') || 'all docks open', '/api/board: BLOCKED or OUTAGE slots covering now');
+    if (html !== kpiHtml) { kpiHtml = html; $('kpis').innerHTML = html; }
+  }
+  $('kpis').innerHTML = ['Arriving in the next 2 hours', 'Holds waiting for a YES', 'Free slots left today', 'Docks down now'].map((l) => `<div class="kpi"><div class="value loading">–</div><div class="label">${l}</div><div class="foot">Loading…</div></div>`).join('');
+
+  async function lens() {
+    if (!picked) return;
+    const j = await SH.Lens.load(picked);
+    if (!picked) return;
+    if (j) { board.setLens('main', j); board.useLens('main'); } else board.clearLens();
+    SH.Lens.checklist($('checklist'), j, { shipment: picked });
+  }
+  function pick(id, btn) {
+    picked = picked === id ? null : id;
+    document.querySelectorAll('.truck').forEach((b) => b.setAttribute('aria-pressed', String(b === btn && !!picked)));
+    if (!picked) { board.clearLens(); $('checklist').className = 'checklist off'; $('checklist').textContent = 'Pick a truck to see code’s verdict on every slot for it.'; $('inspect').textContent = ''; return; }
+    lens();
+  }
+  async function drivers() {
+    let list;
+    try { const r = await SH.api('/api/drivers'); if (!r.ok) return; list = await r.json(); } catch (e) { return; } // names are optional
+    const names = new Map();
+    for (const d of list) for (const s of d.shipments) names.set(s.shipment_id, d.name);
+    board.setNames(names);
+    if (!LENS) return;
+    const box = $('trucks'); box.innerHTML = '<span class="tl">X-Ray a truck</span>';
+    for (const d of list) for (const s of d.shipments) {
+      if (facility && s.facility !== facility) continue;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'truck'; b.setAttribute('aria-pressed', 'false');
+      b.innerHTML = `${E(s.shipment_id)}<small>${E(d.driver_id)} · ${E(s.dock_type)}</small>`;
+      b.onclick = () => pick(s.shipment_id, b);
+      box.append(b);
+    }
+    const want = q.get('shipment');
+    if (want) { const b = [...box.querySelectorAll('.truck')].find((x) => x.textContent.startsWith(want)); if (b) pick(want, b); }
+  }
+
+  const poller = new SH.Poller(async () => {
+    const r = await SH.api('/api/board');
+    if (r.status === 401) { $('auth').hidden = false; throw new Error('401'); }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const b = await r.json();
+    $('auth').hidden = true;
+    if (!facility) { SH.Shell.setTitle(b.facility.facility_name.replace(/^SetuHaul /, '')); }
+    SH.Shell.setSub(`${b.facility.facility_id} · gate open ${b.facility.open_time}–${b.facility.close_time} · ${b.docks.length} docks`);
+    SH.Shell.live(true, b.now);
+    board.update(b); handoffs.update(b.handoffs); kpis(b); lastNow = b.now;
+    if (!facility) { facility = b.facility.facility_name; drivers(); }
+    if (picked && ++polls % 2 === 0) lens(); // verdicts follow the DB as it changes
+  }, 2000);
+  poller.onstatus = (p) => {
+    const age = p.ageMs();
+    const stale = p.fails >= 2 || age > 6000;
+    board.setStale(stale && p.lastOk != null);
+    if (stale) SH.Shell.live(false);
+    const s = $('stale');
+    if (stale && p.err && p.err.message !== '401') {
+      s.hidden = false;
+      const secs = p.lastOk == null ? null : Math.round(age / 1000);
+      s.innerHTML = `<span class="g">!</span><div><b>${secs == null ? 'Can’t reach the service.' : `Board is stale: no update for ${secs} s.`}</b> ${lastNow ? `Last good data: ${T.hms(lastNow)}.` : ''} Slots may have changed since then. Retrying every 2 s; nothing is booked from this screen.</div>`;
+    } else s.hidden = true;
+  };
+  poller.start();
+  setInterval(() => poller.onstatus(poller), 1000);
+  (async () => { try { const r = await SH.api('/api/integrity'); SH.verdict($('verdict'), r.ok ? await r.json() : null, 'line'); } catch (e) { SH.verdict($('verdict'), null, 'line'); } })();
+  $('reset').onclick = async () => {
+    if (!confirm('Reset the demo? The seed data is loaded again for today, and every hold, booking and hand-off made in the demo is cleared.')) return;
+    await SH.api('/api/reset', { method: 'POST' }); location.reload();
+  };
+})();
+</script>
+</body>
+</html>

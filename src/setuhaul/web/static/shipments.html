@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
+<title>Shipments · SetuHaul Operations Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/portal.css">
+<style>
+  .ship-tbl tbody tr { cursor: pointer; transition: background var(--t-fast) var(--ease); }
+  .ship-tbl tbody tr:hover { background: var(--subtle); }
+  .ship-tbl td.st { width: 44px; padding-right: 0; }
+  .sti { position: relative; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--text-3); box-shadow: inset 0 0 0 1.5px var(--border); }
+  .sti svg { width: 16px; height: 16px; }
+  .sti.ok { color: var(--ok-fg); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ok-fg) 35%, transparent); background: var(--ok-bg); }
+  .sti .alert { position: absolute; top: -1px; right: -1px; width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; border: 2px solid var(--surface); }
+  .ship-tbl .id { font-weight: 700; font-size: var(--fs-15, 15px); }
+  .ship-tbl .sm { display: block; color: var(--text-3); font-size: var(--fs-12); margin-top: 2px; white-space: nowrap; }
+  .ship-tbl .eta { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ship-tbl .late { color: var(--esc-fg); font-size: var(--fs-12); font-weight: 600; }
+  .ship-tbl td { white-space: nowrap; }
+  .ship-tbl .dest { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+  .ship-tbl .ap { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ship-tbl .ap .tag { margin-right: 6px; }
+  .tools { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
+  .find { height: 38px; width: 220px; max-width: 100%; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--r-pill); background: var(--surface); }
+  @media (max-width: 760px) { .ship-tbl .hide-m { display: none; } .find { width: 100%; } .tools { width: 100%; } }
+</style>
+</head>
+<body data-app="shipments">
+<main class="pt-main" id="main">
+  <section class="pt-banner" id="banner" data-eyebrow="Shipments" data-title="{greet}" data-sub="Today's loads, their drivers and their dock appointments, straight from the database.">
+    <div class="pt-banner-actions"><button class="btn" type="button" id="refresh"><span id="ri"></span>Refresh</button></div>
+  </section>
+  <div class="banner warn" id="stale" hidden role="alert"></div>
+  <section class="kpis" id="kpis" aria-label="Today's loads at a glance">
+    <div class="kpi"><div class="value loading">–</div><div class="label">Loads today</div></div>
+    <div class="kpi"><div class="value loading">–</div><div class="label">On the road</div></div>
+    <div class="kpi"><div class="value loading">–</div><div class="label">At the facility</div></div>
+    <div class="kpi"><div class="value loading">–</div><div class="label">With a dock appointment</div></div>
+  </section>
+  <section class="card" aria-labelledby="th">
+    <div class="card-head">
+      <div><h2 id="th">Active shipments <span class="count" id="n">0</span></h2><p id="tsub">Live loads that are not completed or cancelled. Select a row to see how its booking happened.</p></div>
+      <div class="tools">
+        <label class="sr" for="q">Filter shipments</label><input class="find" id="q" placeholder="Filter: SHP1006, Manoj, D2…" autocomplete="off" spellcheck="false">
+        <div class="seg" role="group" aria-label="Which shipments"><button type="button" aria-pressed="true" data-scope="active">Active</button><button type="button" aria-pressed="false" data-scope="all">All</button></div>
+      </div>
+    </div>
+    <div class="tbl-scroll">
+      <table class="tbl ship-tbl" aria-labelledby="th">
+        <thead><tr><th class="st"><span class="sr">State</span></th><th>Shipment</th><th class="hide-m">Destination</th><th>ETA</th><th>Status</th><th>Driver</th><th class="hide-m">Vehicle</th><th>Appointment</th></tr></thead>
+        <tbody id="rows"><tr><td colspan="8" class="empty">Loading shipments…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+  <p class="sources">Every row: <code>GET /api/shipments?scope=active|all</code> (shipments, drivers, vehicles, facilities, facility_checkins, the current live appointment and any live hold). Read-only: planning, cancelling and slot changes are not in this build.</p>
+</main>
+<div class="overlay" id="auth" hidden role="dialog" aria-modal="true" aria-labelledby="authh"><div class="card"><h2 id="authh">Demo pass expired</h2><p>The server asked for the passcode again (401).</p><a class="go" href="/login?expired=1">Enter passcode</a></div></div>
+<script src="/static/js/shell.js"></script>
+<script src="/static/js/core.js"></script>
+<script src="/static/js/shipments.js"></script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
+<title>Driver · SetuHaul Operations Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/portal.css">
+</head>
+<body data-app="driver">
+<main class="pt-main" id="main">
+  <section class="pt-banner" id="banner" data-eyebrow="Driver app" data-title="{greet}" data-sub="Your trip, your dock appointment and your assistant in one view.">
+    <div class="pt-banner-actions">
+      <label class="pick">Viewing as<select id="drv" aria-label="Driver"><option>Loading drivers…</option></select></label>
+      <button class="btn" type="button" id="refresh" style="align-self:flex-end"><span id="ri"></span>Refresh</button>
+    </div>
+  </section>
+
+  <div class="banner err" id="down" hidden role="alert"></div>
+
+  <section class="kpis" id="kpis" aria-label="Your trip at a glance">
+    <div class="kpi"><div class="value loading">–</div><div class="label">Trip status</div></div>
+    <div class="kpi"><div class="value loading">–</div><div class="label">ETA vs plan</div></div>
+    <div class="kpi"><div class="value loading">–</div><div class="label">Dock appointment</div></div>
+    <div class="kpi"><div class="value loading">–</div><div class="label">Slots that fit</div></div>
+  </section>
+
+  <section class="card" aria-label="Active trip" id="tripcard">
+    <div class="loads" id="loads" hidden></div>
+    <div class="trip" id="trip"><div><p class="muted">Loading your trip…</p></div></div>
+  </section>
+
+  <section id="appt" aria-live="polite"></section>
+
+  <section class="card" aria-labelledby="jh">
+    <div class="card-head">
+      <div><h2 id="jh">Gate &amp; unloading progress</h2><p id="jsub">Destination hub: –</p></div>
+      <span class="ro" title="The gate and dock teams record these steps; nothing on this page changes them" id="ro"></span>
+    </div>
+    <div class="card-body">
+      <div class="steps" id="steps"></div>
+      <div class="qbar" id="queue"></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="sh">
+    <div class="card-head">
+      <div><h2 id="sh">Dock slots for your truck <span class="pill sm live">Live from code</span></h2><p id="ssub">Code's verdict for every slot at your destination. To book one, ask the assistant: a booking always needs your YES.</p></div>
+      <div class="seg" role="group" aria-label="Which slots">
+        <button type="button" aria-pressed="true" data-mode="fit" id="m-fit">Fit your truck</button>
+        <button type="button" aria-pressed="false" data-mode="all" id="m-all">All docks</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="hours" id="hours"></div>
+      <div id="slots"><p class="muted">Loading code's verdicts…</p></div>
+    </div>
+  </section>
+
+  <details class="card" id="tracebox" hidden>
+    <summary class="card-head" style="cursor:pointer;list-style:none"><div><h2>Behind the last reply</h2><p>What the model did (words only) and what code decided. Presenter view, <code>?lens=1</code>.</p></div></summary>
+    <div class="card-body"><div id="trace" class="card" style="overflow:hidden;box-shadow:none"></div></div>
+  </details>
+
+  <p class="sources">Trip, appointment, hold and progress: <code>GET /api/shipments?driver_id=</code>. Slots and verdicts: <code>GET /api/feasibility</code> (code's <code>evaluate_options</code>, read-only). Dock types: <code>GET /api/board</code>. Assistant: <code>POST /api/chat</code>.</p>
+</main>
+
+<button class="aw-fab" type="button" id="fab" aria-label="Open the dispatch assistant" aria-expanded="false" aria-controls="aw"><span id="fab-ic"></span><span class="badge-dot" aria-hidden="true"></span></button>
+<section class="aw" id="aw" role="dialog" aria-label="Dispatch assistant" hidden>
+  <header class="aw-head">
+    <span class="aw-av" id="aw-av"></span>
+    <div class="aw-ti"><b>Dispatch assistant</b><small><span class="on">Online</span> Report a delay or ask about your slot</small></div>
+    <button class="aw-human" type="button" id="human" aria-label="Talk to a person" title="Hand this conversation to a person at the facility"><span id="hu-ic"></span><span class="lg">Talk to a person</span></button>
+    <button class="aw-x" type="button" id="awx" aria-label="Close the assistant"></button>
+  </header>
+  <div id="phone"></div>
+</section>
+
+<div class="overlay" id="auth" hidden role="dialog" aria-modal="true" aria-labelledby="authh"><div class="card"><h2 id="authh">Demo pass expired</h2><p>The server asked for the passcode again (401). Your last message was not processed, so nothing was held or booked.</p><a class="go" href="/login?expired=1">Enter passcode</a></div></div>
+<script src="/static/js/shell.js"></script>
+<script src="/static/js/core.js"></script>
+<script src="/static/js/voice.js"></script>
+<script src="/static/js/lens.js"></script>
+<script src="/static/js/phone.js"></script>
+<script src="/static/js/trace.js"></script>
+<script src="/static/js/driver.js"></script>
+</body>
+</html>

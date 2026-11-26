@@ -83,9 +83,11 @@ Logs: `fly logs -a setuhaul-fde-demo`. Revoke after the demo: `fly tokens list` 
    -e SETUHAUL_DEMO_PASSCODE=x --env-file .env setuhaul-demo:local`.
 3. Deploy, then open `https://<service>.onrender.com/healthz` → `{"ok": true, "now": "2026-08-04T10:15…"}`.
 4. Smoke test:
-   - **Two-tab race:** open `/board` plus two `/chat` tabs as DRV006 (SHP1006) and DRV013
-     (SHP1013). Both ask for the same noon slot and both say YES. The board shows **one** booking,
-     and the other driver gets a reason and new options.
+   - **Two-tab race:** open `/docks` plus two Driver tabs side by side, `/driver?driver=DRV006`
+     (SHP1006) and `/driver?driver=DRV013` (SHP1013). Use the assistant's "Reaching Jaipur by …"
+     quick reply in both (it is built from the clock), pick the same slot in both and say YES.
+     Docks shows **one** booking, and the other driver gets a reason and new options.
+     (Stage was removed in round 4, D24; `/chat` and `/board` redirect to `/driver` and `/docks`.)
    - **L6 escalation:** "Reset demo", then as DRV015 (SHP1015): *"Evening traffic. ETA 6:30. Can
      the reefer unload tonight?"*. You get an urgent hand-off on the board's escalation panel.
      The demo clock starts at 10:15, so the evening case is clearest in the recorded scenario run.
@@ -97,7 +99,8 @@ backup for the presentation.
 
 ## 4. Demo day (Sat)
 
-- Warm the service (open `/healthz`) 10 minutes before. Press "Reset demo" on `/board`.
+- Warm the service (open `/healthz`) 10 minutes before. Press "Reset demo" on `/docks`.
+  Projector: two `/driver` tabs side by side (DRV006 and DRV013) for the race; `/docks` in a third.
 - Order: problem (audit top 4) → architecture (code decides, the LLM words) → **live two-tab race**
   → integrity numbers → scenario metrics vs baseline → scheduler comparison → multilingual
   accuracy → readout asks (U-questions) → roadmap.

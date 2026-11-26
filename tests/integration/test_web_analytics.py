@@ -77,18 +77,17 @@ def get(c, screen):
     return r.json()
 
 
-def test_analytics_page_uses_calm_css_and_has_both_tabs(settings):
+def test_analytics_page_is_in_the_portal_shell_and_has_both_tabs(settings):
     with make_client(settings) as c:
         r = c.get("/analytics")
         js = c.get("/static/js/analytics.js")
-        css = c.get("/static/calm.css")
+        css = c.get("/static/portal.css")
     assert r.status_code == 200 and r.text.startswith("<!DOCTYPE html>")
     page = r.text
-    assert '<link rel="stylesheet" href="/static/calm.css">' in page
+    assert '<link rel="stylesheet" href="/static/portal.css">' in page
+    assert '<body data-app="analytics">' in page and '<script src="/static/js/shell.js">' in page
     assert '<script src="/static/js/analytics.js"' in page
     assert 'id="tab-overview"' in page and 'id="tab-integrity"' in page
-    for href in ("/board", "/stage", "/chat", "/analytics", "/lab", "/whatif"):
-        assert f'href="{href}"' in page
     assert js.status_code == 200 and css.status_code == 200
     # The page can't draw a number without its source, and labels recorded figures.
     assert "recorded run" in js.text and ".source" in js.text

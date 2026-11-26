@@ -35,6 +35,7 @@ from setuhaul.web import board as board_queries
 from setuhaul.web import feasibility_view as views
 from setuhaul.web.analytics_routes import register_analytics
 from setuhaul.web.lab_routes import register_lab
+from setuhaul.web.shipments_routes import register_shipments
 from setuhaul.web.timeline_routes import register_timeline
 
 log = get_logger("web")
@@ -65,12 +66,17 @@ def _page(name: str) -> HTMLResponse:
 
 
 def _session_page(name: str, request: Request) -> HTMLResponse:
-    """A page that starts the demo session (sh_sid) if the browser has none, so /stage's two
-    parallel first chats share one session instead of each minting its own (round 3 WP1 find)."""
+    """A page that starts the demo session (sh_sid) if the browser has none, so two Driver tabs
+    opened side by side share one session instead of each minting its own (round 3 WP1 find)."""
     resp = _page(name)
     if not request.cookies.get(SESSION_COOKIE):
         resp.set_cookie(SESSION_COOKIE, uuid.uuid4().hex, httponly=True, samesite="lax")
     return resp
+
+
+def _moved(path: str, request: Request) -> RedirectResponse:
+    q = request.url.query
+    return RedirectResponse(f"{path}?{q}" if q else path, status_code=308)
 
 
 def _pass_token(passcode: str) -> str:
@@ -156,7 +162,7 @@ def create_app(
         form = parse_qs((await request.body()).decode())
         given = (form.get("passcode") or [""])[0]
         if s.demo_passcode and hmac.compare_digest(given, s.demo_passcode):
-            resp = RedirectResponse("/chat", status_code=303)
+            resp = RedirectResponse("/driver", status_code=303)
             resp.set_cookie(
                 PASS_COOKIE,
                 _pass_token(s.demo_passcode),
@@ -169,24 +175,34 @@ def create_app(
 
     @app.get("/")
     def root() -> RedirectResponse:
-        return RedirectResponse("/chat", status_code=303)
+        return RedirectResponse("/driver", status_code=303)
+
+    # Round 4 (D24): one portal shell. /chat and /board keep working as redirects, query kept
+    # (/chat?driver=DRV013 → /driver?driver=DRV013, /board?lens=1 → /docks?lens=1).
+    @app.get("/driver")
+    def driver_page(request: Request) -> HTMLResponse:
+        return _session_page("driver.html", request)
+
+    @app.get("/docks")
+    def docks_page(request: Request) -> HTMLResponse:
+        return _session_page("docks.html", request)
 
     @app.get("/chat")
-    def chat_page(request: Request) -> HTMLResponse:
-        return _session_page("chat.html", request)
+    def chat_redirect(request: Request) -> RedirectResponse:
+        return _moved("/driver", request)
 
     @app.get("/board")
-    def board_page(request: Request) -> HTMLResponse:
-        return _session_page("board.html", request)
+    def board_redirect(request: Request) -> RedirectResponse:
+        return _moved("/docks", request)
+
+    @app.get("/how-it-works")
+    def how_page() -> HTMLResponse:
+        return _page("how.html")
 
     @app.get("/voice-check")
     def voice_check_page() -> HTMLResponse:
         page = resources.files("setuhaul.web").joinpath("static", "voice-check.html")
         return HTMLResponse(page.read_text(encoding="utf-8"))  # Devanagari test line
-
-    @app.get("/stage")
-    def stage_page(request: Request) -> HTMLResponse:
-        return _session_page("stage.html", request)
 
     @app.get("/api/feasibility")
     def feasibility_lens(
@@ -227,14 +243,6 @@ def create_app(
         if report is None:
             raise HTTPException(404, "integrity report not in this build; run make integrity")
         return report
-
-    @app.get("/api/replay/l4")
-    def replay_l4() -> dict[str, Any]:
-        """Recorded L4 turns from demo run 2 for the stage's attract loop. Never live."""
-        replay = views.replay_l4()
-        if replay is None:
-            raise HTTPException(404, "recorded run not in this build")
-        return replay
 
     @app.get("/api/drivers")
     def drivers() -> list[dict[str, Any]]:
@@ -307,6 +315,7 @@ def create_app(
     register_analytics(app, s, clk)  # round 3 WP2: /analytics, read-only
     register_timeline(app, s, clk)  # round 3 WP4: /timeline, /whatif, read-only
     register_lab(app, s, clk)  # round 3 WP3: /lab, writes only to a throwaway copy
+    register_shipments(app, s, clk)  # round 4 WP6: /shipments, read-only
 
     app.mount(
         "/static",

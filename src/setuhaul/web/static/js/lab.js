@@ -10,11 +10,7 @@
   // Theme: same storage key as the other pages ('sh-theme').
   const root = document.documentElement;
   try { const t = localStorage.getItem('sh-theme'); if (t) root.dataset.theme = t; } catch (e) { /* private mode */ }
-  $('theme').addEventListener('click', () => {
-    const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-    root.dataset.theme = dark ? 'light' : 'dark';
-    try { localStorage.setItem('sh-theme', root.dataset.theme); } catch (e) { /* private mode */ }
-  });
+  // the switch itself is the portal shell's (shell.js)
 
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const secs = (ms) => (ms / 1000).toFixed(ms < 10000 ? 2 : 1) + ' s';
@@ -117,11 +113,6 @@
       if (res.ok) { render(await res.json(), false); setStatus('Showing the last run. Press a button to run again.'); }
     } catch (e) { /* nothing to show yet */ }
   }
-
-  // Narrow screens: the nav scrolls sideways; keep the current page's link in view.
-  const nav = document.querySelector('.topbar nav');
-  const here = nav && nav.querySelector('a[aria-current="page"]');
-  if (here && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = here.offsetLeft - nav.offsetLeft - (nav.clientWidth - here.offsetWidth) / 2;
 
   buttons().forEach((b) => b.addEventListener('click', () => run(b)));
   loadRecorded();
