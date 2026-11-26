@@ -32,6 +32,7 @@ from typing import Any
 
 from setuhaul import capacity
 from setuhaul.config import REPO_ROOT, Settings
+from setuhaul.domain import review as review_domain
 from setuhaul.evaluation import metrics
 
 RESULTS_DIR = REPO_ROOT / "eval" / "results"
@@ -114,6 +115,17 @@ QUERIES: dict[str, str] = {
         FROM handoffs
         WHERE taken_at IS NULL AND COALESCE(facility_id, :facility_id) = :facility_id
         ORDER BY urgency = 'URGENT' DESC, created_at""",
+    # Human review (D26): every hand-off with its outcome, minutes from hand-off to the first
+    # take on /cases and to its resolution (raw; rounded in Python before any comparison).
+    "review_cases": """
+        SELECT h.handoff_id, h.urgency, r.outcome,
+               (SELECT (MIN(julianday(a.created_at)) - julianday(h.created_at)) * 1440
+                  FROM case_actions a
+                 WHERE a.handoff_id = h.handoff_id AND a.action = 'TAKE') AS pickup_raw,
+               (julianday(r.resolved_at) - julianday(h.created_at)) * 1440 AS resolve_raw
+        FROM handoffs h
+        LEFT JOIN case_resolutions r ON r.handoff_id = h.handoff_id
+        ORDER BY h.created_at""",
     # A retry that made a second booking would show as one hold whose claims point at two
     # appointments (confirm turns HOLD claims into BOOKING claims and keeps hold_id).
     "retries_second_booking": """
@@ -161,6 +173,7 @@ OVERVIEW_QUERIES = (
     "yard_context",
     "active_claims",
     "open_handoffs",
+    "review_cases",
 )
 INTEGRITY_QUERIES = (
     "active_claims",
@@ -420,6 +433,13 @@ def overview(
     for h in handoffs:
         attention.append({"kind": "handoff", **h, "source": "analytics.open_handoffs"})
 
+    # Human review on /cases (D26): open and resolved cases, minutes to pick up and to resolve.
+    review = _rows(conn, "review_cases")
+    resolved = [c for c in review if c["outcome"] is not None]
+    pickups = [round_minutes(c["pickup_raw"]) for c in review if c["pickup_raw"] is not None]
+    resolves = [round_minutes(c["resolve_raw"]) for c in resolved]
+    outcomes = Counter(c["outcome"] for c in resolved)
+
     # Rest-of-day capacity: usable slots from now to closing (metrics.slot_utilisation).
     until = _close_of_day(now, fac["close_time"])
     util = metrics.slot_utilisation(conn, facility_id, now, until)
@@ -504,6 +524,40 @@ def overview(
             facility_id,
             definition="Hand-off records no person has taken yet (taken_at is empty).",
         ),
+        "review_open": _live(
+            "Cases waiting for a person (human review)",
+            len(review) - len(resolved),
+            "analytics.review_cases",
+            ALL,
+            denominator=len(review),
+            urgent=sum(c["urgency"] == "URGENT" and c["outcome"] is None for c in review),
+            definition="Hand-offs not resolved on /cases yet (taken or not), of all hand-offs.",
+        ),
+        "review_resolved": _live(
+            "Cases resolved by a person",
+            len(resolved),
+            "analytics.review_cases",
+            ALL,
+            denominator=len(review),
+            definition="Hand-offs a reviewer resolved on /cases with an outcome (case_resolutions)",
+        ),
+        "review_pickup_min": _live(
+            "Median minutes to pick up",
+            review_domain.median_minutes(pickups),
+            "analytics.review_cases · domain/review.median_minutes",
+            ALL,
+            cases=len(pickups),
+            definition="From the hand-off to the first Take on /cases (case_actions TAKE), median "
+            "over the cases taken, in whole minutes.",
+        ),
+        "review_resolve_min": _live(
+            "Median minutes to resolve",
+            review_domain.median_minutes(resolves),
+            "analytics.review_cases · domain/review.median_minutes",
+            ALL,
+            cases=len(resolves),
+            definition="From the hand-off to its resolution on /cases, median over resolved cases.",
+        ),
     }
     return {
         "screen": "overview",
@@ -512,6 +566,9 @@ def overview(
         "facility_name": fac["facility_name"],
         "metrics": m,
         "series": {
+            "review_outcomes": [
+                {"outcome": k, "n": n} for k, n in sorted(outcomes.items(), key=lambda kv: -kv[1])
+            ],
             "exception_status": [{"status": r["status"], "n": r["n"]} for r in status],
             "attention": attention,
             "late_trucks": [

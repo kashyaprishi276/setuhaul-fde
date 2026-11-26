@@ -1,16 +1,19 @@
 /* Cases (round 6 WP8, D26): the human review queue and one case at a time.
      GET /api/cases?tab=&reviewer=   queue, KPI tiles, tab counts, the reviewer list (polled)
      GET /api/cases/{id}?eta=HH:MM   trip, hand-off record, chat, code's ranked slots, history (polled)
+     POST /api/cases/{id}/{take|release|book|message|resolve|reescalate}   (checkpoint 2)
    Every number, verdict and time on screen comes from those responses: the ranking is
    domain/review.rank_slots over domain/feasibility verdicts, never computed here. The only clock is
-   the server's `now`. Read-only in this build: nothing here holds or books a slot. */
+   the server's `now`. A person picks a slot; code books it (capacity.hold_option → confirm_hold,
+   re-checked at commit). Each action sends an Idempotency-Key that stays the same for the same
+   request until the server answers, so a double click or a retry can never act twice. */
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id), E = SH.esc, T = SH.time, I = SH.icon;
   const QUEUE_MS = 3000, CASE_MS = 4000, FIT_FIRST = 8;
   const params = new URLSearchParams(location.search);
   let tab = 'open', reviewer = 'DESK', selected = params.get('case'), eta = null, showAll = false, moreFit = false;
-  let reviewersLoaded = false, lastQueue = null, lastCase = null, shownCase = null, fails = 0;
+  let reviewersLoaded = false, lastQueue = null, lastCase = null, shownCase = null, fails = 0, canBook = false;
   try { reviewer = localStorage.getItem('sh-reviewer') || 'DESK'; } catch (e) { /* private mode */ }
   $('ri').outerHTML = I('refresh');
 
@@ -86,6 +89,7 @@
   function skeleton(c) {
     $('case').innerHTML = `
       <div class="cs-head" id="c-head"></div>
+      <div class="cs-sec cs-acts" id="c-acts"></div>
       <div class="cs-sec"><h3>${I('truck')}Trip</h3><dl class="facts" id="c-trip"></dl></div>
       <div class="cs-sec rec"><h3>${I('file')}Hand-off record</h3><div id="c-rec"></div></div>
       <div class="cs-sec"><h3>${I('chat')}Chat so far <span class="faint" id="c-chat-n"></span></h3><div class="chat" id="c-chat"></div></div>
@@ -103,8 +107,99 @@
       $('c-eta-err').hidden = true; eta = v; casePoller.tick();
     };
     $('c-eta-clear').onclick = () => { eta = null; $('c-eta').value = ''; casePoller.tick(); };
-    shownCase = c.case.handoff_id;
+    shownCase = c.case.handoff_id; actsSig = null;
   }
+
+  /* ---------- actions ---------- */
+  const OUTCOMES = [['BOOKED', 'Booked a slot'], ['DRIVER_WILL_CALL', 'Driver will call'], ['NO_SLOT_TODAY', 'No slot today'], ['CANCELLED_LOAD', 'Load cancelled'], ['OTHER', 'Other (write a note)']];
+  const keys = new Map();
+  const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : 'k-' + String(Math.random()).slice(2) + String(performance.now()).replace('.', ''));
+  const keyFor = (sig) => { if (!keys.has(sig)) keys.set(sig, newKey()); return keys.get(sig); };
+  let actsSig = null, toastT = null;
+  const mine = (c) => c.status === 'TAKEN' && c.taken_by === reviewer;
+  function toast(text, bad) {
+    const t = $('toast'); t.hidden = false; t.className = 'toast' + (bad ? ' bad' : ''); t.innerHTML = `${I(bad ? 'alert' : 'check')}<span></span>`;
+    t.querySelector('span').textContent = text;
+    clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, bad ? 7000 : 4500);
+  }
+  const DONE = {
+    take: () => 'You have the case. Nobody else can act on it until you release it.',
+    release: () => 'Released: the case is back in the queue.',
+    reescalate: () => 'Re-escalated as URGENT: back at the top of the queue for someone else.',
+    message: () => 'Sent to the driver’s chat.',
+    resolve: (j) => `Resolved: ${j.result.outcome.replace(/_/g, ' ').toLowerCase()}.`,
+    book: (j) => `Booked ${j.result.dock_code} ${hhmm(j.result.slot_start)} (${j.result.appointment_id}). Code re-checked it at commit; ${j.result.message_id ? 'the driver has the confirmation in the chat.' : 'no chat thread on this case: call the driver.'}`,
+  };
+  async function act(action, body, btn) {
+    if (!selected) return null;
+    const payload = Object.assign({ reviewer }, body || {});
+    const sig = `${selected}|${action}|${JSON.stringify(payload)}`;
+    if (btn) btn.disabled = true;
+    let r, j;
+    try {
+      r = await SH.api(`/api/cases/${encodeURIComponent(selected)}/${action}`, { method: 'POST', headers: { 'content-type': 'application/json', 'Idempotency-Key': keyFor(sig) }, body: JSON.stringify(payload) });
+      j = await r.json();
+    } catch (e) {
+      if (btn) btn.disabled = false;
+      toast('Can’t reach the service. Press again to retry: it resends the same request, so it cannot act twice.', true);
+      return null;
+    }
+    if (btn) btn.disabled = false;
+    if (r.status === 401) { $('auth').hidden = false; return null; }
+    keys.delete(sig); // answered: pressing again is a new request
+    actsSig = null; queuePoller.tick(); casePoller.tick();
+    if (!r.ok) { toast(j.error || `Refused (HTTP ${r.status}).`, true); return null; }
+    toast(DONE[action](j));
+    return j;
+  }
+  function acts(b) {
+    const c = b.case;
+    const sig = `${c.handoff_id}|${c.status}|${c.taken_by}|${reviewer}|${b.chat.thread_id}`;
+    if (sig === actsSig) return; // keep what the reviewer is typing
+    actsSig = sig;
+    const box = $('c-acts');
+    if (c.status === 'RESOLVED') { box.innerHTML = `<p class="muted">${I('check')} Resolved. Nothing more to do on this case.</p>`; return; }
+    if (c.status === 'OPEN') {
+      box.innerHTML = `<div class="actrow"><button class="btn primary" type="button" id="a-take">${I('headset')}Take case</button><span class="muted">Acting as <b>${E(reviewerName(reviewer))}</b>. Taking it stops two people working on the same driver.</span></div>`;
+      $('a-take').onclick = (e) => act('take', {}, e.currentTarget);
+      return;
+    }
+    if (!mine(c)) { box.innerHTML = `<p class="muted">Taken by <b>${E(c.taken_by_name)}</b>. Only they can act on it; ask them to release it.</p>`; return; }
+    box.innerHTML = `<div class="acts">
+      <form id="a-msg" class="af"><label for="a-msg-t">Message the driver</label>${b.chat.thread_id ? `<textarea id="a-msg-t" maxlength="500" rows="2" placeholder="We are checking an evening slot for you. Please wait at the gate."></textarea><button class="btn sm" type="submit">Send to driver</button>` : '<p class="faint">No chat thread on this case: call the driver.</p>'}</form>
+      <form id="a-res" class="af"><label for="a-res-o">Resolve with an outcome</label><div class="row"><select id="a-res-o">${OUTCOMES.map(([v, l]) => `<option value="${v}">${E(l)}</option>`).join('')}</select><input id="a-res-n" maxlength="500" placeholder="Note (needed for Other)"></div><button class="btn sm primary" type="submit">Resolve case</button></form>
+      <form id="a-esc" class="af"><label for="a-esc-n">Hand it on</label><div class="row"><input id="a-esc-n" maxlength="500" placeholder="Why someone else should take it"><button class="btn sm" type="submit">Re-escalate (URGENT)</button></div><button class="btn sm ghost" type="button" id="a-rel">Release to the queue</button></form>
+    </div><p class="faint">Pick a slot below to book it for the driver: code re-checks it when it books.</p>`;
+    if (b.chat.thread_id) $('a-msg').onsubmit = async (e) => { e.preventDefault(); const t = $('a-msg-t').value.trim(); if (!t) return; if (await act('message', { text: t }, e.submitter)) $('a-msg-t').value = ''; };
+    $('a-res').onsubmit = (e) => { e.preventDefault(); act('resolve', { outcome: $('a-res-o').value, note: $('a-res-n').value.trim() }, e.submitter); };
+    $('a-esc').onsubmit = (e) => { e.preventDefault(); act('reescalate', { note: $('a-esc-n').value.trim() }, e.submitter); };
+    $('a-rel').onclick = (e) => act('release', {}, e.currentTarget);
+  }
+  function bookBody(slotId) { const o = { slot_id: slotId }; if (eta) o.eta = eta; return o; }
+  function openApproval(s) {
+    const d = $('approve');
+    $('ap-slot').textContent = `${s.dock_code} ${hhmm(s.start)}`;
+    $('ap-why').innerHTML = s.approval_reasons.map((r, i) => `<li><b>${E(r)}</b>: ${E(s.reason_text[i] || '')}</li>`).join('');
+    $('ap-ok').checked = false; $('ap-note').value = ''; $('ap-err').hidden = true;
+    d.hidden = false; d.dataset.slot = s.slot_id; d.dataset.reasons = JSON.stringify(s.approval_reasons);
+    $('ap-note').focus();
+  }
+  $('ap-cancel').onclick = () => { $('approve').hidden = true; };
+  $('ap-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const d = $('approve');
+    if (!$('ap-ok').checked || !$('ap-note').value.trim()) { $('ap-err').hidden = false; $('ap-err').textContent = 'Tick the manager approval and write why it is approved.'; return; }
+    const j = await act('book', Object.assign(bookBody(d.dataset.slot), { approved_reasons: JSON.parse(d.dataset.reasons), approval_note: $('ap-note').value.trim() }), e.submitter);
+    if (j) d.hidden = true;
+  };
+  $('case').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-book]');
+    if (!b || !lastCase || !lastCase.slots) return;
+    const s = [...lastCase.slots.feasible, ...lastCase.slots.needs_approval].find((x) => x.slot_id === b.dataset.book);
+    if (!s) return;
+    if (s.verdict === 'NEEDS_APPROVAL') openApproval(s);
+    else act('book', bookBody(s.slot_id), b);
+  });
   function head(b) {
     const c = b.case;
     const taken = c.status === 'RESOLVED'
@@ -147,7 +242,8 @@
   }
   function slotLi(s) {
     const why = s.verdict === 'FEASIBLE' ? '' : `<span class="why">${s.verdict === 'NEEDS_APPROVAL' ? 'Needs manager approval: ' : ''}${s.reason_text.map(E).join('; ')}</span>`;
-    const tag = s.verdict === 'FEASIBLE' ? '<span class="pill sm ok">Fits</span>' : s.verdict === 'NEEDS_APPROVAL' ? '<span class="pill sm warn">Needs approval</span>' : '<span class="pill sm bad">Refused</span>';
+    let tag = s.verdict === 'FEASIBLE' ? '<span class="pill sm ok">Fits</span>' : s.verdict === 'NEEDS_APPROVAL' ? '<span class="pill sm warn">Needs approval</span>' : '<span class="pill sm bad">Refused</span>';
+    if (canBook && s.verdict !== 'INFEASIBLE') tag = `<button class="btn sm ${s.verdict === 'FEASIBLE' ? 'primary' : ''}" type="button" data-book="${E(s.slot_id)}">${s.verdict === 'FEASIBLE' ? 'Book' : 'Book with approval'}</button>`;
     return `<li class="${E(s.verdict)}"><span class="rk">${s.rank ?? '×'}</span>
       <span class="tm">${E(s.dock_code)} ${hhmm(s.start)}<small>${E(s.dock_type)}${s.dock_match ? '' : ' · not the load’s type'}</small></span>
       <span class="dt">${s.verdict === 'INFEASIBLE' ? '' : `Reach the gate by <b>${hhmm(s.report_by)}</b> · unload ${hhmm(s.unload_start)}–${hhmm(s.unload_end)}${s.slot_ids.length > 1 ? ` · ${s.slot_ids.length} slots` : ''}`}${why}</span>
@@ -176,9 +272,21 @@
     const all = $('c-all'); if (all) all.onclick = () => { showAll = !showAll; slots(s); };
     const more = $('c-more'); if (more) more.onclick = () => { moreFit = !moreFit; slots(s); };
   }
+  function what(a) {
+    const p = a.payload || {}, r = a.result || {};
+    switch (a.action) {
+      case 'TAKE': return 'took the case';
+      case 'RELEASE': return `released it to the queue${p.note ? `: “${E(p.note)}”` : ''}`;
+      case 'REESCALATE': return `re-escalated it to URGENT: “${E(p.note)}”`;
+      case 'MESSAGE': return `messaged the driver: “${E(p.text)}”`;
+      case 'RESOLVE': return `resolved it: <b>${E(r.outcome)}</b>${p.note ? ` · “${E(p.note)}”` : ''}`;
+      case 'BOOK': return `booked <b>${E(r.dock_code)} ${hhmm(r.slot_start)}</b> (${E(r.appointment_id)}, ${E(r.booking_source)}), gate by ${hhmm(r.report_by)}${p.eta ? ` · for typed gate time ${E(p.eta)}` : ''}${p.approved_reasons && p.approved_reasons.length ? ` · manager approval ${E(p.approved_reasons.join(', '))}: “${E(p.approval_note)}”` : ''}`;
+      default: return E(a.action.toLowerCase());
+    }
+  }
   function renderHistory(h) {
     $('c-hist').innerHTML = h.length
-      ? h.map((a) => `<li><b>${hhmm(a.created_at)}</b> ${E(a.actor_name)}: ${E(a.action.toLowerCase())}</li>`).join('')
+      ? h.map((a) => `<li><b>${hhmm(a.created_at)}</b> ${E(a.actor_name)} ${what(a)}</li>`).join('')
       : '<li class="faint">Nobody has acted on this case yet.</li>';
   }
   async function loadCase() {
@@ -193,7 +301,8 @@
     if (id !== selected) return; // the reviewer picked another case meanwhile
     lastCase = b;
     if (shownCase !== id) skeleton(b);
-    head(b); trip(b.trip, b.slots); record(b.record); chat(b.chat); slots(b.slots); renderHistory(b.history);
+    canBook = mine(b.case);
+    head(b); acts(b); trip(b.trip, b.slots); record(b.record); chat(b.chat); slots(b.slots); renderHistory(b.history);
   }
 
   /* ---------- wiring ---------- */
@@ -207,7 +316,7 @@
   $('queue').addEventListener('click', (e) => { const li = e.target.closest('li[data-id]'); if (li) select(li.dataset.id); });
   $('queue').addEventListener('keydown', (e) => { const li = e.target.closest('li[data-id]'); if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(li.dataset.id); } });
   document.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b))); queuePoller.tick(); }; });
-  $('reviewer').onchange = () => { reviewer = $('reviewer').value; try { localStorage.setItem('sh-reviewer', reviewer); } catch (e) { /* private mode */ } queuePoller.tick(); };
+  $('reviewer').onchange = () => { reviewer = $('reviewer').value; try { localStorage.setItem('sh-reviewer', reviewer); } catch (e) { /* private mode */ } queuePoller.tick(); casePoller.tick(); };
   $('refresh').onclick = () => { queuePoller.tick(); casePoller.tick(); };
   queuePoller.start();
   casePoller.start();

@@ -54,9 +54,10 @@
     var cls = [];
     if (e.source === 'seed') cls.push('seed');
     if (e.source === 'portal') cls.push('portal');
+    if (e.source === 'review') cls.push('review'); // D26: a person on /cases
     if (e.kind === 'driver_message') cls.push('turn');
     var day = e.day && e.day !== today ? '<small>' + esc(dayLabel(e.day)) + '</small>' : '';
-    var turn = e.turn ? '<small>message ' + e.turn + '</small>' : (e.source === 'seed' ? '<small>seed</small>' : e.source === 'portal' ? '<small>portal</small>' : '');
+    var turn = e.turn ? '<small>message ' + e.turn + '</small>' : (e.source === 'seed' ? '<small>seed</small>' : e.source === 'portal' ? '<small>portal</small>' : e.source === 'review' ? '<small>human review</small>' : '');
     var text = e.hidden ? '<span class="hidden">' + esc(e.text) + '</span>' : esc(e.text);
     var rows = e.rows && e.rows.length ? '<span class="rows">' + esc(e.rows.join(' · ')) + '</span>' : '';
     return '<li class="' + cls.join(' ') + '" data-kind="' + esc(e.kind) + '">' +

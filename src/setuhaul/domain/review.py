@@ -49,7 +49,7 @@ SLOT_REASON_TEXT: dict[Reason, str] = {
     Reason.NEXT_SLOT_UNAVAILABLE: "The unload runs into a slot that is not free",
     Reason.SLOT_ALREADY_STARTED: "Truck cannot reach the dock in time for this slot",
     Reason.OUTSIDE_OPENING_HOURS: "Outside the facility's opening hours",
-    Reason.STARTS_AFTER_LAST_START: "Starts after the last new start (21:00): needs a manager",
+    Reason.STARTS_AFTER_LAST_START: "Starts after the facility's last new start: needs a manager",
     Reason.FINISHES_AFTER_CLOSE: "Finishes after closing: needs a manager",
     Reason.AFTER_DRIVER_DEADLINE: "Finishes after the driver must leave",
 }

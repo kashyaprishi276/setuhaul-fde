@@ -386,6 +386,8 @@ def thread_view(conn: sqlite3.Connection, thread_id: str) -> dict[str, Any] | No
         sc = repo.load_shipment_context(conn, r["shipment_id"])
         if sc is not None and sc.current_appointment is not None:
             appointment_id = sc.current_appointment.appointment_id
+    from setuhaul.web.cases import coordinator_messages  # D26; imported here: cases uses us
+
     return {
         "thread_id": r["thread_id"],
         "state": r["state"],
@@ -394,6 +396,8 @@ def thread_view(conn: sqlite3.Connection, thread_id: str) -> dict[str, Any] | No
         "options_json": json.loads(r["options_json"] or "[]"),
         "facts_json": json.loads(r["facts_json"] or "{}"),
         "appointment_id": appointment_id,
+        # D26: what a coordinator wrote into this thread from /cases, oldest first
+        "coordinator_messages": coordinator_messages(conn, r["thread_id"]),
     }
 
 

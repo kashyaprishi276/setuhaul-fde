@@ -35,3 +35,9 @@ CREATE TABLE case_resolutions (
     resolved_at TEXT NOT NULL,
     action_id TEXT NOT NULL UNIQUE REFERENCES case_actions(action_id)
 );
+
+-- holds.approved_reasons: the approval reasons a person on /cases approved when this hold was
+-- taken (comma-separated contracts.Reason values, e.g. STARTS_AFTER_LAST_START). NULL for every
+-- hold the driver flow takes, which keeps the FEASIBLE-only rule. capacity.confirm_hold needs the
+-- same approval again and re-checks it against fresh rows at commit.
+ALTER TABLE holds ADD COLUMN approved_reasons TEXT;

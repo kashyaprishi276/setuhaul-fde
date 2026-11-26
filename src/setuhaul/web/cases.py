@@ -226,6 +226,43 @@ def count(conn: sqlite3.Connection) -> dict[str, int]:
     return {"open": row["open"], "urgent": row["urgent"], "unassigned": row["unassigned"]}
 
 
+def case_row(conn: sqlite3.Connection, handoff_id: str, now: datetime) -> dict[str, Any] | None:
+    """One queue row (as /api/cases lists it), or None for an unknown hand-off."""
+    r = conn.execute(_QUEUE_SQL + " WHERE h.handoff_id = ?", (handoff_id,)).fetchone()
+    return _row(r, now, reviewer_names(conn)) if r is not None else None
+
+
+def coordinator_messages(
+    conn: sqlite3.Connection, thread_id: str | None, after: str | None = None
+) -> list[dict[str, Any]]:
+    """Messages a coordinator sent into `thread_id` (sender OPERATIONS, D26), oldest first; with
+    `after`, only those written after that message. The Driver app shows them as they arrive."""
+    if thread_id is None:
+        return []
+    names = reviewer_names(conn)
+    floor = 0
+    if after:
+        row = conn.execute(
+            "SELECT rowid FROM chat_messages WHERE chat_message_id = ? AND thread_id = ?",
+            (after, thread_id),
+        ).fetchone()
+        floor = row[0] if row else 0
+    return [
+        {
+            "id": m["chat_message_id"],
+            "ts": m["message_ts"],
+            "sender": "OPERATIONS",
+            "label": f"Coordinator ({names.get(m['sender_reference'], m['sender_reference'])})",
+            "text": m["message_text"],
+        }
+        for m in conn.execute(
+            "SELECT rowid, * FROM chat_messages WHERE thread_id = ? AND sender_type = 'OPERATIONS' "
+            "AND rowid > ? ORDER BY rowid",
+            (thread_id, floor),
+        )
+    ]
+
+
 # --------------------------------------------------------------------------- one case
 
 

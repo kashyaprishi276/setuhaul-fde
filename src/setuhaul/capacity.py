@@ -31,7 +31,7 @@ from setuhaul.contracts import (
 )
 from setuhaul.db import transaction
 from setuhaul.domain import booking, holds
-from setuhaul.domain.feasibility import evaluate_options
+from setuhaul.domain.feasibility import APPROVAL_REASONS, evaluate_options
 from setuhaul.log import get_logger
 
 log = get_logger(__name__)
@@ -181,6 +181,26 @@ def _movable(ctx: ShipmentContext) -> bool:
     return cur is None or booking.can_be_replaced_by_chat(cur.status)
 
 
+def _bookable(option: SlotOption, approved: frozenset[Reason] | None) -> bool:
+    """FEASIBLE, or (D26) NEEDS_APPROVAL where a person approved every one of code's reasons and
+    each is a reason a person may approve (APPROVAL_REASONS). Nothing else, whatever is approved."""
+    if option.verdict is Verdict.FEASIBLE:
+        return True
+    if approved is None or option.verdict is not Verdict.NEEDS_APPROVAL or not option.reasons:
+        return False
+    return all(r in APPROVAL_REASONS and r in approved for r in option.reasons)
+
+
+def _approved_text(approved: frozenset[Reason] | None) -> str | None:
+    return None if approved is None else ",".join(sorted(r.value for r in approved))
+
+
+def _approved_parse(text: str | None) -> frozenset[Reason] | None:
+    if text is None:
+        return None
+    return frozenset(Reason(x) for x in text.split(",") if x)
+
+
 # --------------------------------------------------------------------------- hold
 
 
@@ -191,6 +211,7 @@ def _hold(
     thread_id: str | None,
     now: datetime,
     settings: Settings,
+    approved: frozenset[Reason] | None = None,
 ) -> HoldResult:
     ctx = repo.load_shipment_context(conn, option.shipment_id)
     if ctx is None or not _movable(ctx):
@@ -212,7 +233,7 @@ def _hold(
             expires_at=repo.ts(existing["expires_at"]),
         )
 
-    if fresh.verdict is not Verdict.FEASIBLE:
+    if not _bookable(fresh, approved):
         taken = _claimed_by_other(conn, fresh.slot_ids, ctx.shipment_id)
         return HoldResult(
             outcome=HoldOutcome.TAKEN_BY_OTHER if taken else HoldOutcome.NO_LONGER_FEASIBLE,
@@ -245,6 +266,11 @@ def _hold(
                 _iso(now),
             ),
         )
+        if approved is not None:  # D26: the approval this hold was taken under (migration 004)
+            conn.execute(
+                "UPDATE holds SET approved_reasons = ? WHERE hold_id = ?",
+                (_approved_text(approved), hold_id),
+            )
         for seq, slot_id in enumerate(fresh.slot_ids):
             if slot_id in own_booked:
                 continue  # already protected by this shipment's own booking claim
@@ -273,9 +299,14 @@ def hold_option(
     thread_id: str | None,
     clock: Clock,
     settings: Settings,
+    approved_reasons: frozenset[Reason] | None = None,
 ) -> HoldResult:
     """Claim every slot in option.slot_ids for settings.hold_ttl_seconds. Releases the shipment's
-    previous ACTIVE hold in the same transaction (a driver switching choice)."""
+    previous ACTIVE hold in the same transaction (a driver switching choice).
+
+    `approved_reasons` (D26, a person on /cases): a NEEDS_APPROVAL option may be held only if the
+    fresh re-check gives NEEDS_APPROVAL and every one of its reasons is an approval reason and is
+    approved here. None (every caller but /cases) keeps the FEASIBLE-only rule."""
     idem = f"hold_option:{key}"
 
     def run() -> HoldResult:
@@ -285,7 +316,7 @@ def hold_option(
                 return HoldResult.model_validate_json(stored)
             now = clock.now()
             _expire_due(conn, now)
-            result = _hold(conn, option, key, thread_id, now, settings)
+            result = _hold(conn, option, key, thread_id, now, settings, approved_reasons)
             _idem_put(conn, idem, result.model_dump_json(), now)
             return result
 
@@ -296,7 +327,14 @@ def hold_option(
 
 
 def _confirm(
-    conn: sqlite3.Connection, hold_id: str, now: datetime, settings: Settings
+    conn: sqlite3.Connection,
+    hold_id: str,
+    now: datetime,
+    settings: Settings,
+    approved: frozenset[Reason] | None = None,
+    source: str = "DRIVER_CHAT",
+    replaced_by: str = "driver chat booking",
+    replaced_note: str | None = None,
 ) -> ConfirmResult:
     h = conn.execute("SELECT * FROM holds WHERE hold_id = ?", (hold_id,)).fetchone()
     if h is None:
@@ -320,7 +358,10 @@ def _confirm(
             (hold_id,),
         )
     } | _own_booked_slots(conn, ctx.shipment_id)
-    if fresh is None or fresh.verdict is not Verdict.FEASIBLE or not set(fresh.slot_ids) <= held:
+    # D26: an approval counts only if it was given both when the hold was taken and now.
+    stored = _approved_parse(h["approved_reasons"])
+    approval = approved & stored if approved is not None and stored is not None else None
+    if fresh is None or not _bookable(fresh, approval) or not set(fresh.slot_ids) <= held:
         # Rule 3: the option changed since it was shown. Free the dead hold.
         _release(conn, hold_id, now)
         return ConfirmResult(
@@ -340,7 +381,8 @@ def _confirm(
                 "WHERE appointment_id = ?",
                 (
                     _iso(now),
-                    f"Replaced by driver chat booking {appointment_id}",
+                    f"Replaced by {replaced_by} {appointment_id}"
+                    + (f" ({replaced_note})" if replaced_note else ""),
                     _iso(now),
                     old.appointment_id,
                 ),
@@ -353,11 +395,12 @@ def _confirm(
         conn.execute(
             "INSERT INTO appointments (appointment_id, shipment_id, slot_id, appointment_status, "
             "booking_source, is_current, booked_at, confirmed_at, replaced_appointment_id, "
-            "updated_at) VALUES (?, ?, ?, 'CONFIRMED', 'DRIVER_CHAT', 1, ?, ?, ?, ?)",
+            "updated_at) VALUES (?, ?, ?, 'CONFIRMED', ?, 1, ?, ?, ?, ?)",
             (
                 appointment_id,
                 ctx.shipment_id,
                 fresh.slot_ids[0],
+                source,
                 _iso(now),
                 _iso(now),
                 old.appointment_id if old else None,
@@ -414,10 +457,24 @@ def _confirm(
 
 
 def confirm_hold(
-    conn: sqlite3.Connection, hold_id: str, *, key: str, clock: Clock, settings: Settings
+    conn: sqlite3.Connection,
+    hold_id: str,
+    *,
+    key: str,
+    clock: Clock,
+    settings: Settings,
+    approved_reasons: frozenset[Reason] | None = None,
+    source: str = "DRIVER_CHAT",
+    replaced_by: str = "driver chat booking",
+    replaced_note: str | None = None,
 ) -> ConfirmResult:
     """Re-check, then write the appointment (DRIVER_CHAT, CONFIRMED), turn HOLD claims into
-    BOOKING claims, and cancel + unclaim the shipment's previous appointment, atomically."""
+    BOOKING claims, and cancel + unclaim the shipment's previous appointment, atomically.
+
+    D26 (/cases): `approved_reasons` must repeat the approval the hold was taken under (both are
+    required, re-checked against fresh rows here); `source` is the appointment's booking_source
+    (MANUAL_OVERRIDE for a coordinator) and the old appointment's cancellation reason reads
+    "Replaced by {replaced_by} {new id} ({replaced_note})". Defaults leave the driver flow as is."""
     idem = f"confirm_hold:{key}"
 
     def run() -> ConfirmResult:
@@ -427,7 +484,16 @@ def confirm_hold(
                 return ConfirmResult.model_validate_json(stored)
             now = clock.now()
             _expire_due(conn, now)
-            result = _confirm(conn, hold_id, now, settings)
+            result = _confirm(
+                conn,
+                hold_id,
+                now,
+                settings,
+                approved_reasons,
+                source,
+                replaced_by,
+                replaced_note,
+            )
             _idem_put(conn, idem, result.model_dump_json(), now)
             return result
 

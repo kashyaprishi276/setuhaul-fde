@@ -292,7 +292,19 @@
   }
   setInterval(tick, 250);
 
+  /* ---------- coordinator messages (D26, GET /api/driver/messages) ----------
+     A person on /cases may message the driver or book a slot for them; code's confirmation and any
+     coordinator message appear in the assistant within a few seconds, read-only. */
+  async function pollCoordinator() {
+    if (!driver) return;
+    const id = driver.driver_id;
+    let b;
+    try { b = await getJSON('/api/driver/messages?driver_id=' + encodeURIComponent(id)); } catch (e) { return; }
+    if (!driver || driver.driver_id !== id) return; // switched driver meanwhile
+    if (phone.coordinator(b.messages)) { openAw(true); refresh(); loadLens(); }
+  }
+
   let n = 0;
-  setInterval(() => { refresh(); if (++n % 2 === 0) loadLens(); }, 3000);
+  setInterval(() => { refresh(); pollCoordinator(); if (++n % 2 === 0) loadLens(); }, 3000);
   loadDrivers();
 })();

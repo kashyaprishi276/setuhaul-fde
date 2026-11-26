@@ -577,6 +577,9 @@ tr.just-made td { background: var(--ok-bg); }
 .msg.me .tm { color: rgba(255,255,255,.75); }
 .msg.bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 5px; }
 .msg.bot::before { content: "SetuHaul dispatch"; display: block; font-size: 11px; font-weight: 700; color: var(--text-2); margin-bottom: 2px; }
+/* D26: a person on /cases wrote this (label from GET /api/driver/messages) */
+.msg.bot.co { background: var(--c-cases-tint); border-color: color-mix(in srgb, var(--c-cases) 35%, transparent); }
+.msg.bot.co::before { content: attr(data-who); color: var(--c-cases); }
 .msg .tm { display: block; text-align: right; font-size: 11px; line-height: 1; color: var(--text-3); margin-top: 4px; font-variant-numeric: tabular-nums; }
 .msg.failed { border: 1.5px dashed var(--esc-line); }
 .msg .retry { display: block; margin-top: 6px; font-size: 13px; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }

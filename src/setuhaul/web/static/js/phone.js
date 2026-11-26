@@ -115,7 +115,22 @@
       if (!this.voiceOff) { try { await sv.speak(text, lang); } catch (e) { /* speech is optional */ } }
     }
     /* ---------- driver and log ---------- */
+    // D26: messages a coordinator wrote from /cases (GET /api/driver/messages), each shown once,
+    // exactly as stored. Returns how many are new.
+    coordinator(msgs) {
+      let added = 0;
+      for (const m of msgs || []) {
+        if (this.seenCo.has(m.id)) continue;
+        this.seenCo.add(m.id);
+        for (const h of this.log.querySelectorAll('.aw-hello')) h.remove();
+        const d = this.bubble('bot co', m.text, T.hhmm(m.ts));
+        d.dataset.who = m.label;
+        added++;
+      }
+      return added;
+    }
     setDriver(d) {
+      this.seenCo = new Set();
       this.driver = d; this.thread = null; this.state = null; this.lang = 'en'; this.dictated = false;
       this.log.innerHTML = ''; this.quick.innerHTML = ''; this.verr(null);
       this.chrome();
