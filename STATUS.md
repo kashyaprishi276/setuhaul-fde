@@ -7,10 +7,11 @@ The shared progress log for this repo. Read it before you start, and update it b
 
 ---
 
-## 🔁 NEWEST HAND-OFF (Rishi, 2026-11-26 evening): human review `/cases` merged, not deployed yet
+## 🔁 NEWEST HAND-OFF (Rishi, 2026-11-26 evening): human review `/cases` merged and deployed
 **`main` = round 6 merged** (WP8 `/cases`, D26 filled with evidence): 1080 tests, lint clean, scenarios 6/6,
-integrity 335 runs / 0 conflicts, 0 paid calls. **Fly still runs round 5**; next step is `fly deploy --ha=false`
-(1 machine), then a free live check: escalate DRV015 on `/driver` → case appears on `/cases` → take → message →
+integrity 335 runs / 0 conflicts, 0 paid calls. **Deployed 2026-11-26 17:15 IST from `a235179`** (`fly deploy --ha=false`,
+1 machine, health check 1/1, `/healthz` real clock, `data_date` 2026-11-26; `/cases` and `/api/cases` live behind the
+passcode). Still to do by hand (needs the passcode, 0 paid calls for the reviewer side), a live check: escalate DRV015 on `/driver` → case appears on `/cases` → take → message →
 resolve NO_SLOT_TODAY (or re-rank with a typed ETA and book) → driver sees the coordinator message.
 - **What `/cases` does:** live queue (Open / Mine / Resolved, URGENT first), case view with code's ranked slots and an
   ETA re-run, actions take (guarded, 409 for the loser), book (same `hold_option` → `confirm_hold`, MANUAL_OVERRIDE,
@@ -137,7 +138,7 @@ Claude orchestrates, running parallel agents in git worktrees, one per track.
 | Round 3 build ([spec](docs/specs/round3-build-spec.md), D19–D22) | **Rishi** (Claude orchestrating) | 2026-11-25 | **Merged to main 2026-11-25:** WP2 `/analytics`, WP4 `/timeline` + `/whatif`, WP3 `/lab` (guarded), WP1 checkpoint 1, plus the sh_sid page-load fix. 840 tests, lint clean, scenarios 6/6, integrity 335/0. **Deployed 2026-11-25 from `c9cfb01`** (`fly deploy --ha=false`, 1 machine): all new pages 200; live `/lab` 10 drivers → Booked 1 · Refused 9 · Conflicts 0, 7/7 invariants, `/api/board` unchanged; 0 paid calls. Rishi: keep other sessions' words hidden on `/timeline`. **Running now:** WP1 checkpoint 2 (`build-calm-ui`), WP3 control arm (`build-lab`). Don't push to those branches |
 | Round 4: WP5 real clock (D23) + WP6 portal redesign, Stage removed (D24) | Claude (orchestrator, Aakash's shift) | 2026-11-26 | **Both merged to main 2026-11-26** (943 tests, lint clean, scenarios 6/6, integrity 0 conflicts). **Deployed 2026-11-26 13:08 IST** (`fly deploy --ha=false`, 1 machine): `/healthz` real clock, `data_date` 2026-11-26; all 8 pages and the APIs 200 behind the passcode, `/stage` 404, `/chat` 308; 0 paid calls. Pages: `/driver`, `/docks`, `/shipments`, `/analytics`, `/timeline`, `/whatif`, `/lab`, `/how-it-works`. Best demo window 10:00–19:00 IST (evening: `SETUHAUL_DEMO_TIME_MODE=snapshot`). DRV006 must name Jaipur. `build-calm-ui` WP1 cp2 is superseded; don't merge it. Next (Aakash's notes, `docs/ui/round4/reference/08`): TMS create/cancel/slot change, live updates across tabs, QR check-in, driver history, human review, LangSmith |
 | Round 5: WP7 create a shipment (D25) | Claude (orchestrator, Aakash's shift) | 2026-11-26 | **Merged to main** (1019 tests, lint clean, scenarios 6/6, integrity 0). **Deployed 2026-11-26 13:49 IST** (1 machine; pages and `/api/shipments/form` 200; 0 paid calls). `/shipments` → Plan new shipment → timeline → driver app. Reset demo removes created shipments |
-| Round 6: WP8 human review page `/cases` (D26) | Rishi (Claude orchestrating) | 2026-11-26 | **Merged to main 2026-11-26** (1080 tests, lint clean, scenarios 6/6, integrity 335/0, 0 paid calls). **Not deployed yet:** next `fly deploy --ha=false`. Spec [round6-human-review-spec.md](docs/specs/round6-human-review-spec.md) |
+| Round 6: WP8 human review page `/cases` (D26) | Rishi (Claude orchestrating) | 2026-11-26 | **Merged to main 2026-11-26** (1080 tests, lint clean, scenarios 6/6, integrity 335/0, 0 paid calls). **Deployed 2026-11-26 17:15 IST** from `a235179` (1 machine); live browser check of the DRV015 flow still to do. Spec [round6-human-review-spec.md](docs/specs/round6-human-review-spec.md) |
 
 ## Next up
 
@@ -201,7 +202,7 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 - Follow-up fix (`a08a2f0`): a booking on a typed ETA records it as the agreed ETA (`eta_updates` OPERATIONS_OVERRIDE),
   so the Driver app no longer warns that the ETA is after the slot.
 - Merged (`eeb92d2`); checks on the merge: 1080 tests, lint clean, scenarios 6/6, integrity 335/0
-  (`integrity.json` restored). D26 evidence filled. 0 paid calls. Not deployed.
+  (`integrity.json` restored). D26 evidence filled. 0 paid calls. Deployed from `a235179` (`--ha=false`, 1 machine).
 
 ### 2026-11-26 · Claude (orchestrator, Aakash's shift) · rounds 4–5 shipped, round 6 specified
 - Round 4: WP5 real clock with the seed moved to today (D23), WP6 portal redesign from Aakash's reference screens with
