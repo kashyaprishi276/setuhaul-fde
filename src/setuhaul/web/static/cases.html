@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
+<title>Cases · SetuHaul Operations Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/portal.css">
+<style>
+  /* Page layout only: every colour, size and radius is a portal.css token. */
+  .kpis.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .cs-grid { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); gap: var(--s5); align-items: start; }
+  .cs-q { position: sticky; top: calc(var(--top-h) + var(--s4)); max-height: calc(100vh - var(--top-h) - var(--s6)); display: flex; flex-direction: column; }
+  .cs-q .card-head { padding-bottom: 10px; }
+  .cs-q .seg { margin: 0 24px 12px; align-self: flex-start; }
+  .cs-q .seg .count { margin-left: 4px; height: 18px; min-width: 18px; font-size: 11px; }
+  ul.cq { list-style: none; margin: 0; padding: 0; overflow-y: auto; border-top: 1px solid var(--border); }
+  .cq li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px var(--s3); padding: 14px 20px 14px 24px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background var(--t-fast) var(--ease); }
+  .cq li:hover { background: var(--subtle); }
+  .cq li[aria-selected="true"] { background: var(--app-tint); box-shadow: inset 3px 0 0 var(--app); }
+  .cq li.urgent:not([aria-selected="true"]) { box-shadow: inset 3px 0 0 var(--esc-line); }
+  .cq .r { font-weight: 650; min-width: 0; }
+  .cq .w { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+  .cq .w small { display: block; font-weight: 500; color: var(--text-3); font-size: var(--fs-12); }
+  .cq .m { grid-column: 1 / -1; display: flex; gap: 6px 10px; flex-wrap: wrap; align-items: center; color: var(--text-2); font-size: var(--fs-13); }
+  .cq .m .id { color: var(--text); font-weight: 600; }
+  .cq .who { grid-column: 1 / -1; font-size: var(--fs-12); color: var(--text-3); }
+  .cq .who b { color: var(--text-2); font-weight: 600; }
+  .cs-case { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
+  .cs-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; padding: 20px 24px; }
+  .cs-head h2 { font-size: var(--fs-20); font-weight: 700; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .cs-head p { color: var(--text-2); font-size: var(--fs-13); margin-top: 4px; }
+  .cs-sec { padding: 18px 24px; border-top: 1px solid var(--border); }
+  .cs-sec h3 svg, .notice svg { width: 16px; height: 16px; flex: none; }
+  .cs-head .btn svg { width: 15px; height: 15px; }
+  .cs-sec h3 { font-size: var(--fs-12); font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); margin-bottom: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px var(--s4); }
+  .facts div { min-width: 0; }
+  .facts dt { color: var(--text-3); font-size: var(--fs-12); }
+  .facts dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .facts dd small { display: block; font-weight: 400; color: var(--text-2); font-size: var(--fs-12); }
+  .rec p { line-height: 1.55; }
+  .rec p + p { margin-top: 8px; }
+  .rec .act { background: var(--subtle); border-radius: var(--r-md); padding: 10px 14px; }
+  .rec .act b { color: var(--text); }
+  .chat { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; }
+  .chat .b { max-width: 78%; padding: 9px 13px; border-radius: 14px; background: var(--subtle); font-size: var(--fs-14); line-height: 1.45; overflow-wrap: anywhere; }
+  .chat .b small { display: block; font-size: var(--fs-11); color: var(--text-3); margin-bottom: 2px; font-weight: 600; }
+  .chat .b.DRIVER { align-self: flex-start; background: var(--c-driver-tint); }
+  .chat .b.AGENT { align-self: flex-end; background: var(--info-bg); }
+  .chat .b.OPERATIONS, .chat .b.WAREHOUSE { align-self: flex-end; background: var(--app-tint); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app) 25%, transparent); }
+  .chat .b.hid { font-style: italic; color: var(--text-3); }
+  .rerun { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; margin-bottom: 12px; color: var(--text-2); font-size: var(--fs-13); }
+  .rerun input { height: 34px; width: 92px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); font-variant-numeric: tabular-nums; }
+  .sl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .sl li { display: grid; grid-template-columns: 34px 132px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--r-md); }
+  .sl .rk { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: var(--fs-12); background: var(--subtle); color: var(--text-2); }
+  .sl li.FEASIBLE .rk { background: var(--ok-bg); color: var(--ok-fg); }
+  .sl li.NEEDS_APPROVAL { border-style: dashed; border-color: var(--held-line); }
+  .sl li.NEEDS_APPROVAL .rk { background: var(--held-bg); color: var(--held-fg); }
+  .sl li.INFEASIBLE { background: var(--subtle); }
+  .sl .tm { font-weight: 700; font-size: var(--fs-16); font-variant-numeric: tabular-nums; }
+  .sl .tm small { display: block; font-weight: 500; font-size: var(--fs-12); color: var(--text-3); }
+  .sl .dt { min-width: 0; font-size: var(--fs-13); color: var(--text-2); }
+  .sl .dt b { color: var(--text); }
+  .sl .why { display: block; color: var(--held-fg); }
+  .sl li.INFEASIBLE .why { color: var(--esc-fg); }
+  .hist { list-style: none; margin: 0; padding: 0; font-size: var(--fs-13); }
+  .hist li { padding: 6px 0; border-bottom: 1px dashed var(--border); }
+  .hist li:last-child { border-bottom: 0; }
+  .cs-empty { padding: var(--s7) var(--s5); text-align: center; color: var(--text-2); }
+  .cs-empty b { display: block; color: var(--text); font-size: var(--fs-16); margin-bottom: 4px; }
+  .pt-banner label.pick select { min-width: 240px; }
+  @media (max-width: 1180px) { .kpis.five { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cs-grid { grid-template-columns: minmax(0, 1fr); } .cs-q { position: static; max-height: none; } .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .kpis.five { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sl li { grid-template-columns: 30px 80px minmax(0, 1fr); } .sl li > :last-child { grid-column: 2 / -1; } .chat .b { max-width: 92%; } }
+</style>
+</head>
+<body data-app="cases">
+<main class="pt-main" id="main">
+  <section class="pt-banner" id="banner" data-eyebrow="Cases · human review" data-title="{greet}" data-sub="Hand-offs the assistant could not settle safely. Pick a case, read what code already knows and see the slots code ranks for the truck.">
+    <div class="pt-banner-actions">
+      <label class="pick" for="reviewer">Acting as<select id="reviewer" aria-describedby="rv-h"><option value="DESK">Demo desk</option></select></label>
+      <span class="sr" id="rv-h">No sign-in in this demo: pick who you are. Every action is recorded under this name.</span>
+      <button class="btn" type="button" id="refresh"><span id="ri"></span>Refresh</button>
+    </div>
+  </section>
+  <div class="banner warn" id="stale" hidden role="alert"></div>
+  <section class="kpis five" id="kpis" aria-label="Human review at a glance">
+    <div class="kpi"><div class="value loading">–</div><div class="label">Open</div></div>
+    <div class="kpi"><div class="value loading">–</div><div class="label">Urgent</div></div>
+    <div class="kpi"><div class="value loading">–</div><div class="label">Taken by me</div></div>
+    <div class="kpi"><div class="value loading">–</div><div class="label">Resolved today</div></div>
+    <div class="kpi"><div class="value loading">–</div><div class="label">Median minutes to pick up</div></div>
+  </section>
+  <div class="cs-grid">
+    <section class="card cs-q" aria-labelledby="qh">
+      <div class="card-head"><div><h2 id="qh">Queue</h2><p>Urgent first, then the case waiting longest. Refreshes every few seconds.</p></div></div>
+      <div class="seg" role="tablist" aria-label="Which cases">
+        <button type="button" role="tab" aria-selected="true" data-tab="open">Open<span class="count" id="n-open">0</span></button>
+        <button type="button" role="tab" aria-selected="false" data-tab="mine">Mine<span class="count" id="n-mine">0</span></button>
+        <button type="button" role="tab" aria-selected="false" data-tab="resolved">Resolved<span class="count" id="n-resolved">0</span></button>
+      </div>
+      <ul class="cq" id="queue" role="listbox" aria-label="Cases"><li class="empty" aria-disabled="true">Loading cases…</li></ul>
+    </section>
+    <section class="card cs-case" id="case" aria-live="polite">
+      <div class="cs-empty"><b>No case selected</b>Pick a case from the queue to see the trip, the hand-off record, the chat and code's ranked slots.</div>
+    </section>
+  </div>
+  <p class="sources">Queue and tiles: <code>GET /api/cases?tab=open|mine|resolved&amp;reviewer=</code> (handoffs, case_actions, case_resolutions, shipments, drivers, facilities). Case: <code>GET /api/cases/{handoff_id}?eta=HH:MM</code> (trip from the shipment rows, the stored hand-off record, the hand-off's chat thread with the same privacy rule as the Timeline, and every slot judged by <code>domain/feasibility.evaluate_options</code> then ordered by <code>domain/review.rank_slots</code>). Everything on this page is read-only: no LLM is called and no slot is held or booked here. Reset demo clears every case.</p>
+</main>
+<div class="overlay" id="auth" hidden role="dialog" aria-modal="true" aria-labelledby="authh"><div class="card"><h2 id="authh">Demo pass expired</h2><p>The server asked for the passcode again (401).</p><a class="go" href="/login?expired=1">Enter passcode</a></div></div>
+<script src="/static/js/shell.js"></script>
+<script src="/static/js/core.js"></script>
+<script src="/static/js/cases.js"></script>
+</body>
+</html>

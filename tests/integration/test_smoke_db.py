@@ -22,6 +22,8 @@ SERVICE_TABLES = {
     "thread_state",
     "handoffs",
     "shipment_events",  # migrations/003 (D25)
+    "case_actions",  # migrations/004 (D26)
+    "case_resolutions",  # migrations/004 (D26)
 }
 
 

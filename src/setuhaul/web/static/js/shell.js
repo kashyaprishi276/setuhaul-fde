@@ -47,11 +47,13 @@
   SH.icon = (name, cls) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${cls ? ` class="${cls}"` : ''}>${P[name] || ''}</svg>`;
 
   // Only apps that exist (no locked or fake apps). badge: LIVE reads the demo database as it changes,
-  // READ-ONLY reads it without changing anything, SANDBOX works on a throwaway copy.
+  // READ-ONLY reads it without changing anything, SANDBOX works on a throwaway copy. Cases (D26)
+  // shows the number of open hand-offs instead (GET /api/cases/count, refreshed with the clock).
   const APPS = [
     { id: 'driver', href: '/driver', name: 'Driver', sub: 'Your trip, dock and assistant', icon: 'user', color: 'var(--c-driver)', badge: ['LIVE', 'live'] },
     { id: 'docks', href: '/docks', name: 'Docks', sub: 'Every dock, every hour', icon: 'docks', color: 'var(--c-docks)', badge: ['LIVE', 'live'] },
     { id: 'shipments', href: '/shipments', name: 'Shipments', sub: "Today's loads at a glance", icon: 'truck', color: 'var(--c-shipments)', badge: ['LIVE', 'live'] },
+    { id: 'cases', href: '/cases', name: 'Cases', sub: 'Hand-offs a person resolves', icon: 'headset', color: 'var(--c-cases)', badge: ['LIVE', 'live'], count: true },
     { id: 'analytics', href: '/analytics', name: 'Analytics', sub: 'What the service delivers', icon: 'chart', color: 'var(--c-analytics)', badge: ['LIVE', 'live'] },
     { id: 'timeline', href: '/timeline', name: 'Timeline', sub: 'How each booking happened', icon: 'history', color: 'var(--c-timeline)', badge: ['READ-ONLY', 'readonly'] },
     { id: 'whatif', href: '/whatif', name: 'What-if', sub: 'Try another gate time', icon: 'sliders', color: 'var(--c-whatif)', badge: ['READ-ONLY', 'readonly'] },
@@ -81,7 +83,7 @@
     try { const t = localStorage.getItem('sh-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) { /* private mode */ }
 
     const tabs = APPS.map((a) => `<a class="pt-tab" href="${a.href}"${a.id === app ? ' aria-current="page"' : ''}>${SH.icon(a.icon)}${E(a.name)}${a.id === app ? SH.icon('check', 'ok') : ''}</a>`).join('');
-    const svcs = APPS.map((a) => `<a class="pt-svc" href="${a.href}"${a.id === app ? ' aria-current="page"' : ''}><span class="pt-ic" style="--ic:${a.color}">${SH.icon(a.icon)}</span><span><span class="t">${E(a.name)}${SH.icon('chev', 'chev')}<span class="pill sm ${a.badge[1]}">${a.badge[0]}</span></span><span class="d">${E(a.sub)}</span></span></a>`).join('');
+    const svcs = APPS.map((a) => `<a class="pt-svc" href="${a.href}"${a.id === app ? ' aria-current="page"' : ''}><span class="pt-ic" style="--ic:${a.color}">${SH.icon(a.icon)}</span><span><span class="t">${E(a.name)}${SH.icon('chev', 'chev')}<span class="pill sm ${a.badge[1]}"${a.count ? ` id="pt-badge-${a.id}"` : ''}>${a.badge[0]}</span></span><span class="d">${E(a.sub)}</span></span></a>`).join('');
 
     const wrap = document.createElement('div');
     wrap.className = 'pt-app';
@@ -183,7 +185,21 @@
       return j;
     } catch (e) { shell.live(false); return null; }
   }
-  function clock() { health(); setInterval(health, 30000); }
+  // Cases badge (D26): open hand-offs, red while any is URGENT. /cases calls it on every poll.
+  shell.setCaseCount = (c) => {
+    const el = document.getElementById('pt-badge-cases');
+    if (!el || !c) return;
+    el.textContent = `${c.open} OPEN`;
+    el.className = `pill sm ${c.urgent ? 'bad' : c.open ? 'warn' : 'live'}`;
+    el.title = `${c.open} open hand-off${c.open === 1 ? '' : 's'}, ${c.urgent} urgent, ${c.unassigned} not taken yet`;
+  };
+  async function caseCount() {
+    try {
+      const r = await fetch('/api/cases/count', { credentials: 'same-origin' });
+      if (r.ok) shell.setCaseCount(await r.json());
+    } catch (e) { /* the badge keeps its last value */ }
+  }
+  function clock() { health(); caseCount(); setInterval(() => { health(); caseCount(); }, 30000); }
 
   async function status() {
     const old = document.getElementById('pt-status'); if (old) old.remove();

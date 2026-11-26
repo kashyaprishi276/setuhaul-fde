@@ -18,11 +18,12 @@ from setuhaul.web.app import create_app
 
 pytestmark = pytest.mark.integration
 
-APPS = ["/driver", "/docks", "/shipments", "/analytics", "/timeline", "/whatif", "/lab"]
+APPS = ["/driver", "/docks", "/shipments", "/cases", "/analytics", "/timeline", "/whatif", "/lab"]
 PAGES = {
     "/driver": "driver",
     "/docks": "docks",
     "/shipments": "shipments",
+    "/cases": "cases",
     "/analytics": "analytics",
     "/timeline": "timeline",
     "/whatif": "whatif",

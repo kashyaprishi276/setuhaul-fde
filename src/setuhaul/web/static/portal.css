@@ -28,6 +28,7 @@
   --c-timeline: #0d9488; --c-timeline-2: #115e59; --c-timeline-tint: #e7f6f4;
   --c-whatif: #4f46e5; --c-whatif-2: #2e2a85; --c-whatif-tint: #efeefe;
   --c-lab: #16a34a; --c-lab-2: #14532d; --c-lab-tint: #e9f7ee;
+  --c-cases: #dc2626; --c-cases-2: #7f1d1d; --c-cases-tint: #fdeeee;
   --c-docs: #475569; --c-docs-2: #1e293b; --c-docs-tint: #f1f5f9;
   --app: var(--c-shipments); --app-2: var(--c-shipments-2); --app-tint: var(--c-shipments-tint);
   /* type, space, radius, shadow, motion */
@@ -59,6 +60,7 @@
     --ok-fg: #6fcf97; --ok-bg: #133022; --info-fg: #9bb9ff; --info-bg: #1b2540; --violet-fg: #c4b0ff; --violet-bg: #2a2045;
     --c-driver-tint: #3a1428; --c-docks-tint: #3a2210; --c-shipments-tint: #1b2540; --c-analytics-tint: #2a2045;
     --c-timeline-tint: #102e2b; --c-whatif-tint: #1f1e45; --c-lab-tint: #12301d; --c-docs-tint: #1c2230;
+    --c-cases-tint: #3a1616;
     --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4); --shadow-2: 0 4px 16px rgba(0, 0, 0, 0.4); --shadow-3: 0 12px 40px rgba(0, 0, 0, 0.6);
   }
 }
@@ -75,6 +77,7 @@
   --ok-fg: #6fcf97; --ok-bg: #133022; --info-fg: #9bb9ff; --info-bg: #1b2540; --violet-fg: #c4b0ff; --violet-bg: #2a2045;
   --c-driver-tint: #3a1428; --c-docks-tint: #3a2210; --c-shipments-tint: #1b2540; --c-analytics-tint: #2a2045;
   --c-timeline-tint: #102e2b; --c-whatif-tint: #1f1e45; --c-lab-tint: #12301d; --c-docs-tint: #1c2230;
+  --c-cases-tint: #3a1616;
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4); --shadow-2: 0 4px 16px rgba(0, 0, 0, 0.4); --shadow-3: 0 12px 40px rgba(0, 0, 0, 0.6);
 }
 /* round-2/3 names the JS-built markup still uses, as aliases (they follow the theme) */
@@ -89,6 +92,7 @@ body[data-app="analytics"] { --app: var(--c-analytics); --app-2: var(--c-analyti
 body[data-app="timeline"] { --app: var(--c-timeline); --app-2: var(--c-timeline-2); --app-tint: var(--c-timeline-tint); }
 body[data-app="whatif"] { --app: var(--c-whatif); --app-2: var(--c-whatif-2); --app-tint: var(--c-whatif-tint); }
 body[data-app="lab"] { --app: var(--c-lab); --app-2: var(--c-lab-2); --app-tint: var(--c-lab-tint); }
+body[data-app="cases"] { --app: var(--c-cases); --app-2: var(--c-cases-2); --app-tint: var(--c-cases-tint); }
 body[data-app="docs"] { --app: var(--c-docs); --app-2: var(--c-docs-2); --app-tint: var(--c-docs-tint); }
 
 /* ============================================================ base */
