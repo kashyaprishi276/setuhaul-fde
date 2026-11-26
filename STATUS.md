@@ -2,12 +2,29 @@
 
 The shared progress log for this repo. Read it before you start, and update it before you push.
 
-**Last updated:** 2026-11-24 by Rishi
-**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 760 passed · `make integrity` → 335 races, 0 conflicts · `make scenarios` → 6/6 · **Lint:** run `make lint` before pushing
+**Last updated:** 2026-11-26 by Rishi
+**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 1080 passed · `make integrity` → 335 races, 0 conflicts · `make scenarios` → 6/6 · **Lint:** run `make lint` before pushing
 
 ---
 
-## 🔁 NEWEST HAND-OFF (Aakash → Rishi, 2026-11-26 afternoon): build the human review page
+## 🔁 NEWEST HAND-OFF (Rishi, 2026-11-26 evening): human review `/cases` merged, not deployed yet
+**`main` = round 6 merged** (WP8 `/cases`, D26 filled with evidence): 1080 tests, lint clean, scenarios 6/6,
+integrity 335 runs / 0 conflicts, 0 paid calls. **Fly still runs round 5**; next step is `fly deploy --ha=false`
+(1 machine), then a free live check: escalate DRV015 on `/driver` → case appears on `/cases` → take → message →
+resolve NO_SLOT_TODAY (or re-rank with a typed ETA and book) → driver sees the coordinator message.
+- **What `/cases` does:** live queue (Open / Mine / Resolved, URGENT first), case view with code's ranked slots and an
+  ETA re-run, actions take (guarded, 409 for the loser), book (same `hold_option` → `confirm_hold`, MANUAL_OVERRIDE,
+  manager approval for NEEDS_APPROVAL), message, resolve, release, re-escalate. Every action is idempotent, audited in
+  `case_actions`, Person on `/timeline`, counted on `/analytics`.
+- **`capacity.py` changed** (optional args, defaults unchanged for the driver flow): `approved_reasons`, `source`,
+  `replaced_by`/`replaced_note`. D26 sub-decisions 1–3.
+- **Demo note:** SHP1015 has no FEASIBLE or NEEDS_APPROVAL slot in the data at its own ETA; the honest ending is
+  NO_SLOT_TODAY. A typed ETA (e.g. 15:50) gives bookable slots and is recorded as the agreed ETA.
+- **Roadmap / known gaps:** the coordinator confirmation is English only; a case with no identified shipment can only be
+  messaged or resolved; screenshot 08 in `docs/ui/build-screens/round6/` shows the pre-fix ETA warning.
+- **Local main checkout:** run `git pull` (the merge was pushed from a worktree).
+
+## 🔁 Earlier hand-off (Aakash → Rishi, 2026-11-26 afternoon): build the human review page
 **Live on Fly (1 machine), deployed from `main`:** round 4 (real clock D23, portal redesign D24, Stage removed) and
 round 5 (create a shipment D25). 1019 tests, lint clean, scenarios 6/6, integrity 0. **Your task:** WP8 `/cases`,
 spec [docs/specs/round6-human-review-spec.md](docs/specs/round6-human-review-spec.md), decision D26 (Pending).
@@ -101,7 +118,7 @@ All six hand-ins are done (table below). Decision register D0–D18.
 |---|---|---|---|
 | 1a | Data audit | ✅ Done | [audit/findings.md](audit/findings.md): 30 findings (A01–A30), 13 clean checks (C01–C13), ladder L1–L7 |
 | 1b | Problem Definition Sheet | ✅ Done | [docs/problem-definition.md](docs/problem-definition.md), plus [discovery-script.md](docs/discovery-script.md) and [mentor-qa.md](docs/mentor-qa.md) |
-| 2 | Decision register | ✅ D0–D18 with evidence (D17 UI direction, D18 voice) | [docs/decision-register.md](docs/decision-register.md) |
+| 2 | Decision register | ✅ D0–D26 with evidence (D26 human review `/cases`) | [docs/decision-register.md](docs/decision-register.md) |
 | — | State model doc | ✅ Done | [docs/state-model.md](docs/state-model.md): claims, holds, thread states, what the driver sees |
 | 3 | Working prototype | ✅ Deployed with the D17 UI and D18 voice; live smoke tests passed 2026-11-24 | `src/setuhaul/`, https://setuhaul-fde-demo.fly.dev |
 | 4 | Scenario run | ✅ Offline 6/6; live model run 2 4/6 on outcomes, 0 safety failures | `eval/results/metrics.json`, `eval/results/demo-run{1,2}/` |
@@ -120,7 +137,7 @@ Claude orchestrates, running parallel agents in git worktrees, one per track.
 | Round 3 build ([spec](docs/specs/round3-build-spec.md), D19–D22) | **Rishi** (Claude orchestrating) | 2026-11-25 | **Merged to main 2026-11-25:** WP2 `/analytics`, WP4 `/timeline` + `/whatif`, WP3 `/lab` (guarded), WP1 checkpoint 1, plus the sh_sid page-load fix. 840 tests, lint clean, scenarios 6/6, integrity 335/0. **Deployed 2026-11-25 from `c9cfb01`** (`fly deploy --ha=false`, 1 machine): all new pages 200; live `/lab` 10 drivers → Booked 1 · Refused 9 · Conflicts 0, 7/7 invariants, `/api/board` unchanged; 0 paid calls. Rishi: keep other sessions' words hidden on `/timeline`. **Running now:** WP1 checkpoint 2 (`build-calm-ui`), WP3 control arm (`build-lab`). Don't push to those branches |
 | Round 4: WP5 real clock (D23) + WP6 portal redesign, Stage removed (D24) | Claude (orchestrator, Aakash's shift) | 2026-11-26 | **Both merged to main 2026-11-26** (943 tests, lint clean, scenarios 6/6, integrity 0 conflicts). **Deployed 2026-11-26 13:08 IST** (`fly deploy --ha=false`, 1 machine): `/healthz` real clock, `data_date` 2026-11-26; all 8 pages and the APIs 200 behind the passcode, `/stage` 404, `/chat` 308; 0 paid calls. Pages: `/driver`, `/docks`, `/shipments`, `/analytics`, `/timeline`, `/whatif`, `/lab`, `/how-it-works`. Best demo window 10:00–19:00 IST (evening: `SETUHAUL_DEMO_TIME_MODE=snapshot`). DRV006 must name Jaipur. `build-calm-ui` WP1 cp2 is superseded; don't merge it. Next (Aakash's notes, `docs/ui/round4/reference/08`): TMS create/cancel/slot change, live updates across tabs, QR check-in, driver history, human review, LangSmith |
 | Round 5: WP7 create a shipment (D25) | Claude (orchestrator, Aakash's shift) | 2026-11-26 | **Merged to main** (1019 tests, lint clean, scenarios 6/6, integrity 0). **Deployed 2026-11-26 13:49 IST** (1 machine; pages and `/api/shipments/form` 200; 0 paid calls). `/shipments` → Plan new shipment → timeline → driver app. Reset demo removes created shipments |
-| Round 6: WP8 human review page `/cases` (D26) | **Rishi** (handed over by Aakash 2026-11-26) | not started | Spec [round6-human-review-spec.md](docs/specs/round6-human-review-spec.md), branch `build-human-review`, ~6–8 h |
+| Round 6: WP8 human review page `/cases` (D26) | Rishi (Claude orchestrating) | 2026-11-26 | **Merged to main 2026-11-26** (1080 tests, lint clean, scenarios 6/6, integrity 335/0, 0 paid calls). **Not deployed yet:** next `fly deploy --ha=false`. Spec [round6-human-review-spec.md](docs/specs/round6-human-review-spec.md) |
 
 ## Next up
 
@@ -175,6 +192,16 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 ```
 
 ## Session log
+
+### 2026-11-26 · Claude (orchestrator, Rishi's shift) · round 6 human review `/cases` built and merged
+- WP8 run by a fresh Opus agent on `build-human-review` in two checkpoints (read-only queue + case view, then actions),
+  reviewed after each. Rishi decided the four open questions: manager approval via optional `approved_reasons` in
+  `capacity.py`, MANUAL_OVERRIDE as the booking source, booking on a typed ETA allowed and audited, driver side gets a
+  code-built confirmation + CONFIRMED + a 3 s poll.
+- Follow-up fix (`a08a2f0`): a booking on a typed ETA records it as the agreed ETA (`eta_updates` OPERATIONS_OVERRIDE),
+  so the Driver app no longer warns that the ETA is after the slot.
+- Merged (`eeb92d2`); checks on the merge: 1080 tests, lint clean, scenarios 6/6, integrity 335/0
+  (`integrity.json` restored). D26 evidence filled. 0 paid calls. Not deployed.
 
 ### 2026-11-26 · Claude (orchestrator, Aakash's shift) · rounds 4–5 shipped, round 6 specified
 - Round 4: WP5 real clock with the seed moved to today (D23), WP6 portal redesign from Aakash's reference screens with
