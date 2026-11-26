@@ -44,7 +44,7 @@ SNAPSHOT_DATE: date = SNAPSHOT_TS.date()
 TIME_MODES: tuple[str, ...] = DEMO_TIME_MODES
 
 # Every date-time column in the migrated working copy: the 18 seed tables, then the service's own
-# tables from migrations/001 (+ the backfill in 001/002, which copies seed times into
+# tables from migrations/001 and 003 (+ the backfill in 001/002, which copies seed times into
 # slot_claims). Values are ISO-8601, almost all with the +05:30 offset.
 TIMESTAMP_COLUMNS: dict[str, tuple[str, ...]] = {
     # seed tables
@@ -84,6 +84,8 @@ TIMESTAMP_COLUMNS: dict[str, tuple[str, ...]] = {
     "idempotency": ("created_at",),
     "thread_state": ("updated_at",),
     "handoffs": ("created_at", "taken_at"),
+    # migrations/003 (D25): the audit record of a shipment planned on the portal
+    "shipment_events": ("created_at",),
 }
 # Date-only columns ("YYYY-MM-DD").
 DATE_COLUMNS: dict[str, tuple[str, ...]] = {
@@ -97,7 +99,13 @@ UNSHIFTED_COLUMNS: dict[tuple[str, str], str] = {
 }
 # Tables only the service writes, at run time. Their JSON (facts_json, options_json, record_json,
 # result_json) may embed timestamps, so they must be empty when the shift runs (fresh copy only).
-RUNTIME_TABLES: tuple[str, ...] = ("thread_state", "handoffs", "idempotency", "holds")
+RUNTIME_TABLES: tuple[str, ...] = (
+    "thread_state",
+    "handoffs",
+    "idempotency",
+    "holds",
+    "shipment_events",  # D25: payload_json embeds the planned times
+)
 
 # What "looks like a date" for the guard: a date-ish column name, or a value that starts with an
 # ISO date.

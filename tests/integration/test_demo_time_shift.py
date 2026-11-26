@@ -78,8 +78,8 @@ def test_guard_every_date_column_is_classified(original):
 def test_guard_covers_the_18_seed_tables_and_the_service_tables(original):
     tables = set(_tables(original))
     assert len(tables - {"slot_claims", "holds", "idempotency", "thread_state", "handoffs",
-                         "schema_migrations"}) == 18  # fmt: skip
-    for t in ("slot_claims", "holds", "idempotency", "thread_state", "handoffs"):
+                         "shipment_events", "schema_migrations"}) == 18  # fmt: skip
+    for t in ("slot_claims", "holds", "idempotency", "thread_state", "handoffs", "shipment_events"):
         assert t in demo_time.TIMESTAMP_COLUMNS
 
 

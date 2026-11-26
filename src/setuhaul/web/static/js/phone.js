@@ -5,6 +5,8 @@
    Reads: POST /api/chat → {thread_id, reply, state, turns_left, trace}; GET /api/thread/{id}
    → {options_json, facts_json.held, appointment_id} for numbered buttons and the clearance card.
    Every fallback is plain text: the reply string is always shown exactly as the server sent it.
+   opts.shipment() (round 5, D25): the load the driver selected in the Driver app, sent as
+   shipment_id so code can tell the driver's own live loads apart; null sends nothing.
    D17: HELD and CONFIRMED turns get the clearance card (Dock · Gate by · Unload) above the reply;
    Round 4 styles it in portal.css, same data.
    Voice (docs/specs/voice-spec.md §B): every SHVoice call is guarded by `window.SHVoice &&`; without
@@ -157,13 +159,17 @@
       if (this.o.onsend) this.o.onsend({ text, sent, phone: this });
       let res, body;
       try {
-        res = await SH.api('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ driver_id: this.driver.driver_id, text, client_msg_id: id, input_mode: inputMode }) });
+        const msg = { driver_id: this.driver.driver_id, text, client_msg_id: id, input_mode: inputMode };
+        const sel = retry ? retry.shipment : (this.o.shipment ? this.o.shipment() : null);
+        if (sel) msg.shipment_id = sel;
+        res = await SH.api('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(msg) });
         body = await res.json();
       } catch (e) {
         clearTimeout(phase); ty.remove(); this.busy = false;
         me.classList.add('failed');
         const b = document.createElement('button'); b.className = 'retry'; b.textContent = this.ui.retry;
-        b.onclick = () => this.send(text, { id, el: me, mode: inputMode }); // same client_msg_id: the server dedupes
+        const shipment = this.o.shipment ? this.o.shipment() : null;
+        b.onclick = () => this.send(text, { id, el: me, mode: inputMode, shipment }); // same client_msg_id: the server dedupes
         me.append(b); this.scroll();
         if (this.o.onerror) this.o.onerror('down');
         return;

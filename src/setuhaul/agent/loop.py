@@ -76,6 +76,7 @@ class _Thread:
 class _Turn:
     key: str
     text: str = ""  # the driver's message, for code-side identification (D15)
+    selected: str | None = None  # the load open in the Driver app (D25), a tie-breaker only
     refused: list[str] = field(default_factory=list)
     events: list[dict[str, Any]] = field(default_factory=list)
     searched: bool = False
@@ -355,6 +356,7 @@ def _execute(
                 hint=hint,
                 text=turn.text or None,
                 eta_at=extraction.to_local_datetime(facts.eta_time, now),
+                selected=turn.selected,
             ),
             key=key,
         )
@@ -783,9 +785,12 @@ def handle_message(
     clock: Clock,
     settings: Settings,
     input_mode: str = "text",
+    selected_shipment_id: str | None = None,
 ) -> str:
     """Handle one inbound driver message and return the reply text. Creates the chat_threads and
-    thread_state rows when missing (web threads: WEB-<8hex>-DRV013). Idempotent per message."""
+    thread_state rows when missing (web threads: WEB-<8hex>-DRV013). Idempotent per message.
+    `selected_shipment_id` is the load the driver has open in the Driver app (D25): identify uses
+    it only to break a tie between the driver's own live shipments."""
     key = external_message_id
     with bind(thread_id=thread_id, request_id=key):
         stored = _stored_reply(conn, f"msg:{key}")
@@ -821,7 +826,7 @@ def handle_message(
 
         th = _load(conn, thread_id, driver_id)
         tctx = tools.ToolContext(conn=conn, clock=clock, settings=settings, thread_id=thread_id)
-        turn = _Turn(key=key, text=text)
+        turn = _Turn(key=key, text=text, selected=selected_shipment_id)
         state_before = th.state
         with bind(shipment_id=th.shipment_id):
             if th.turns >= settings.max_turns_per_session:

@@ -1,5 +1,8 @@
 /* Booking timeline (round 3 WP4): renders GET /api/timeline as one row per event.
-   Display only: every word here comes from the API, which builds it from stored rows. */
+   Display only: every word here comes from the API, which builds it from stored rows.
+   Round 5 (D25): a shipment planned on the portal starts with "Shipment created" (source portal),
+   and every live load offers "Open the driver app for this load" (body.driver_url), which opens
+   /driver?driver=DRVnnn&shipment=SHPnnnn with that load selected. */
 (function () {
   'use strict';
 
@@ -50,9 +53,10 @@
   function row(e, today) {
     var cls = [];
     if (e.source === 'seed') cls.push('seed');
+    if (e.source === 'portal') cls.push('portal');
     if (e.kind === 'driver_message') cls.push('turn');
     var day = e.day && e.day !== today ? '<small>' + esc(dayLabel(e.day)) + '</small>' : '';
-    var turn = e.turn ? '<small>message ' + e.turn + '</small>' : (e.source === 'seed' ? '<small>seed</small>' : '');
+    var turn = e.turn ? '<small>message ' + e.turn + '</small>' : (e.source === 'seed' ? '<small>seed</small>' : e.source === 'portal' ? '<small>portal</small>' : '');
     var text = e.hidden ? '<span class="hidden">' + esc(e.text) + '</span>' : esc(e.text);
     var rows = e.rows && e.rows.length ? '<span class="rows">' + esc(e.rows.join(' · ')) + '</span>' : '';
     return '<li class="' + cls.join(' ') + '" data-kind="' + esc(e.kind) + '">' +
@@ -70,8 +74,15 @@
     var scope = body.scope.appointment_id ? 'Appointment ' + body.scope.appointment_id + ' · ' : '';
     $('sub').textContent = scope + body.shipment_id + ' · ' + body.driver_id +
       ' · every step to the second, from stored rows. The model only reads words and picks a tool; code and the database decide.';
+    var link = $('drvlink');
+    link.hidden = !body.driver_url;
+    if (body.driver_url) link.href = body.driver_url;
     var note = $('note');
-    if (body.note) {
+    if (body.note && body.created_on_portal) {
+      note.hidden = false;
+      note.className = 'notice note-new';
+      note.innerHTML = '<span><b>New shipment.</b> ' + esc(body.note) + '</span>';
+    } else if (body.note) {
       note.hidden = false;
       note.className = 'notice note-seed';
       var rest = body.note.replace(/^Seed history only: /, '');

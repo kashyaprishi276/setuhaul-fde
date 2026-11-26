@@ -1,9 +1,12 @@
 """Round 4 WP6: the Shipments page (`/shipments`) and its read-only list, `GET /api/shipments`.
+Round 5 WP7 (D25): `POST /api/shipments` plans a new shipment (setuhaul.planning: validated by
+code, one atomic idempotent insert plus its audit record, never a hold or a booking) and
+`GET /api/shipments/form` gives the form its pick lists (read-only).
 
 The same list feeds the Driver app (`?driver_id=`): trip card, dock appointment strip and the
 read-only journey stepper. Every field is a stored row (shipments, drivers, vehicles, facilities,
 facility_checkins, the current live appointment via repo, and an ACTIVE hold that has not passed
-its expires_at). Nothing here decides capacity and nothing writes: the connection is query_only.
+its expires_at). Nothing here decides capacity; only POST /api/shipments writes (planning.py).
 Registered by one line in web/app.py create_app; the passcode gate there covers every path.
 """
 
@@ -13,14 +16,15 @@ import sqlite3
 from datetime import datetime
 from importlib import resources
 from typing import Any, Literal
+from zoneinfo import ZoneInfo
 
-from fastapi import FastAPI, Query
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, Header, Query, Request
+from fastapi.responses import HTMLResponse, JSONResponse
 
-from setuhaul import db, repo
+from setuhaul import db, planning, repo
 from setuhaul.clock import Clock
 from setuhaul.config import Settings
-from setuhaul.log import get_logger
+from setuhaul.log import bind, get_logger
 
 log = get_logger("web.shipments")
 
@@ -214,6 +218,95 @@ def list_shipments(
     return [_row(conn, r, now) for r in conn.execute(sql, args)]
 
 
+def get_shipment(
+    conn: sqlite3.Connection, shipment_id: str, now: datetime
+) -> dict[str, Any] | None:
+    r = conn.execute(_SQL + " WHERE s.shipment_id = ?", (shipment_id,)).fetchone()
+    return _row(conn, r, now) if r is not None else None
+
+
+def form_options(conn: sqlite3.Connection, now: datetime) -> dict[str, Any]:
+    """Pick lists for the Plan new shipment form, from stored rows. The browser filters vehicles by
+    the driver's carrier and the load weight as a help only; POST /api/shipments re-checks all."""
+    live = {
+        r[0]: r[1]
+        for r in conn.execute(
+            "SELECT driver_id, COUNT(*) FROM shipments "
+            "WHERE current_status NOT IN ('COMPLETED','CANCELLED') GROUP BY driver_id"
+        )
+    }
+    drivers = [
+        {
+            "driver_id": r["driver_id"],
+            "name": r["driver_name"],
+            "carrier_id": r["carrier_id"],
+            "carrier_name": r["carrier_name"],
+            "home_base_city": r["home_base_city"],
+            "live_loads": live.get(r["driver_id"], 0),
+        }
+        for r in conn.execute(
+            "SELECT d.driver_id, d.driver_name, d.carrier_id, c.carrier_name, d.home_base_city "
+            "FROM drivers d JOIN carriers c ON c.carrier_id = d.carrier_id "
+            "WHERE d.driver_status = 'ACTIVE' AND c.active_flag = 1 ORDER BY d.driver_id"
+        )
+    ]
+    vehicles = [
+        {
+            "vehicle_id": r["vehicle_id"],
+            "carrier_id": r["carrier_id"],
+            "registration": r["registration_number"],
+            "type": r["vehicle_type_code"],
+            "description": r["description"],
+            "capacity_kg": min(r["capacity_kg"], r["default_capacity_kg"]),
+            "refrigerated": bool(r["refrigeration_capable"] and r["refrigerated_flag"]),
+            "typical_dock_type": r["typical_dock_type"],
+        }
+        for r in conn.execute(
+            "SELECT v.*, t.description, t.default_capacity_kg, t.refrigerated_flag, "
+            "t.typical_dock_type FROM vehicles v "
+            "JOIN vehicle_types t ON t.vehicle_type_code = v.vehicle_type_code "
+            "WHERE v.active_flag = 1 ORDER BY v.vehicle_id"
+        )
+    ]
+    facilities = [
+        dict(r)
+        for r in conn.execute(
+            "SELECT facility_id, facility_name, city, open_time, close_time FROM facilities "
+            "WHERE active_flag = 1 ORDER BY facility_id"
+        )
+    ]
+    origins = [
+        {"name": r[0], "city": r[1]}
+        for r in conn.execute(
+            "SELECT DISTINCT origin_name, origin_city FROM shipments ORDER BY origin_name"
+        )
+    ]
+    categories = [
+        r[0] for r in conn.execute("SELECT DISTINCT product_category FROM shipments ORDER BY 1")
+    ]
+    customers = [
+        r[0] for r in conn.execute("SELECT DISTINCT customer_name FROM shipments ORDER BY 1")
+    ]
+    return {
+        "now": now.isoformat(),
+        "drivers": drivers,
+        "vehicles": vehicles,
+        "facilities": facilities,
+        "origins": origins,
+        "product_categories": categories,
+        "customers": customers,
+        "dock_types": list(planning.DOCK_TYPES),
+        "priorities": list(planning.PRIORITIES),
+        "defaults": {
+            "expected_unload_min": planning.DEFAULT_UNLOAD_MIN,
+            "priority_code": "NORMAL",
+            "required_dock_type": "STANDARD",
+            "max_unload_min": planning.MAX_UNLOAD_MIN,
+        },
+        "status_on_create": planning.STATUS,
+    }
+
+
 def register_shipments(app: FastAPI, settings: Settings, clock: Clock) -> None:
     @app.get("/shipments")
     def shipments_page() -> HTMLResponse:
@@ -234,3 +327,75 @@ def register_shipments(app: FastAPI, settings: Settings, clock: Clock) -> None:
         finally:
             conn.close()
         return {"now": now.isoformat(), "scope": scope, "shipments": ships}
+
+    @app.get("/api/shipments/form")
+    def shipments_form() -> dict[str, Any]:
+        """Pick lists for the Plan new shipment form. Read-only."""
+        now = clock.now()
+        conn = db.connect(settings.working_db)
+        try:
+            conn.execute("PRAGMA query_only = ON")
+            return form_options(conn, now)
+        finally:
+            conn.close()
+
+    @app.post("/api/shipments")
+    async def create_shipment(
+        request: Request, idempotency_key: str | None = Header(default=None)
+    ) -> JSONResponse:
+        """Plan a new shipment (D25). 201 created, 200 replayed (same Idempotency-Key and body),
+        409 key reused with another body, 422 {errors: {field: message}}, 400 bad key or body.
+        Never holds or books a dock."""
+        if not idempotency_key or not planning.KEY_PATTERN.match(idempotency_key):
+            return JSONResponse(
+                {"error": "Send an Idempotency-Key header (8-128 characters, one per form)."},
+                status_code=400,
+            )
+        try:
+            raw = await request.json()
+        except ValueError:
+            raw = None
+        if not isinstance(raw, dict):
+            return JSONResponse({"error": "The body must be a JSON object."}, status_code=400)
+        now = clock.now()
+        conn = db.connect(settings.working_db)
+        try:
+            with bind(request_id=idempotency_key):
+                try:
+                    made = planning.create_shipment(
+                        conn, raw, idempotency_key, now, ZoneInfo(settings.timezone)
+                    )
+                except planning.InvalidShipment as exc:
+                    log.info("create shipment refused fields=%s", sorted(exc.errors))
+                    return JSONResponse(
+                        {"error": "Some fields need a fix.", "errors": exc.errors},
+                        status_code=422,
+                    )
+                except planning.IdempotencyConflict as exc:
+                    return JSONResponse(
+                        {
+                            "error": "This Idempotency-Key already created "
+                            f"{exc.shipment_id} with different fields.",
+                            "shipment_id": exc.shipment_id,
+                        },
+                        status_code=409,
+                    )
+                ship = get_shipment(conn, made.shipment_id, now)
+        finally:
+            conn.close()
+        assert ship is not None
+        driver = ship["driver"]["driver_id"]
+        return JSONResponse(
+            {
+                "shipment_id": made.shipment_id,
+                "order_reference": made.order_reference,
+                "status": planning.STATUS,
+                "created_at": made.created_at,
+                "event_id": made.event_id,
+                "replayed": made.replayed,
+                "timeline_url": f"/timeline?shipment_id={made.shipment_id}",
+                "driver_url": f"/driver?driver={driver}&shipment={made.shipment_id}",
+                "shipment": ship,
+            },
+            status_code=200 if made.replayed else 201,
+        )
