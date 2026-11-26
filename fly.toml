@@ -15,6 +15,9 @@ primary_region = "sin"  # Singapore: nearest region to India (Mumbai "bom" is re
   ANTHROPIC_BASE_URL = "https://openrouter.ai/api"
   SETUHAUL_LLM_MODEL = "anthropic/claude-opus-5.5"
   SETUHAUL_MAX_TURNS_PER_SESSION = "30"
+  # D23: real clock, seed moved to today. Fallback for a late-evening demo (after ~19:30 IST few
+  # slots are left today): set "snapshot" and redeploy (scripts/time_of_day_risk.py).
+  SETUHAUL_DEMO_TIME_MODE = "system"
 
 [http_service]
   internal_port = 8080
