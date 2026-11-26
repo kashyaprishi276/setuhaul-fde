@@ -1,5 +1,5 @@
 """Read-only views for the UI (decision D17, docs/ui/handoff.md §3): the X-Ray lens, a web
-thread's state, the integrity report and the recorded L4 replay.
+thread's state and the integrity report.
 
 Display only. `feasibility()` builds its inputs exactly the way tools.search_options does and calls
 feasibility.evaluate_options; it never re-implements a rule and never writes: no hold, no claim, no
@@ -32,8 +32,6 @@ from setuhaul.domain import eta, feasibility
 
 RESULTS_DIR = REPO_ROOT / "eval" / "results"
 INTEGRITY_FILE = "integrity.json"
-DEMO_RUN2_FILE = "demo-run2/demo.json"
-GOLD_FILE = REPO_ROOT / "eval" / "datasets" / "extraction_gold.json"
 WHATIF_STEP_MIN = 5  # the what-if slider and the counterfactual search step
 WHATIF_LABEL = "WHAT-IF · NOTHING BOOKED"
 _HHMM = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
@@ -349,35 +347,3 @@ def integrity(results_dir: Path | None = None) -> dict[str, Any] | None:
         return None
     return {**data, "source": f"eval/results/{INTEGRITY_FILE}", "command": "make integrity"}
 
-
-def replay_l4(results_dir: Path | None = None) -> dict[str, Any] | None:
-    """The recorded L4 race turns from demo run 2, as recorded (display only, never live)."""
-    data = _read_json((results_dir or RESULTS_DIR) / DEMO_RUN2_FILE)
-    if not isinstance(data, dict):
-        return None
-    l4 = next(
-        (s for s in data.get("per_scenario", []) if str(s.get("id", "")).startswith("L4")), None
-    )
-    if l4 is None:
-        return None
-    keep = ("index", "thread", "driver", "text", "reply", "state", "extracted", "chosen")
-    gold = _read_json(GOLD_FILE)
-    items = gold.get("items") if isinstance(gold, dict) else None
-    try_saying = None
-    if isinstance(items, list):
-        try_saying = next(
-            (
-                g["text"]
-                for g in items
-                if g.get("driver_id") == "DRV006" and g.get("language") == "hi"
-            ),
-            None,
-        )
-    return {
-        "badge": "REPLAY · recorded run 2",
-        "source": f"eval/results/{DEMO_RUN2_FILE}",
-        "client": data.get("client"),
-        "scenario": {k: l4.get(k) for k in ("id", "title", "seed_ids", "passed")},
-        "turns": [{k: t.get(k) for k in keep} for t in l4.get("turns", [])],
-        "try_saying": {"driver_id": "DRV006", "language": "hi", "text": try_saying},
-    }

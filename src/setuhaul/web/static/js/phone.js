@@ -1,4 +1,7 @@
 /* SH.Phone: the driver's chat, as a driver sees it. No trace, no IDs, no AI badge on this surface.
+   Round 4: it lives inside the Driver app's floating "Dispatch assistant" widget (driver.html), which
+   draws its own header, so the phone status bar and head are not rendered. opts.chips adds a row of
+   quick-reply chips (each sends its text through the same /api/chat path as typing).
    Reads: POST /api/chat → {thread_id, reply, state, turns_left, trace}; GET /api/thread/{id}
    → {options_json, facts_json.held, appointment_id} for numbered buttons and the clearance card.
    Every fallback is plain text: the reply string is always shown exactly as the server sent it.
@@ -24,12 +27,10 @@
       this.root = root; this.o = opts; this.lang = 'en'; this.state = null; this.thread = null; this.busy = false; this.locked = false;
       this.dictated = false; this.voiceOff = false; this.rec = null;
       root.className = 'wd-phone ' + (opts.cls || '') + (opts.bare ? ' bare' : '');
-      root.innerHTML = `<div class="wd-status"><span class="clock num">--:--</span><span class="who">${opts.badge ? `<span class="badge">${SH.esc(opts.badge)}</span>` : ''}<span class="nm"></span></span></div>
-        <div class="wd-head"><div class="wd-av" aria-hidden="true">SH</div><div class="ti"><b>SetuHaul Dock Desk</b><small class="sub"></small></div>
-          </div>
-        <div class="wd-vc" hidden><span class="vl">Voice</span><select class="vlang" aria-label="Voice language"></select><button type="button" class="voff" aria-pressed="false" title="Stop reading replies aloud">🔊 on</button></div>
+      root.innerHTML = `<div class="wd-vc" hidden><span class="vl">Voice</span><select class="vlang" aria-label="Voice language"></select><button type="button" class="voff" aria-pressed="false" title="Stop reading replies aloud">🔊 on</button></div>
         <div class="wd-log" role="log" aria-live="polite"></div>
         <div class="wd-quick"></div>
+        <div class="wd-chips" aria-label="Quick replies"></div>
         <div class="wd-locked" hidden></div>
         <form class="wd-compose"><input aria-label="Message" autocomplete="off"><button type="button" class="mic" hidden aria-label="Hold to talk" title="Hold to talk">🎤</button><button type="submit" class="snd">Send</button></form>
         <div class="wd-verr" hidden role="alert"></div>`;
@@ -41,6 +42,9 @@
         if (t.trim()) { const mode = this.dictated ? 'voice' : 'text'; this.input.value = ''; this.dictated = false; this.send(t, null, mode); }
       });
       this.quick.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) this.send(b.dataset.t, null, 'text'); });
+      this.chipsEl = this.$('.wd-chips');
+      this.chipsEl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) this.send(b.dataset.t, null, 'text'); });
+      this.setChips(opts.chips || []);
       this.tick = this.tick.bind(this); setInterval(this.tick, 250);
       this.initVoice();
       this.setDriver(opts.driver);
@@ -48,7 +52,6 @@
     get ui() { return UI[this.lang] || UI.en; }
     tick() {
       const n = SH.clock.now(); if (n == null) return;
-      this.$('.clock').textContent = T.hhmm(T.iso(n));
       for (const c of this.log.querySelectorAll('.clear.HELD[data-exp]')) {
         const left = T.ms(c.dataset.exp) - n;
         const ring = c.querySelector('.ring'), ttl = c.querySelector('.ttl');
@@ -113,13 +116,21 @@
     setDriver(d) {
       this.driver = d; this.thread = null; this.state = null; this.lang = 'en'; this.dictated = false;
       this.log.innerHTML = ''; this.quick.innerHTML = ''; this.verr(null);
-      this.$('.nm').textContent = d ? d.driver_id : '';
       this.chrome();
-      if (!d) this.sys('Pick a driver in the demo panel.');
+      if (!d) this.sys('Pick a driver to start.');
     }
+    // Quick-reply chips: [{label, text}]. Hidden while option or YES/No buttons are showing.
+    setChips(list) {
+      this.chips = list;
+      this.chipsEl.innerHTML = list.length ? '<span class="q">QUICK</span>' : '';
+      for (const c of list) { const b = document.createElement('button'); b.type = 'button'; b.dataset.t = c.text; b.textContent = c.label; this.chipsEl.append(b); }
+      this.chipsVis();
+    }
+    chipsVis() { this.chipsEl.hidden = !this.chips || !this.chips.length || !!this.quick.children.length || this.locked || !this.driver; }
     chrome() {
-      this.$('.sub').textContent = this.ui.sub; this.input.placeholder = this.ui.ph; this.$('.snd').textContent = this.ui.send;
+      this.input.placeholder = this.ui.ph; this.$('.snd').textContent = this.ui.send;
       this.input.disabled = this.$('.snd').disabled = this.$('.mic').disabled = !this.driver || this.locked;
+      if (this.chipsEl) this.chipsVis();
     }
     sys(text, err) { const d = document.createElement('div'); d.className = 'sys' + (err ? ' err' : ''); d.textContent = text; this.log.append(d); this.scroll(); return d; }
     scroll() { this.log.scrollTop = this.log.scrollHeight; }
@@ -130,19 +141,15 @@
       if (tm) { const s = document.createElement('span'); s.className = 'tm'; s.textContent = tm; d.append(s); }
       this.log.append(d); this.scroll(); return d;
     }
-    // Recorded turns for the stage's attract loop (no request is made; the page badges it REPLAY).
-    replayTurn(t) {
-      this.bubble('me replay', t.text, '');
-      this.bubble('bot replay' + (t.state === 'HELD' ? ' held' : ''), t.reply, t.state || '');
-    }
     async send(text, retry, mode) {
       if (!this.driver || this.busy || this.locked) return;
       const inputMode = retry ? retry.mode : (mode || 'text');
       const id = retry ? retry.id : (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + String(performance.now()).replace('.', ''));
       const n = SH.clock.now();
+      for (const h of this.log.querySelectorAll('.aw-hello')) h.remove(); // the widget's empty-state card
       const me = retry ? retry.el : this.bubble('me', text, n ? T.hhmm(T.iso(n)) : '');
       if (retry) { me.classList.remove('failed'); const rb = me.querySelector('.retry'); if (rb) rb.remove(); }
-      this.busy = true; this.quick.innerHTML = '';
+      this.busy = true; this.quick.innerHTML = ''; this.chipsVis();
       const ty = document.createElement('div'); ty.className = 'typing'; ty.innerHTML = `<span class="dots"><i></i><i></i><i></i></span><span class="l">${SH.esc(this.ui.read)}</span>`;
       this.log.append(ty); this.scroll();
       const phase = setTimeout(() => { ty.querySelector('.l').textContent = this.ui.check; }, 900); // client timing only, claims nothing
@@ -232,6 +239,7 @@
       } else if (body.state === 'HELD') {
         add('YES', SH.esc(this.ui.yes)); add('No', SH.esc(this.ui.no)); // YES/No stay tap buttons
       }
+      this.chipsVis();
     }
     lock(text) { this.locked = true; const l = this.$('.wd-locked'); l.hidden = false; l.textContent = text; this.quick.innerHTML = ''; this.chrome(); }
     unlock() { this.locked = false; this.$('.wd-locked').hidden = true; this.chrome(); }

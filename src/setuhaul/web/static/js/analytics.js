@@ -22,11 +22,7 @@
     const forced = new URLSearchParams(location.search).get('theme');
     if (forced === 'light' || forced === 'dark') root.dataset.theme = forced;
     else { try { const t = localStorage.getItem('sh-theme'); if (t) root.dataset.theme = t; } catch (e) { /* private mode */ } }
-    $('theme').onclick = () => {
-      const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-      root.dataset.theme = dark ? 'light' : 'dark';
-      try { localStorage.setItem('sh-theme', root.dataset.theme); } catch (e) { /* private mode */ }
-    };
+    // the switch itself is the portal shell's (shell.js)
   })();
 
   // ---------------------------------------------------------------- source-bound pieces
