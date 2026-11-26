@@ -1,15 +1,18 @@
 """The hosted demo's time (decision register D23): the real clock, with the seed moved to today.
 
 The seed is a snapshot of 4 Aug 2026 (Asia/Kolkata). On the real clock every ETA and slot would be
-months in the past, so when the web app builds its working copy (startup and Reset demo) it moves
-**every date in the working copy** by one whole-day offset, so the snapshot's date becomes today's
-local date. Times of day are kept: SLOT-JAI-019 is still D2 12:00-13:00, now today. The seed files
-(`data/*.sql`, `data/setuhaul.sqlite`) are never touched.
+months in the past, so when the web app builds its working copy (startup, Reset demo, and the
+first request after midnight) it moves **every date in the working copy** by one whole-day offset,
+so the snapshot's date becomes today's local date. Times of day are kept: SLOT-JAI-019 is still
+D2 12:00-13:00, now today. The seed files (`data/*.sql`, `data/setuhaul.sqlite`) are never touched.
 
 Why whole days (and not hours): facility hours (`facilities.open_time/close_time`, the
 LAST_NEW_START_TIME rule) are times of day and stay put, so only a whole-day move keeps every slot
-inside its facility's hours. The hour-by-hour measurement behind this choice is
-`scripts/time_of_day_risk.py`.
+inside its facility's hours. Measured by `scripts/time_of_day_risk.py`: moving by hours as well
+(snapshot 10:15 -> now) puts 6 slot rows outside facility hours at 11:15 and 86 at 21:15, and gives
+the L6 reefer (SHP1015) slots it must not have. The whole-day move keeps 0 rows outside hours at
+every hour; what shrinks is only the rest of the day (SHP1006: 47 feasible slots in the morning,
+17 at 17:00, 4 at 20:00, 0 at 21:00). After about 19:30 IST use `snapshot` mode.
 
 Every column is classified below. `unclassified_date_columns` finds any column that looks like a
 date but is in none of the lists, and a test fails on it, so a new date column cannot be left

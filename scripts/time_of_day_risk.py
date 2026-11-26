@@ -12,9 +12,10 @@ it reports FEASIBLE slots for SHP1006, SHP1013 and SHP1015 in three ways a drive
   rel    a message with the seed's lead time kept: DRV006 "reaching <now+65m>, any slot after
          <now+105m>", DRV013 "late, reaching <now+45m>" (vague), DRV015 "ETA <now+2h>"
   fixed  the UI's canned texts as typed: 11:20 / after 12, 11:00, 6:30 (18:30)
-plus whether the L4 race is still contested: a slot shown to BOTH DRV006 and DRV013 (the two-tab
-race books it for one and refuses the other), with the `rel` messages and with both drivers giving
-the same ETA (now + 60 min). "slots outside hours"
+which shipment DRV006's message resolves to when it names no destination (DRV006 also drives
+SHP1021 to Gurugram, ETA 14:00), and whether the L4 race is still contested: a slot shown to
+BOTH DRV006 and DRV013 (the two-tab race books it for one and refuses the other), with the `rel`
+messages and with both drivers giving the same ETA (now + 60 min). "slots outside hours"
 counts slot rows that start before opening or end after closing (or cross midnight).
 
 Usage: PYTHONPATH=src python scripts/time_of_day_risk.py [YYYY-MM-DD]   (default 2026-11-28)
@@ -99,6 +100,22 @@ def _feasible(conn, now, s, sid, facts) -> int:
     return sum(o.verdict is Verdict.FEASIBLE for o in ev)
 
 
+def _identify(conn, now, s, eta_hhmm: str) -> str:
+    """Which shipment DRV006's message resolves to with no destination word (DRV006 also has
+    SHP1021 for Gurugram, ETA 14:00; D15 narrows by a stated ETA within 60 min)."""
+    ctx = ToolContext(conn=conn, clock=FixedClock(now), settings=s)
+    out = tools.identify_shipment(
+        ctx,
+        tools.IdentifyInput(
+            driver_id="DRV006",
+            text="Traffic after Shahpura. Any slot?",
+            eta_at=extraction.to_local_datetime(eta_hhmm, now),
+        ),
+        key=f"tod-id-{now.isoformat()}-{eta_hhmm}",
+    )
+    return out.shipment.shipment_id if out.status == "RESOLVED" else out.status
+
+
 def _overlap(conn, now, s, f6, f13) -> str:
     """Slots shown to BOTH DRV006 and DRV013 (what the two-tab race can contest)."""
     a = [o.slot_ids[0] for o in _search(conn, now, s, "SHP1006", f6).options]
@@ -158,9 +175,10 @@ def main(target: date) -> None:
     _out(f"target {target} (offset {days:+d} days); FEASIBLE slots per shipment (db/rel/fixed)")
     _out(
         "| shift | now | SHP1006 | SHP1013 | SHP1015 | race: shown to both (rel) "
-        "| race: shown to both (same ETA now+60) | slot rows outside facility hours |"
+        "| race: shown to both (same ETA now+60) | DRV006 resolves to (rel, no 'Jaipur') "
+        "| slot rows outside facility hours |"
     )
-    _out("|---|---|---|---|---|---|---|---|")
+    _out("|---|---|---|---|---|---|---|---|---|")
     with tempfile.TemporaryDirectory() as tmp:
         for mode in ("day", "hour"):
             for h in HOURS:
@@ -178,6 +196,7 @@ def main(target: date) -> None:
                     same = DriverFacts(eta_time=_hhmm(now + timedelta(minutes=60)))
                     race_rel = _overlap(conn, now, s, rel["SHP1006"], rel["SHP1013"])
                     race_same = _overlap(conn, now, s, same, same)
+                    who = _identify(conn, now, s, rel["SHP1006"].eta_time)
                     outside = _outside_hours(conn, target)
                 finally:
                     conn.close()
@@ -185,7 +204,10 @@ def main(target: date) -> None:
                     "/".join(str(cells[(sid, k)]) for k in ("db", "rel", "fixed"))
                     for sid in ("SHP1006", "SHP1013", "SHP1015")
                 )
-                _out(f"| {mode} | {now:%H:%M} | {row} | {race_rel} | {race_same} | {outside} |")
+                _out(
+                    f"| {mode} | {now:%H:%M} | {row} | {race_rel} | {race_same} | {who} "
+                    f"| {outside} |"
+                )
 
 
 if __name__ == "__main__":

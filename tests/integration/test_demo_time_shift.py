@@ -14,11 +14,13 @@ from pathlib import Path
 
 import pytest
 
-from setuhaul import demo_time
+from setuhaul import demo_time, tools
 from setuhaul.clock import DEFAULT_TZ, EVENING_TS, SNAPSHOT_TS, FixedClock
 from setuhaul.config import Settings
+from setuhaul.contracts import DriverFacts
 from setuhaul.db import connect, prepare_working_db, transaction
 from setuhaul.lab.race import options_for
+from setuhaul.tools.base import ToolContext
 
 pytestmark = pytest.mark.integration
 
@@ -287,3 +289,62 @@ def test_shift_refuses_a_copy_with_run_time_rows(original):
             demo_time.shift_dates(conn, DAYS)
     finally:
         conn.close()
+
+
+# --------------------------------------------------------------------------- time of day (D23)
+# The claims the WP5 report makes from scripts/time_of_day_risk.py, pinned at Saturday hours.
+
+
+def _search(path: Path, settings: Settings, now: datetime, sid: str, facts):
+    conn = connect(path)
+    try:
+        ctx = ToolContext(conn=conn, clock=FixedClock(now), settings=settings)
+        return tools.search_options(
+            ctx, tools.SearchInput(shipment_id=sid, facts=facts), key=f"t-{sid}-{now}"
+        )
+    finally:
+        conn.close()
+
+
+@pytest.mark.parametrize("hour", [11, 15, 17, 19])
+def test_the_race_still_has_a_contested_slot_through_the_evening(shifted, settings, hour):
+    """DRV006/SHP1006 and DRV013/SHP1013 both saying "reaching in an hour" are shown a common
+    slot at any hour up to 19:00 on the shifted day, so the two-tab race still has a loser."""
+    now = datetime.combine(TARGET, time(hour, 0), DEFAULT_TZ)
+    same = DriverFacts(eta_time=f"{now + timedelta(hours=1):%H:%M}")
+    a = {o.slot_ids[0] for o in _search(shifted, settings, now, "SHP1006", same).options}
+    b = {o.slot_ids[0] for o in _search(shifted, settings, now, "SHP1013", same).options}
+    assert a & b
+
+
+@pytest.mark.parametrize("hour", [10, 14, 17, 21])
+def test_l6_reefer_still_escalates_at_any_hour(shifted, settings, hour):
+    """SHP1015 "ETA 6:30" (18:30) meets DEVT002's D5 maintenance 18:00-22:00: no reefer slot."""
+    now = datetime.combine(TARGET, time(hour, 0), DEFAULT_TZ)
+    out = _search(shifted, settings, now, "SHP1015", DriverFacts(eta_time="18:30"))
+    assert out.options == ()
+
+
+def test_drv006_needs_a_destination_word_after_noon(shifted, settings):
+    """DRV006 also drives SHP1021 to Gurugram (ETA 14:00). At 12:30 a bare "reaching 13:35" is
+    within 60 min of SHP1021's ETA, so code resolves it to SHP1021 (rule 2, D15); naming Jaipur
+    picks SHP1006. Demo script: DRV006 says "Jaipur"."""
+    now = datetime.combine(TARGET, time(12, 30), DEFAULT_TZ)
+    eta_at = now + timedelta(minutes=65)
+    conn = connect(shifted)
+    try:
+        ctx = ToolContext(conn=conn, clock=FixedClock(now), settings=settings)
+        bare = tools.identify_shipment(
+            ctx,
+            tools.IdentifyInput(driver_id="DRV006", text="reaching soon", eta_at=eta_at),
+            key="t-bare",
+        )
+        named = tools.identify_shipment(
+            ctx,
+            tools.IdentifyInput(driver_id="DRV006", hint="Jaipur", eta_at=eta_at),
+            key="t-named",
+        )
+    finally:
+        conn.close()
+    assert bare.shipment.shipment_id == "SHP1021"
+    assert named.shipment.shipment_id == "SHP1006"
