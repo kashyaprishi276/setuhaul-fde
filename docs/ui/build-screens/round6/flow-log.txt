@@ -10,16 +10,15 @@ shot 05-cases-taken-by-anita.png
 shot 06-cases-ranked-for-1550.png
 slots: 1 D5 16:00 REEFER Reach the gate by 15:50 · unload 16:00–17:00 Book | 2 D5 17:00 REEFER Reach the gate by 16:50 · unload 17:00–18:00 Book
 shot 07-cases-booked-toast.png
-toast: Booked D5 16:00 (APT-08FEED1899C6). Code re-checked it at commit; the driver has the confirmation in the chat.
+toast: Booked D5 16:00 (APT-830AB2CBBC2C). Code re-checked it at commit; the driver has the confirmation in the chat.
 shot 08-driver-sees-coordinator-booking.png
 driver chat after: ["Coordinator (Anita Joshi): Anita (shift manager) here. Booking D5 for you now, please keep the reefer running. 10:15","Coordinator (Anita Joshi): Your dock is booked by Anita Joshi. Dock D5, slot 16:00. Reach the gate by 15:50. 10:15"]
 driver appt: Dock appointment confirmed · D5
-16:00 – 17:00 · APT-08FEED1899C6
-Your latest ETA (18:30) is after this slot starts (16:00). Ask the assistant for a new slot.
+16:00 – 17:00 · APT-830AB2CBBC2C
 CONFIRMED
 shot 09-cases-resolved-history.png
 shot 10-timeline-person-events.png
-timeline person: ["10:15:19 human review Person Anita Joshi (CON003) took case HO-79CBDD6006D7 on /cases. case_actions CA-09488A5","10:15:26 human review Person Coordinator Anita Joshi (CON003) messaged the driver: “Anita (shift manager) here","10:15:28 human review Person Anita Joshi (CON003) picked SLOT-JAI-065 (D5 16:00) for the driver, for a gate ti","10:15:28 human review Code Re-checked SLOT-JAI-065 (D5 16:00) at commit against fresh rows: still FEASIBLE. Bo","10:15:28 human review Database Appointment APT1015A CANCELLED: Replaced by coordinator booking APT-08FEED1899C","10:15:28 human review Database Claim CLM-SEED-APT1015A on SLOT-JAI-066 (D5 17:00) CANCELLED with it. slot_clai","10:15:28 human review Database Appointment APT-08FEED1899C6 CONFIRMED on SLOT-JAI-065 (D5 16:00) (MANUAL_OVERR","10:15:28 human review Database Claim CLM-2A9D15A054B5 on SLOT-JAI-065 (D5 16:00): HOLD → BOOKING. slot_claims ","10:15:28 human review Database Hold HLD-354B7F6B4E05 ACTIVE → CONFIRMED (now a booking). holds HLD-354B7F6B4E0","10:15:28 human review Code Sent the driver code's confirmation (D8 check passed): “Your dock is booked by Anit","10:15:35 human review Person Anita Joshi (CON003) resolved the case: BOOKED: “D5 16:00, gate by 15:50, agreed "]
+timeline person: ["10:15:20 human review Person Anita Joshi (CON003) took case HO-A3B088651F1F on /cases. case_actions CA-85095C7","10:15:27 human review Person Coordinator Anita Joshi (CON003) messaged the driver: “Anita (shift manager) here","10:15:29 human review Person Anita Joshi (CON003) picked SLOT-JAI-065 (D5 16:00) for the driver, for a gate ti","10:15:29 human review Code Re-checked SLOT-JAI-065 (D5 16:00) at commit against fresh rows: still FEASIBLE. Bo","10:15:29 human review Database ETA 15:50 recorded as agreed by Anita Joshi (CON003) (eta_updates ETA-CO-B999AD","10:15:29 human review Database Appointment APT1015A CANCELLED: Replaced by coordinator booking APT-830AB2CBBC2","10:15:29 human review Database Claim CLM-SEED-APT1015A on SLOT-JAI-066 (D5 17:00) CANCELLED with it. slot_clai","10:15:29 human review Database Appointment APT-830AB2CBBC2C CONFIRMED on SLOT-JAI-065 (D5 16:00) (MANUAL_OVERR","10:15:29 human review Database Claim CLM-106F1F9F7135 on SLOT-JAI-065 (D5 16:00): HOLD → BOOKING. slot_claims ","10:15:29 human review Database Hold HLD-AF5AA22DCF74 ACTIVE → CONFIRMED (now a booking). holds HLD-AF5AA22DCF7","10:15:29 human review Code Sent the driver code's confirmation (D8 check passed): “Your dock is booked by Anit","10:15:36 human review Person Anita Joshi (CON003) resolved the case: BOOKED: “D5 16:00, gate by 15:50, agreed "]
 shot 11-analytics-human-review.png
 shot 12-docks-d5-booked.png
 shot 13-cases-390.png

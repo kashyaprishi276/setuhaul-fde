@@ -22,7 +22,7 @@ resolve NO_SLOT_TODAY (or re-rank with a typed ETA and book) → driver sees the
 - **Demo note:** SHP1015 has no FEASIBLE or NEEDS_APPROVAL slot in the data at its own ETA; the honest ending is
   NO_SLOT_TODAY. A typed ETA (e.g. 15:50) gives bookable slots and is recorded as the agreed ETA.
 - **Roadmap / known gaps:** the coordinator confirmation is English only; a case with no identified shipment can only be
-  messaged or resolved; screenshot 08 in `docs/ui/build-screens/round6/` shows the pre-fix ETA warning.
+  messaged or resolved.
 - **Local main checkout:** run `git pull` (the merge was pushed from a worktree).
 
 ## 🔁 Earlier hand-off (Aakash → Rishi, 2026-11-26 afternoon): build the human review page
@@ -203,6 +203,8 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
   so the Driver app no longer warns that the ETA is after the slot.
 - Merged (`eeb92d2`); checks on the merge: 1080 tests, lint clean, scenarios 6/6, integrity 335/0
   (`integrity.json` restored). D26 evidence filled. 0 paid calls. Deployed from `a235179` (`--ha=false`, 1 machine).
+- Round 6 DRV015 screenshots 01–13 re-shot after the typed-ETA fix (08: no stale ETA warning; 10: the agreed-ETA
+  event); local FakeLLM server, snapshot clock, 0 paid calls.
 
 ### 2026-11-26 · Claude (orchestrator, Aakash's shift) · rounds 4–5 shipped, round 6 specified
 - Round 4: WP5 real clock with the seed moved to today (D23), WP6 portal redesign from Aakash's reference screens with
