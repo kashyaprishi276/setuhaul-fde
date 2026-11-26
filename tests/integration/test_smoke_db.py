@@ -21,6 +21,7 @@ SERVICE_TABLES = {
     "idempotency",
     "thread_state",
     "handoffs",
+    "shipment_events",  # migrations/003 (D25)
 }
 
 

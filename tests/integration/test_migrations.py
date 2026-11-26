@@ -14,7 +14,11 @@ LIVE = ("PENDING_CONFIRMATION", "CONFIRMED", "IN_PROGRESS")
 
 
 def test_migrations_recorded(working_db):
-    assert applied_migrations(working_db) == ["001_capacity", "002_seed_overrun_claims"]
+    assert applied_migrations(working_db) == [
+        "001_capacity",
+        "002_seed_overrun_claims",
+        "003_shipment_events",
+    ]
 
 
 def test_reapplying_is_a_no_op(working_db):

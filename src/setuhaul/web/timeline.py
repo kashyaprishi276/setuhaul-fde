@@ -7,6 +7,8 @@ Display only, built after the fact (the D14 rule: faithful by construction). Sou
   - holds, slot_claims, appointments and handoffs, linked to the exact tool step that wrote them
     through their idempotency keys (`<key>:<step>:hold_option`, `confirm_hold:<key>:<step>:…`,
     `<key>:escalate:<reason>`)
+  - a shipment planned on the portal (D25): its shipment_events CREATED row, shown first as
+    "Shipment created" (Person: the Demo desk; Database: the shipments row inserted)
   - seed rows from before the snapshot (appointments, chat_messages of seed threads), labelled
     `seed`. The seed keeps no status history (A25, A26): only booked/confirmed/cancelled times.
 
@@ -25,8 +27,14 @@ from typing import Any
 
 TAGS = ("Driver", "AI", "Code", "Database", "Person")
 SOURCES = (
-    "loop.turn_trace (idempotency msg:*), chat_messages, holds, slot_claims, appointments, handoffs"
+    "loop.turn_trace (idempotency msg:*), chat_messages, holds, slot_claims, appointments, "
+    "handoffs, shipment_events"
 )
+CREATED_NOTE = (
+    "Planned on the portal by {actor} at {time}. No dock is held or booked yet: open the driver "
+    "app for this load to report a delay and book a slot."
+)
+FINISHED = ("COMPLETED", "CANCELLED")
 SEED_NOTE = (
     "Seed history only: no conversation with this service touched {what}. The seed keeps no "
     "status history (A25, A26), so only its booked, confirmed and cancelled times are known."
@@ -81,7 +89,7 @@ class _Event:
     tag: str
     kind: str
     text: str
-    source: str  # conversation | seed | database
+    source: str  # conversation | seed | database | portal
     rows: list[str] = field(default_factory=list)
     thread_id: str | None = None
     turn: int | None = None
@@ -117,6 +125,7 @@ class _Rows:
 
     shipment_id: str
     driver_id: str
+    status: str
     appointments: dict[str, sqlite3.Row]
     holds: dict[str, sqlite3.Row]
     claims: list[sqlite3.Row]
@@ -135,7 +144,7 @@ def _slot_label(r: _Rows, slot_id: str) -> str:
 
 def _load(conn: sqlite3.Connection, shipment_id: str) -> _Rows | None:
     sh = conn.execute(
-        "SELECT shipment_id, driver_id, destination_facility_id FROM shipments "
+        "SELECT shipment_id, driver_id, destination_facility_id, current_status FROM shipments "
         "WHERE shipment_id = ?",
         (shipment_id,),
     ).fetchone()
@@ -218,6 +227,7 @@ def _load(conn: sqlite3.Connection, shipment_id: str) -> _Rows | None:
     return _Rows(
         shipment_id=sh["shipment_id"],
         driver_id=sh["driver_id"],
+        status=sh["current_status"],
         appointments=appts,
         holds=holds,
         claims=claims,
@@ -832,6 +842,66 @@ def _seed_message(m: sqlite3.Row) -> _Event:
     )
 
 
+def _created_events(conn: sqlite3.Connection, shipment_id: str) -> list[_Event]:
+    """The portal's audit record (D25) as two events: the person who planned it, then the row."""
+    out: list[_Event] = []
+    for e in conn.execute(
+        "SELECT * FROM shipment_events WHERE shipment_id = ? AND event_type = 'CREATED' "
+        "ORDER BY created_at, rowid",
+        (shipment_id,),
+    ):
+        p = json.loads(e["payload_json"])
+        f = p.get("fields", {})
+        fac = conn.execute(
+            "SELECT city FROM facilities WHERE facility_id = ?",
+            (f.get("destination_facility_id"),),
+        ).fetchone()
+        veh = conn.execute(
+            "SELECT registration_number FROM vehicles WHERE vehicle_id = ?",
+            (f.get("vehicle_id"),),
+        ).fetchone()
+        to = fac["city"] if fac else f.get("destination_facility_id")
+        reg = veh["registration_number"] if veh else f.get("vehicle_id")
+        cold = ", temperature controlled" if f.get("temperature_control_required") else ""
+        pallets = f", {f['pallet_count']} pallets" if f.get("pallet_count") is not None else ""
+        refs = {f"created:{shipment_id}"}
+        out.append(
+            _Event(
+                ts=e["created_at"],
+                tag="Person",
+                kind="shipment_created",
+                text=(
+                    f"Shipment created by {e['actor']} on the {e['source']}: "
+                    f"{f.get('customer_name')}, {f.get('product_category')}, "
+                    f"{f.get('load_weight_kg')} kg{pallets}, from {f.get('origin_name')} "
+                    f"({f.get('origin_city')}) to {to}; {f.get('required_dock_type')} dock{cold}, "
+                    f"{f.get('priority_code')} priority; driver {f.get('driver_id')}, vehicle "
+                    f"{reg}; departs {_hhmm(f.get('planned_departure'))}, "
+                    f"ETA {_hhmm(f.get('planned_eta'))}, unload {f.get('expected_unload_min')} min."
+                ),
+                source="portal",
+                rows=[f"shipment_events {e['event_id']}"],
+                refs=refs,
+            )
+        )
+        out.append(
+            _Event(
+                ts=e["created_at"],
+                tag="Database",
+                kind="shipment_row",
+                text=(
+                    f"Shipment {shipment_id} inserted as {p.get('status', 'ASSIGNED')} "
+                    f"({p.get('order_reference', '')}), every field checked by code in one "
+                    "transaction. No dock held or booked."
+                ),
+                source="portal",
+                rows=[f"shipments {shipment_id}", f"shipment_events {e['event_id']}"],
+                refs=refs,
+            )
+        )
+    return out
+
+
 # --------------------------------------------------------------------------- entry point
 
 
@@ -862,6 +932,9 @@ def build(
     used: set[str] = set()
     groups: list[_Group] = []
     order = 0
+    created = _created_events(conn, shipment_id)
+    if created:  # first: the shipment existed before anything happened to it
+        groups.append(_Group(created[0].ts, order, created))
     for tid in r.threads:
         turn_no = 0
         for m in conn.execute(
@@ -904,8 +977,16 @@ def build(
         events = _appointment_scope(r, events, appointment_id)
 
     conversation = any(e.source == "conversation" and e.kind == "driver_message" for e in events)
-    seed_only = not conversation
+    portal = any(e.source == "portal" for e in events)
+    seed_only = not conversation and not portal
     what = f"appointment {appointment_id}" if appointment_id else f"shipment {shipment_id}"
+    note = SEED_NOTE.format(what=what) if seed_only else None
+    if portal and not conversation:
+        actor = conn.execute(
+            "SELECT actor FROM shipment_events WHERE shipment_id = ? ORDER BY created_at LIMIT 1",
+            (r.shipment_id,),
+        ).fetchone()[0]
+        note = CREATED_NOTE.format(actor=actor, time=_hhmm(created[0].ts))
     out = [e.out(i + 1) for i, e in enumerate(events)]
     return {
         "scope": {"appointment_id": appointment_id, "shipment_id": r.shipment_id},
@@ -913,8 +994,16 @@ def build(
         "driver_id": r.driver_id,
         "appointment_ids": list(r.appointments),
         "threads": r.threads,
+        "status": r.status,
+        "created_on_portal": bool(created),
+        # D25: continue the live flow for this load in the Driver app (live loads only)
+        "driver_url": (
+            f"/driver?driver={r.driver_id}&shipment={r.shipment_id}"
+            if r.status not in FINISHED
+            else None
+        ),
         "seed_only": seed_only,
-        "note": SEED_NOTE.format(what=what) if seed_only else None,
+        "note": note,
         "events": out,
         "counts": dict(Counter(e["tag"] for e in out)),
         "sources": SOURCES,

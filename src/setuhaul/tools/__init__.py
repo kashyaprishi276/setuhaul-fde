@@ -69,6 +69,9 @@ class IdentifyInput(_In):
     hint: str | None = None
     text: str | None = None  # the driver's own message: code matches it against DB facts
     eta_at: datetime | None = None  # the driver's stated arrival, resolved by code
+    # D25: the load the driver has open in the Driver app (/driver?shipment=…). Used only when the
+    # driver's words and ETA leave more than one live shipment, and only if it is one of them.
+    selected: str | None = None
 
 
 class IdentifyOutput(_In):
@@ -197,7 +200,8 @@ def _narrow_from_db(
 
 def identify_shipment(ctx: ToolContext, inp: IdentifyInput, *, key: str) -> IdentifyOutput:
     """Resolve the shipment from the driver's live shipments, never from the thread alone (A19).
-    Two live shipments and no narrowing hint → AMBIGUOUS, so the agent asks (A18)."""
+    Two live shipments and no narrowing hint → AMBIGUOUS, so the agent asks (A18), unless the
+    driver has one of them open in the Driver app (`selected`, D25)."""
 
     def run() -> IdentifyOutput:
         live = repo.live_shipments_for_driver(ctx.conn, inp.driver_id)
@@ -212,6 +216,9 @@ def identify_shipment(ctx: ToolContext, inp: IdentifyInput, *, key: str) -> Iden
         picked = _narrow_from_db(live, inp.text, inp.eta_at)
         if picked is not None:
             return IdentifyOutput(status="RESOLVED", shipment=picked)
+        chosen = next((s for s in live if s.shipment_id == inp.selected), None)
+        if chosen is not None:  # the app's selection, checked against the DB (rule 2)
+            return IdentifyOutput(status="RESOLVED", shipment=chosen)
         return IdentifyOutput(status="AMBIGUOUS", candidates=tuple(live))
 
     return run_idempotent(ctx, "identify_shipment", key, IdentifyOutput, run)

@@ -51,6 +51,9 @@ class ChatIn(BaseModel):
     text: str = Field(min_length=1, max_length=1000)
     client_msg_id: str = Field(min_length=8, max_length=64)  # resent on retry → idempotent
     input_mode: Literal["text", "voice"] = "text"  # D18: a label for the trace, nothing else
+    # D25: the load the driver picked in the Driver app (/driver?shipment=…, or a load button).
+    # Identify uses it only to tell the driver's own live shipments apart; code checks it.
+    shipment_id: str | None = Field(default=None, pattern=r"^SHP\d{4,6}$")
 
 
 def _default_llm_factory(settings: Settings) -> LLMClient:
@@ -287,6 +290,7 @@ def create_app(
                     clock=clk,
                     settings=s,
                     input_mode=body.input_mode,
+                    selected_shipment_id=body.shipment_id,
                 )
             state = conn.execute(
                 "SELECT state FROM thread_state WHERE thread_id = ?", (thread_id,)
@@ -315,7 +319,7 @@ def create_app(
     register_analytics(app, s, clk)  # round 3 WP2: /analytics, read-only
     register_timeline(app, s, clk)  # round 3 WP4: /timeline, /whatif, read-only
     register_lab(app, s, clk)  # round 3 WP3: /lab, writes only to a throwaway copy
-    register_shipments(app, s, clk)  # round 4 WP6: /shipments, read-only
+    register_shipments(app, s, clk)  # round 4 WP6: /shipments; round 5 WP7: plan a shipment (D25)
 
     app.mount(
         "/static",

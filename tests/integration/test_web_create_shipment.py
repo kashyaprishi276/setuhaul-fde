@@ -1,0 +1,515 @@
+"""POST /api/shipments (round 5 WP7, D25): plan a new shipment that really adds records.
+
+Code validates every field (422, one message per field), the insert is one BEGIN IMMEDIATE
+transaction with its audit record (shipment_events), a retry with the same Idempotency-Key returns
+the same shipment, and nothing is held or booked. The new load then shows everywhere that reads
+shipments, and the existing driver flow books it.
+
+Seed IDs: DRV008 Ashok Prajapat (CAR004; SHP1008 and SHP1019 are CANCELLED, so no live load),
+VEH008 RJ19GT4108 (CAR004, 32FT_SXL, 14,500 kg), VEH005 PB10RF4105 (CAR003 reefer), VEH015
+DL01GT4115 (CAR003, 20FT, 8,800 kg), DRV006 Manoj Sharma (CAR003; live SHP1006 to Jaipur at 11:20
+and SHP1021 to Gurugram at 14:00), FAC-JAI-01 (06:00-22:00). The seed ends at SHP1021 /
+ORD-260804-021. Now = SNAPSHOT_TS, 4 Aug 2026 10:15."""
+
+import json
+import sqlite3
+import threading
+from dataclasses import replace
+from datetime import timedelta
+
+import pytest
+from starlette.testclient import TestClient
+
+from setuhaul import capacity, db, demo_time, planning
+from setuhaul.agent.llm import FakeLLM
+from setuhaul.clock import DEFAULT_TZ, SNAPSHOT_TS, FixedClock
+from setuhaul.config import Settings
+from setuhaul.contracts import DriverFacts, ToolChoice
+from setuhaul.web.app import create_app
+
+pytestmark = pytest.mark.integration
+
+CAPACITY_TABLES = ("slot_claims", "holds", "appointments")
+
+
+@pytest.fixture
+def settings(tmp_path):
+    return replace(Settings.from_env({}), working_db=tmp_path / "web.sqlite")
+
+
+def make_client(settings, llm=None, clock=None):
+    app = create_app(
+        settings, clock=clock or FixedClock(SNAPSHOT_TS), llm_factory=lambda s: llm or FakeLLM()
+    )
+    return TestClient(app)
+
+
+def form(**over):
+    base = {
+        "customer_name": "RajRetail Distribution",
+        "origin_name": "Ajmer Textile Mill",
+        "origin_city": "Ajmer",
+        "destination_facility_id": "FAC-JAI-01",
+        "product_category": "Textiles",
+        "load_weight_kg": 9000,
+        "pallet_count": 14,
+        "required_dock_type": "STANDARD",
+        "temperature_control_required": False,
+        "priority_code": "NORMAL",
+        "driver_id": "DRV008",
+        "vehicle_id": "VEH008",
+        "planned_departure": "11:00",
+        "planned_eta": "14:30",
+        "expected_unload_min": 45,
+    }
+    base.update(over)
+    return base
+
+
+def post(c, body, key="key-create-0001"):
+    return c.post("/api/shipments", json=body, headers={"Idempotency-Key": key})
+
+
+def created(c, body=None, key="key-create-0001"):
+    r = post(c, body or form(), key)
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def rows(path, sql, args=()):
+    conn = sqlite3.connect(path)
+    conn.row_factory = sqlite3.Row
+    try:
+        return [dict(r) for r in conn.execute(sql, args)]
+    finally:
+        conn.close()
+
+
+def count(path, table):
+    return rows(path, f"SELECT COUNT(*) AS n FROM {table}")[0]["n"]
+
+
+def say(c, driver, text, mid, shipment=None):
+    body = {"driver_id": driver, "text": text, "client_msg_id": mid}
+    if shipment:
+        body["shipment_id"] = shipment
+    r = c.post("/api/chat", json=body)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+# --------------------------------------------------------------------------- create
+
+
+def test_create_inserts_one_row_with_generated_ids_and_snapshot_timestamps(settings):
+    with make_client(settings) as c:
+        before = {t: count(settings.working_db, t) for t in CAPACITY_TABLES}
+        body = created(c)
+        after = {t: count(settings.working_db, t) for t in CAPACITY_TABLES}
+    assert body["shipment_id"] == "SHP1022" and body["order_reference"] == "ORD-260804-022"
+    assert body["status"] == "ASSIGNED" and body["replayed"] is False
+    assert body["timeline_url"] == "/timeline?shipment_id=SHP1022"
+    assert body["driver_url"] == "/driver?driver=DRV008&shipment=SHP1022"
+    (row,) = rows(settings.working_db, "SELECT * FROM shipments WHERE shipment_id = 'SHP1022'")
+    assert row["carrier_id"] == "CAR004" and row["vehicle_id"] == "VEH008"
+    assert row["current_status"] == "ASSIGNED"
+    assert row["planned_departure_ts"] == "2026-08-04T11:00:00+05:30"
+    assert row["original_eta_ts"] == row["latest_eta_ts"] == "2026-08-04T14:30:00+05:30"
+    assert row["created_at"] == row["updated_at"] == "2026-08-04T10:15:00+05:30"
+    assert row["actual_departure_ts"] is None
+    assert (row["load_weight_kg"], row["pallet_count"], row["expected_unload_min"]) == (
+        9000,
+        14,
+        45,
+    )
+    # creating a shipment never holds or books a dock
+    assert before == after
+
+
+def test_create_writes_the_audit_record_in_the_same_transaction(settings):
+    with make_client(settings) as c:
+        created(c)
+    (ev,) = rows(settings.working_db, "SELECT * FROM shipment_events")
+    assert ev["event_id"] == "SEV-SHP1022-CREATED" and ev["shipment_id"] == "SHP1022"
+    assert (ev["event_type"], ev["actor"], ev["source"]) == ("CREATED", "Demo desk", "portal")
+    assert ev["idempotency_key"] == "key-create-0001"
+    assert ev["created_at"] == "2026-08-04T10:15:00+05:30"
+    payload = json.loads(ev["payload_json"])
+    assert payload["fields"]["driver_id"] == "DRV008"
+    assert payload["fields"]["planned_eta"] == "2026-08-04T14:30:00+05:30"
+    assert payload["order_reference"] == "ORD-260804-022"
+
+
+def test_retry_with_the_same_key_returns_the_same_shipment_and_one_row(settings):
+    with make_client(settings) as c:
+        first = created(c)
+        again = post(c, form())
+        assert again.status_code == 200
+        assert again.json()["shipment_id"] == first["shipment_id"]
+        assert again.json()["replayed"] is True
+        # a new key is a new shipment
+        other = created(c, key="key-create-0002")
+    assert other["shipment_id"] == "SHP1023" and other["order_reference"] == "ORD-260804-023"
+    assert count(settings.working_db, "shipments") == 23
+    assert count(settings.working_db, "shipment_events") == 2
+
+
+def test_same_key_with_different_fields_is_409_not_a_guess(settings):
+    with make_client(settings) as c:
+        created(c)
+        r = post(c, form(load_weight_kg=9500))
+    assert r.status_code == 409 and r.json()["shipment_id"] == "SHP1022"
+    assert count(settings.working_db, "shipments") == 22
+
+
+@pytest.mark.parametrize(
+    "headers", [{}, {"Idempotency-Key": "short"}, {"Idempotency-Key": "a b c d e f g h"}]
+)
+def test_missing_or_bad_idempotency_key_is_400(settings, headers):
+    with make_client(settings) as c:
+        r = c.post("/api/shipments", json=form(), headers=headers)
+    assert r.status_code == 400
+    assert count(settings.working_db, "shipments") == 21
+
+
+def test_body_must_be_a_json_object(settings):
+    with make_client(settings) as c:
+        r = c.post("/api/shipments", json=[1, 2], headers={"Idempotency-Key": "key-create-0001"})
+    assert r.status_code == 400
+
+
+def test_two_concurrent_creates_with_different_keys_get_distinct_ids(settings):
+    with make_client(settings):  # builds the working copy
+        pass
+    path = settings.working_db
+    out: dict[str, str] = {}
+    errors: list[BaseException] = []
+    start = threading.Barrier(8)
+
+    def worker(i: int) -> None:
+        conn = db.connect(path)
+        try:
+            start.wait()
+            made = planning.create_shipment(
+                conn, form(), f"key-race-{i:04d}", SNAPSHOT_TS, DEFAULT_TZ
+            )
+            out[made.shipment_id] = made.order_reference
+        except BaseException as exc:  # noqa: BLE001 - reported below
+            errors.append(exc)
+        finally:
+            conn.close()
+
+    threads = [threading.Thread(target=worker, args=(i,)) for i in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert errors == []
+    assert sorted(out) == [f"SHP{n}" for n in range(1022, 1030)]
+    assert sorted(out.values()) == [f"ORD-260804-{n:03d}" for n in range(22, 30)]
+    assert count(path, "shipments") == 29 and count(path, "shipment_events") == 8
+
+
+def test_two_concurrent_retries_with_one_key_make_one_row(settings):
+    with make_client(settings):
+        pass
+    path = settings.working_db
+    got: list[str] = []
+    start = threading.Barrier(6)
+
+    def worker() -> None:
+        conn = db.connect(path)
+        try:
+            start.wait()
+            got.append(
+                planning.create_shipment(
+                    conn, form(), "key-same-0001", SNAPSHOT_TS, DEFAULT_TZ
+                ).shipment_id
+            )
+        finally:
+            conn.close()
+
+    threads = [threading.Thread(target=worker) for _ in range(6)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert got == ["SHP1022"] * 6
+    assert count(path, "shipments") == 22
+
+
+# --------------------------------------------------------------------------- validation (422)
+
+
+@pytest.mark.parametrize(
+    ("over", "field", "words"),
+    [
+        ({"vehicle_id": "VEH005"}, "vehicle_id", "CAR003"),  # another carrier's reefer
+        ({"vehicle_id": "VEH999"}, "vehicle_id", "Pick a vehicle"),
+        ({"driver_id": "DRV999"}, "driver_id", "Pick a driver"),
+        ({"load_weight_kg": 15000}, "load_weight_kg", "14500"),  # over VEH008's capacity
+        ({"load_weight_kg": 0}, "load_weight_kg", "more than 0"),
+        ({"planned_eta": "22:30"}, "planned_eta", "22:00"),  # after Jaipur closes
+        ({"planned_eta": "09:30"}, "planned_eta", "10:15"),  # in the past
+        ({"planned_departure": "15:00"}, "planned_departure", "before the ETA"),
+        (
+            {"required_dock_type": "REEFER", "temperature_control_required": False},
+            "temperature_control_required",
+            "REEFER",
+        ),
+        ({"temperature_control_required": True}, "temperature_control_required", "REEFER"),
+        ({"destination_facility_id": "FAC-XXX-01"}, "destination_facility_id", "facility"),
+        ({"expected_unload_min": 300}, "expected_unload_min", "240"),
+        ({"customer_name": ""}, "customer_name", "customer"),
+    ],
+)
+def test_each_rule_is_a_422_naming_its_field(settings, over, field, words):
+    with make_client(settings) as c:
+        r = post(c, form(**over))
+    assert r.status_code == 422, r.text
+    errors = r.json()["errors"]
+    assert field in errors and words in errors[field], errors
+    assert count(settings.working_db, "shipments") == 21
+    assert count(settings.working_db, "shipment_events") == 0
+
+
+def test_reefer_load_on_a_dry_truck_names_the_vehicle(settings):
+    with make_client(settings) as c:
+        r = post(c, form(required_dock_type="REEFER", temperature_control_required=True))
+    assert r.status_code == 422 and "refrigerated" in r.json()["errors"]["vehicle_id"]
+
+
+def test_a_corrected_form_can_reuse_its_key_after_a_422(settings):
+    with make_client(settings) as c:
+        assert post(c, form(load_weight_kg=99999)).status_code == 422
+        assert post(c, form()).status_code == 201
+
+
+# --------------------------------------------------------------------------- shows everywhere
+
+
+def test_new_shipment_is_in_the_table_the_driver_picker_and_the_trip_card(settings):
+    with make_client(settings) as c:
+        ships0 = c.get("/api/shipments").json()["shipments"]
+        drivers0 = {d["driver_id"] for d in c.get("/api/drivers").json()}
+        created(c)
+        ships1 = {s["shipment_id"]: s for s in c.get("/api/shipments").json()["shipments"]}
+        drivers1 = {d["driver_id"]: d for d in c.get("/api/drivers").json()}
+        mine = c.get("/api/shipments", params={"driver_id": "DRV008"}).json()["shipments"]
+    assert "DRV008" not in drivers0 and len(ships1) == len(ships0) + 1
+    s = ships1["SHP1022"]
+    assert s["status"] == "ASSIGNED" and s["order_reference"] == "ORD-260804-022"
+    assert s["driver"]["name"] == "Ashok Prajapat" and s["vehicle"]["registration"] == "RJ19GT4108"
+    assert s["facility"]["facility_id"] == "FAC-JAI-01"
+    assert s["appointment"] is None and s["hold"] is None
+    assert s["journey"]["stage"] == "ASSIGNED"  # same as the seed's ASSIGNED SHP1018
+    assert [x["shipment_id"] for x in drivers1["DRV008"]["shipments"]] == ["SHP1022"]
+    assert [x["shipment_id"] for x in mine] == ["SHP1022"]
+
+
+def test_feasibility_gives_feasible_afternoon_slots_for_the_new_standard_load(settings):
+    with make_client(settings) as c:
+        created(c)
+        r = c.get("/api/feasibility", params={"shipment_id": "SHP1022"})
+        whatif = c.get("/api/feasibility", params={"shipment_id": "SHP1022", "eta": "16:00"})
+    assert r.status_code == 200, r.text
+    lens = r.json()
+    assert lens["counts"]["feasible"] > 0
+    feasible = [v for v in lens["slots"] if v["verdict"] == "FEASIBLE"]
+    assert all(v["start"] >= "2026-08-04T14:30" for v in feasible)
+    assert whatif.status_code == 200 and whatif.json()["counts"]["feasible"] > 0
+
+
+def test_analytics_counts_move_with_the_new_load(settings):
+    with make_client(settings) as c:
+        before = c.get("/api/analytics/overview").json()
+        created(c)
+        after = c.get("/api/analytics/overview").json()
+    late0, late1 = before["metrics"]["running_late"], after["metrics"]["running_late"]
+    assert late1["denominator"] == late0["denominator"] + 1  # one more live inbound truck
+    assert late1["value"] == late0["value"]  # on plan: ETA = original ETA
+    assert after["metrics"]["double_bookings_live"]["value"] == 0
+
+
+def test_form_options_list_drivers_vehicles_and_facilities(settings):
+    with make_client(settings) as c:
+        body = c.get("/api/shipments/form").json()
+    drivers = {d["driver_id"]: d for d in body["drivers"]}
+    assert drivers["DRV008"]["live_loads"] == 0 and drivers["DRV006"]["live_loads"] == 2
+    assert drivers["DRV008"]["carrier_id"] == "CAR004"
+    veh = {v["vehicle_id"]: v for v in body["vehicles"]}
+    assert veh["VEH008"]["capacity_kg"] == 14500 and veh["VEH005"]["refrigerated"] is True
+    assert [f["facility_id"] for f in body["facilities"]] == ["FAC-GGN-01", "FAC-JAI-01"]
+    assert "Textiles" in body["product_categories"]
+    assert body["status_on_create"] == "ASSIGNED" and body["defaults"]["expected_unload_min"] == 45
+
+
+# --------------------------------------------------------------------------- timeline
+
+
+def test_timeline_first_event_is_shipment_created_by_a_person_then_the_row(settings):
+    with make_client(settings) as c:
+        created(c)
+        body = c.get("/api/timeline", params={"shipment_id": "SHP1022"}).json()
+    ev = body["events"]
+    assert [(e["tag"], e["kind"]) for e in ev[:2]] == [
+        ("Person", "shipment_created"),
+        ("Database", "shipment_row"),
+    ]
+    assert ev[0]["text"].startswith("Shipment created by Demo desk on the portal")
+    assert "DRV008" in ev[0]["text"] and "ETA 14:30" in ev[0]["text"]
+    assert ev[0]["rows"] == ["shipment_events SEV-SHP1022-CREATED"]
+    assert "No dock held or booked" in ev[1]["text"]
+    assert body["counts"] == {"Person": 1, "Database": 1}
+    assert body["seed_only"] is False and body["created_on_portal"] is True
+    assert "Planned on the portal by Demo desk at 10:15" in body["note"]
+    assert body["driver_url"] == "/driver?driver=DRV008&shipment=SHP1022"
+    assert "shipment_events" in body["sources"]
+
+
+def test_seed_timeline_is_unchanged_and_finished_loads_have_no_driver_link(settings):
+    with make_client(settings) as c:
+        seed = c.get("/api/timeline", params={"shipment_id": "SHP1006"}).json()
+        done = c.get("/api/timeline", params={"shipment_id": "SHP1001"}).json()
+    assert seed["created_on_portal"] is False and seed["seed_only"] is True
+    assert seed["driver_url"] == "/driver?driver=DRV006&shipment=SHP1006"
+    assert done["driver_url"] is None
+
+
+# --------------------------------------------------------------------------- live flow
+
+
+def drv008_booking_llm() -> FakeLLM:
+    return FakeLLM(
+        facts=[
+            DriverFacts(eta_time="15:00", delay_reason="TRAFFIC", intent="ASK_OPTIONS"),
+            DriverFacts(intent="CHOOSE_OPTION", chosen_option=1),
+            DriverFacts(intent="CONFIRM"),
+        ],
+        choices=[
+            ToolChoice(action="identify_shipment"),
+            ToolChoice(action="search_options"),
+            ToolChoice(action="hold_option", arguments={"option": 1}),
+            ToolChoice(action="confirm_hold"),
+        ],
+    )
+
+
+def test_full_live_flow_create_chat_hold_yes_booking_on_the_timeline(settings):
+    clk = FixedClock(SNAPSHOT_TS)
+    with make_client(settings, drv008_booking_llm(), clk) as c:
+        made = created(c)
+        sid = made["shipment_id"]
+        clk.advance(timedelta(seconds=40))
+        shown = say(c, "DRV008", "Traffic near Dudu. Reaching Jaipur by 15:00.", "m-wp7-0001")
+        assert shown["state"] == "OPTIONS_SHOWN"
+        steps = shown["trace"]["steps"]
+        assert steps[0]["tool"] == "identify_shipment"
+        assert steps[0]["result"]["status"] == "RESOLVED"  # its only live load: no question
+        clk.advance(timedelta(seconds=20))
+        held = say(c, "DRV008", "1", "m-wp7-0002")
+        assert held["state"] == "HELD"
+        slot = held["trace"]["outcome"]["slot_id"]
+        clk.advance(timedelta(seconds=15))
+        booked = say(c, "DRV008", "YES", "m-wp7-0003")
+        assert booked["state"] == "CONFIRMED"
+        tl = c.get("/api/timeline", params={"shipment_id": sid}).json()
+        board = c.get("/api/board", params={"facility_id": "FAC-JAI-01"}).json()
+        ship = c.get("/api/shipments", params={"driver_id": "DRV008"}).json()["shipments"][0]
+    kinds = [e["kind"] for e in tl["events"]]
+    first = {
+        k: kinds.index(k) for k in ("shipment_created", "driver_message", "hold", "appointment")
+    }
+    assert first["shipment_created"] == 0
+    assert (
+        first["shipment_created"] < first["driver_message"] < first["hold"] < first["appointment"]
+    )
+    assert any("CONFIRMED" in e["text"] for e in tl["events"] if e["kind"] == "appointment")
+    assert tl["note"] is None and tl["seed_only"] is False
+    assert any(
+        s["slot_id"] == slot and s["state"] == "BOOKED" and s["shipment_id"] == sid
+        for s in board["slots"]
+    )
+    assert ship["appointment"]["slot_id"] == slot and ship["appointment"]["status"] == "CONFIRMED"
+    conn = db.connect(settings.working_db)
+    try:
+        assert capacity.integrity_violations(conn) == []
+    finally:
+        conn.close()
+
+
+def two_loads_llm() -> FakeLLM:
+    # 20:00 matches no live ETA within 60 min, and the words name no city or product: D15 cannot
+    # tell the loads apart from the message alone.
+    return FakeLLM(
+        facts=[DriverFacts(eta_time="20:00", intent="REPORT_DELAY")],
+        choices=[ToolChoice(action="identify_shipment"), ToolChoice(action="search_options")],
+    )
+
+
+def drv006_third_load(c):
+    return created(
+        c,
+        form(driver_id="DRV006", vehicle_id="VEH015", load_weight_kg=7000, planned_eta="18:00"),
+        key="key-drv006-0001",
+    )
+
+
+def test_driver_with_several_loads_is_asked_without_a_selection(settings):
+    with make_client(settings, two_loads_llm()) as c:
+        drv006_third_load(c)
+        out = say(c, "DRV006", "Running late, will reach by 20:00", "m-wp7-0101")
+    assert out["trace"]["steps"][0]["result"]["status"] == "AMBIGUOUS"
+
+
+def test_driver_app_selection_resolves_the_load_for_a_driver_with_several(settings):
+    with make_client(settings, two_loads_llm()) as c:
+        made = drv006_third_load(c)
+        out = say(
+            c, "DRV006", "Running late, will reach by 20:00", "m-wp7-0102", made["shipment_id"]
+        )
+        state = rows(settings.working_db, "SELECT shipment_id FROM thread_state")
+    assert out["trace"]["steps"][0]["result"]["status"] == "RESOLVED"
+    assert state == [{"shipment_id": made["shipment_id"]}]
+
+
+def test_a_selection_that_is_not_the_drivers_load_is_ignored(settings):
+    with make_client(settings, two_loads_llm()) as c:
+        drv006_third_load(c)
+        out = say(c, "DRV006", "Running late, will reach by 20:00", "m-wp7-0103", "SHP1013")
+    assert out["trace"]["steps"][0]["result"]["status"] == "AMBIGUOUS"
+
+
+# --------------------------------------------------------------------------- reset
+
+
+def test_reset_demo_removes_created_shipments_and_the_guard_still_passes(settings):
+    with make_client(settings) as c:
+        created(c)
+        assert count(settings.working_db, "shipments") == 22
+        assert c.post("/api/reset").status_code == 200
+        assert count(settings.working_db, "shipments") == 21
+        assert count(settings.working_db, "shipment_events") == 0
+        assert c.get("/api/timeline", params={"shipment_id": "SHP1022"}).status_code == 404
+    conn = db.connect(settings.working_db)
+    try:
+        assert demo_time.unclassified_date_columns(conn) == []
+        assert demo_time.missing_registered_columns(conn) == []
+    finally:
+        conn.close()
+
+
+def test_reset_shifts_a_fresh_copy_even_after_shipments_were_created(tmp_path):
+    # system mode on a later day: Reset rebuilds from the seed, so shipment_events is empty again
+    # and the whole-day shift (which refuses run-time rows) still runs.
+    from datetime import datetime
+
+    s = replace(Settings.from_env({}), working_db=tmp_path / "web.sqlite")
+    clk = FixedClock(datetime(2026, 11, 26, 10, 0, tzinfo=DEFAULT_TZ))
+    with make_client(s, clock=clk) as c:
+        r = post(c, form(planned_departure="10:30", planned_eta="13:00"))
+        assert r.status_code == 201, r.text
+        assert r.json()["order_reference"] == "ORD-261126-001"
+        assert r.json()["shipment"]["planned_eta"] == "2026-11-26T13:00:00+05:30"
+        assert c.post("/api/reset").json()["data_date"] == "2026-11-26"
+    assert count(s.working_db, "shipments") == 21
