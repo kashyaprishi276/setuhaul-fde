@@ -184,7 +184,7 @@
       const inView = nowM >= this.m0 && nowM <= this.m1;
       this.nowEl.hidden = !inView;
       this.nowEl.style.left = `calc(var(--gutter) + (100% - var(--gutter)) * ${((nowM - this.m0) / (this.m1 - this.m0)).toFixed(4)})`;
-      this.nowEl.firstChild.textContent = `${T.hhmm(b.now)} · demo clock`;
+      this.nowEl.firstChild.textContent = `Now ${T.hhmm(b.now)}`;
       if (this.first && this.scroller.scrollWidth > this.scroller.clientWidth) {
         const frac = (Math.max(this.m0, nowM - 60) - this.m0) / (this.m1 - this.m0);
         this.scroller.scrollLeft = frac * (this.scroller.scrollWidth - this.rowsEl.querySelector('.lg-dock').offsetWidth);

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
+<title>How it works · SetuHaul Operations Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/portal.css">
+<style>
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5); }
+  .flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; counter-reset: f; }
+  .flow > div { position: relative; padding: 18px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
+  .flow > div::before { counter-increment: f; content: counter(f); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--app-tint); color: var(--app); font-weight: 700; margin-bottom: 10px; }
+  .flow b { display: block; margin-bottom: 4px; }
+  .flow p, .card-body p, .card-body li { color: var(--text-2); font-size: var(--fs-14); line-height: 1.6; }
+  .flow .who { display: inline-block; margin-top: 10px; }
+  .card-body ul { margin: 0; padding-left: 18px; }
+  dl.facts { display: grid; grid-template-columns: 170px 1fr; gap: 10px 16px; margin: 0; font-size: var(--fs-14); }
+  dl.facts dt { color: var(--text-3); }
+  dl.facts dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+  @media (max-width: 1100px) { .flow { grid-template-columns: 1fr 1fr; } .grid2 { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { .flow { grid-template-columns: 1fr; } dl.facts { grid-template-columns: 1fr; gap: 2px; } dl.facts dd { margin-bottom: 8px; } }
+</style>
+</head>
+<body data-app="docs">
+<main class="pt-main" id="main">
+  <section class="pt-banner" id="banner" data-eyebrow="Resources" data-title="How it works &amp; where the data lives" data-sub="One page for the questions every reviewer asks first."></section>
+
+  <section class="card" aria-labelledby="fh">
+    <div class="card-head"><div><h2 id="fh">What happens when a driver writes “running late”</h2><p>The model handles words. Code and the database decide every slot.</p></div></div>
+    <div class="card-body"><div class="flow">
+      <div><b>Read the message</b><p>The language model pulls facts out of the driver’s words: ETA, delay, which load, yes or no. Hindi, Hinglish and English, typed or spoken.</p><span class="pill sm info who">Model</span></div>
+      <div><b>Look it up, never ask</b><p>Code loads the shipment, truck, dock rules and current appointment from the database. The driver is never asked for something the database already knows.</p><span class="pill sm ok who">Code + database</span></div>
+      <div><b>Check, hold, book</b><p>Code checks every slot (dock type, weight, outages, hours, the unload overrun). Showing an option is not a hold; a hold lasts 5 minutes; a booking needs the driver’s YES and is checked again at that moment.</p><span class="pill sm ok who">Code + database</span></div>
+      <div><b>Reply or hand off</b><p>The model words the reply from code’s facts, and code checks the wording. If no safe slot exists, code hands the case to a named person with a complete record.</p><span class="pill sm warn who">Model words · code checks</span></div>
+    </div></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card" aria-labelledby="dh">
+      <div class="card-head"><div><h2 id="dh">Which database, and where the data is</h2><p>Live values from <code>GET /healthz</code> where marked.</p></div></div>
+      <div class="card-body"><dl class="facts">
+        <dt>Database</dt><dd>SQLite (Python’s built-in <code>sqlite3</code>), WAL mode</dd>
+        <dt>Source of truth</dt><dd><code>data/setuhaul_schema_and_seed.sql</code> in the repo: 18 tables of client data, never edited</dd>
+        <dt>Working copy</dt><dd>A fresh copy is built from the seed on every start and on <b>Reset demo</b> (<code>var/working.sqlite</code> on the server’s disk). Every chat, hold and booking is written there.</dd>
+        <dt>Data date</dt><dd id="ddate">loading…</dd>
+        <dt>Clock</dt><dd id="dclock">loading…</dd>
+        <dt>Added by our service</dt><dd><code>slot_claims</code>, <code>holds</code>, <code>idempotency</code>, <code>thread_state</code>, <code>handoffs</code> (migrations, applied to the working copy only)</dd>
+        <dt>Hosting</dt><dd>One Fly.io machine in Singapore. A restart or Reset rebuilds the working copy, so demo changes do not persist.</dd>
+      </dl></div>
+    </section>
+    <section class="card" aria-labelledby="gh">
+      <div class="card-head"><div><h2 id="gh">Why two drivers can never get one slot</h2></div></div>
+      <div class="card-body"><ul>
+        <li>Every hold and booking runs inside one write transaction (<code>BEGIN IMMEDIATE</code>) that checks the slot again before writing.</li>
+        <li>A unique index allows at most one active claim per slot, so the database itself refuses a second one.</li>
+        <li>Every message and tool call carries an idempotency key, so a retry or a duplicate cannot book twice.</li>
+        <li>Proof: <code>make integrity</code> runs hundreds of concurrent races and checks 7 invariants after each. See <a href="/lab">Lab</a> to run one yourself.</li>
+      </ul></div>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="ah">
+    <div class="card-head"><div><h2 id="ah">The apps</h2></div></div>
+    <div class="card-body"><ul>
+      <li><a href="/driver">Driver</a>: one driver’s trip, dock appointment, progress and open slots, with the dispatch assistant. Open two tabs with different drivers to watch them compete for one slot.</li>
+      <li><a href="/docks">Docks</a>: every dock and hour at the facility, what needs a person, and Reset demo. Add <code>?lens=1</code> to see code’s verdicts through one truck’s eyes.</li>
+      <li><a href="/shipments">Shipments</a>: today’s loads with their status, driver, truck and appointment.</li>
+      <li><a href="/analytics">Analytics</a>, <a href="/timeline">Timeline</a>, <a href="/whatif">What-if</a> and <a href="/lab">Lab</a>: what the service delivers, how each booking happened, what another gate time would change, and a race you can run.</li>
+    </ul></div>
+  </section>
+</main>
+<script src="/static/js/shell.js"></script>
+<script>
+(function () {
+  'use strict';
+  const set = (id, t) => { document.getElementById(id).textContent = t; };
+  fetch('/healthz', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => {
+    set('ddate', j.data_date ? `${SH.longDate(j.data_date + 'T00:00')} (the seed’s snapshot day moved to this date, times of day kept)` : 'not reported');
+    set('dclock', j.time_mode === 'system' ? `The server’s real clock, Asia/Kolkata (now ${j.now.slice(11, 16)} IST)` : `${j.time_mode || 'demo'} clock (now ${j.now.slice(11, 16)} IST)`);
+  }).catch(() => { set('ddate', 'not available'); set('dclock', 'not available'); });
+})();
+</script>
+</body>
+</html>

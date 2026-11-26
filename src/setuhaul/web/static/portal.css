@@ -189,9 +189,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
   box-shadow: 0 12px 32px color-mix(in srgb, var(--app) 26%, transparent);
 }
 .pt-banner::after { content: ""; position: absolute; right: -60px; top: -80px; width: 320px; height: 320px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,255,255,.12), transparent); pointer-events: none; }
-.pt-banner .eb { font-size: var(--fs-12); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; opacity: .85; }
+.pt-banner .eb { color: #fff; font-size: var(--fs-12); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; opacity: .85; }
 .pt-banner h1 { font-size: var(--fs-32); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; margin: 6px 0 4px; color: #fff; }
-.pt-banner .sub { font-size: var(--fs-16); opacity: .88; }
+.pt-banner .sub { font-size: var(--fs-16); color: #fff; opacity: .88; max-width: 72ch; }
 .pt-banner .date { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: var(--fs-13); background: rgba(255,255,255,.14); padding: 4px 10px; border-radius: var(--r-pill); }
 .pt-banner .date svg { width: 14px; height: 14px; }
 .pt-banner-actions { position: relative; z-index: 1; display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
@@ -246,6 +246,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .card-body { padding: 0 24px 22px; }
 .count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: var(--r-pill); background: var(--subtle); color: var(--text-2); font-size: var(--fs-12); font-weight: 600; font-variant-numeric: tabular-nums; }
 .empty { color: var(--text-2); font-size: var(--fs-13); padding: var(--s4) var(--s5); }
+/* queue list (Analytics "Needs attention now") */
+ul.queue { list-style: none; margin: 0; padding: 0; }
+.qi { display: grid; grid-template-columns: 1fr auto; gap: 4px var(--s3); padding: var(--s3) var(--s4); border-bottom: 1px solid var(--border); }
+.qi:last-child { border-bottom: 0; }
+.qi .t { font-weight: 600; }
+.qi .d { grid-column: 1 / -1; color: var(--text-2); font-size: var(--fs-13); }
+.qi .a { grid-column: 1 / -1; display: flex; gap: var(--s2); margin-top: 4px; }
+.qi.urgent { box-shadow: inset 3px 0 0 var(--esc-line); }
 
 /* pill status badges (UPPERCASE, like CONFIRMED / WAITING / IN_TRANSIT) */
 .pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: var(--r-pill); font-size: var(--fs-11); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; background: var(--subtle); color: var(--text-2); }
@@ -365,9 +373,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .step.now .sl { color: var(--app); }
 .step.done .sl { color: var(--text); }
 .step .st { font-size: var(--fs-12); color: var(--text-3); font-variant-numeric: tabular-nums; min-height: 18px; }
-.queue { display: flex; align-items: center; gap: 10px; margin-top: 18px; padding: 12px 16px; border-radius: var(--r-md); background: var(--subtle); color: var(--text-2); font-size: var(--fs-13); }
-.queue b { color: var(--text); }
-.queue svg { width: 18px; height: 18px; flex: none; color: var(--app); }
+.qbar { display: flex; align-items: center; gap: 10px; margin-top: 18px; padding: 12px 16px; border-radius: var(--r-md); background: var(--subtle); color: var(--text-2); font-size: var(--fs-13); }
+.qbar b { color: var(--text); }
+.qbar svg { width: 18px; height: 18px; flex: none; color: var(--app); }
 .ro { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: var(--r-pill); background: var(--subtle); color: var(--text-2); font-size: var(--fs-12); font-weight: 600; }
 .ro svg { width: 14px; height: 14px; }
 
@@ -708,7 +716,7 @@ svg.wires { display: none; }
   .trip > div + div { border-left: 0; border-top: 1px solid var(--border); }
   .appt { padding: 14px 16px; align-items: flex-start; flex-wrap: wrap; }
   .appt .as { width: 100%; padding-left: 60px; margin-top: -6px; }
-  .steps::before, .steps .bar { top: 26px; }
+  .steps::before, .steps .bar { top: 28px; }
   .step .si { width: 40px; height: 40px; border-radius: 12px; }
   .step .si svg { width: 18px; height: 18px; }
   .step .sl { font-size: 11px; }

@@ -1,4 +1,4 @@
-/* D17 "X-Ray" helpers shared by /board, /stage and /chat.
+/* D17 "X-Ray" helpers for /docks (?lens=1) and the Driver app.
    SH.Lens.load(shipment)  → GET /api/feasibility JSON, or null (fallback: plain board + "Verdicts not loaded").
    SH.Lens.checklist(el, j) → "Code checked 79 slots for SHP1006: 5 fit · 60 refused · 14 past", per-reason
                              counts in code's own enum names. Every number comes from the response.

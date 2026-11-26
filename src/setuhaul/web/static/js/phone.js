@@ -6,7 +6,7 @@
    → {options_json, facts_json.held, appointment_id} for numbered buttons and the clearance card.
    Every fallback is plain text: the reply string is always shown exactly as the server sent it.
    D17: HELD and CONFIRMED turns get the clearance card (Dock · Gate by · Unload) above the reply;
-   D19 restyles it as the calm confirmation card (xray.css), same data.
+   Round 4 styles it in portal.css, same data.
    Voice (docs/specs/voice-spec.md §B): every SHVoice call is guarded by `window.SHVoice &&`; without
    it the mic and 🔊 controls stay hidden. Dictation fills the composer and is never auto-sent. */
 (function () {

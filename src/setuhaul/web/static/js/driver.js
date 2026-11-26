@@ -31,11 +31,25 @@
     AFTER_DRIVER_DEADLINE: 'finishes after you must leave', STARTS_AFTER_LAST_START: 'starts after the last start time: a person must approve',
     FINISHES_AFTER_CLOSE: 'finishes after close: a person must approve', WRONG_FACILITY: 'another facility',
   };
-  const CHIPS = [
-    { label: 'Running late', text: "I'm running about 45 minutes late." },
-    { label: 'Which slots can I get?', text: 'Which dock slots can I get?' },
-    { label: 'My appointment', text: 'What is my dock appointment?' },
-  ];
+  // Quick replies are built from the server clock and name the destination city, so they never point
+  // at a past time or at the driver's other load (DRV006 also drives SHP1021 to Gurugram).
+  function chipsFor(s) {
+    const n = SH.clock.now();
+    if (!s || n == null) return [];
+    const city = s.facility.city;
+    const at = T.hhmm(T.iso(Math.ceil((n + 65 * 60e3) / 300e3) * 300e3)); // now + 65 min, next 5 min
+    return [
+      { label: `Reaching ${city} by ${at}`, text: `Running late. Reaching ${city} by ${at}. Which slots can I get?` },
+      { label: 'Which slots can I get?', text: `Which dock slots can I get at ${city}?` },
+      { label: 'My appointment', text: `What is my dock appointment at ${city}?` },
+    ];
+  }
+  let chipKey = '';
+  function updateChips() {
+    const c = chipsFor(ship());
+    const key = c.map((x) => x.text).join('|');
+    if (key !== chipKey) { chipKey = key; phone.setChips(c); }
+  }
 
   let drivers = [], driver = null, ships = [], shipId = null, lensData = null, docksByFac = {}, mode = 'fit', lastNow = null, fails = 0;
 
@@ -47,7 +61,7 @@
   $('ri').outerHTML = I('refresh');
   $('ro').innerHTML = `${I('lock')}Read-only · updated by the gate team`;
   const phone = new SH.Phone($('phone'), {
-    voiceLang: 'en-IN', chips: CHIPS,
+    voiceLang: 'en-IN',
     onturn: (t) => { $('down').hidden = true; if (trace) trace.render(t); refresh(); loadLens(); },
     onerror: (k) => {
       if (k === 'auth') $('auth').hidden = false;
@@ -130,6 +144,7 @@
     ships = body.shipments;
     if (!ships.find((s) => s.shipment_id === shipId)) shipId = ships.length ? ships[0].shipment_id : null;
     render();
+    updateChips();
     if (had !== shipId) loadLens();
   }
 
@@ -157,7 +172,7 @@
     box.hidden = ships.length < 2;
     if (ships.length < 2) return;
     box.innerHTML = `<span class="lbl">Your loads today</span><div class="seg" role="group" aria-label="Your loads">${ships.map((s) => `<button type="button" data-id="${E(s.shipment_id)}" aria-pressed="${s.shipment_id === shipId}">${E(s.shipment_id)} · ${E(s.facility.city)}</button>`).join('')}</div>`;
-    box.querySelectorAll('button').forEach((b) => { b.onclick = () => { shipId = b.dataset.id; lensData = null; render(); loadLens(); }; });
+    box.querySelectorAll('button').forEach((b) => { b.onclick = () => { shipId = b.dataset.id; lensData = null; render(); updateChips(); loadLens(); }; });
   }
 
   function renderAppt(s) {
@@ -170,8 +185,10 @@
     }
     if (a) {
       const pending = a.status === 'PENDING_CONFIRMATION';
-      const after = moving && eta && T.ms(eta) > T.ms(a.start);
-      el.innerHTML = `<div class="appt ${pending ? 'PENDING' : 'CONFIRMED'}"><span class="ai">${I(pending ? 'clock' : 'check')}</span><div class="at"><b>Dock appointment ${pending ? 'pending confirmation' : 'confirmed'} · ${E(a.dock_code)}</b><div class="w">${I('clock')}${hhmm(a.start)} – ${hhmm(a.end)} · ${E(a.appointment_id)}</div>${after ? `<div class="note">Your latest ETA (${hhmm(eta)}) is after this slot starts (${hhmm(a.start)}). Ask the assistant for a new slot.</div>` : ''}</div><span class="as">${pending ? 'PENDING' : 'CONFIRMED'}</span></div>`;
+      const n = SH.clock.now();
+      const gone = moving && n != null && T.ms(a.end) <= n;
+      const after = !gone && moving && eta && T.ms(eta) > T.ms(a.start);
+      el.innerHTML = `<div class="appt ${pending ? 'PENDING' : 'CONFIRMED'}"><span class="ai">${I(pending ? 'clock' : 'check')}</span><div class="at"><b>Dock appointment ${pending ? 'pending confirmation' : 'confirmed'} · ${E(a.dock_code)}</b><div class="w">${I('clock')}${hhmm(a.start)} – ${hhmm(a.end)} · ${E(a.appointment_id)}</div>${gone ? '<div class="note">This slot has already ended and you have not checked in. Ask the assistant for a new slot.</div>' : ''}${after ? `<div class="note">Your latest ETA (${hhmm(eta)}) is after this slot starts (${hhmm(a.start)}). Ask the assistant for a new slot.</div>` : ''}</div><span class="as">${pending ? 'PENDING' : 'CONFIRMED'}</span></div>`;
       return;
     }
     el.innerHTML = `<div class="appt NONE"><span class="ai">${I('cal')}</span><div class="at"><b>No dock appointment yet</b><div class="w">Tell the assistant when you will reach the gate and it will find a slot that fits.</div></div><button class="btn sm" type="button" id="askslot">Ask the assistant</button></div>`;
@@ -247,7 +264,7 @@
         <div class="tm">${hhmm(v.start)} – ${hhmm(v.end)}</div>
         <div class="gb">Reach the gate by <b>${hhmm(v.report_by)}</b></div>
         <button class="btn sm ask" type="button" data-ask="${E(v.dock_code)} ${hhmm(v.start)}">Ask for this slot</button></div>`).join('')}</div>${fit.length > shown.length ? `<p class="muted" style="margin-top:12px">${fit.length - shown.length} more later today. Switch to “All docks” to see every slot.</p>` : ''}`;
-      $('slots').querySelectorAll('[data-ask]').forEach((b) => { b.onclick = () => ask(`Can I get ${b.dataset.ask}?`); });
+      $('slots').querySelectorAll('[data-ask]').forEach((b) => { b.onclick = () => ask(`Can I get ${b.dataset.ask} at ${s.facility.city}?`); });
       return;
     }
     const by = new Map();

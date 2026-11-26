@@ -346,4 +346,3 @@ def integrity(results_dir: Path | None = None) -> dict[str, Any] | None:
     if not isinstance(data, dict):
         return None
     return {**data, "source": f"eval/results/{INTEGRITY_FILE}", "command": "make integrity"}
-

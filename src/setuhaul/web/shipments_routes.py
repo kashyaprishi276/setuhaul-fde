@@ -136,7 +136,8 @@ def _appointment(conn: sqlite3.Connection, shipment_id: str) -> dict[str, Any] |
 def _delay_min(planned: str, latest: str | None) -> int | None:
     if latest is None:
         return None
-    return round((datetime.fromisoformat(latest) - datetime.fromisoformat(planned)).total_seconds() / 60)
+    delta = datetime.fromisoformat(latest) - datetime.fromisoformat(planned)
+    return round(delta.total_seconds() / 60)
 
 
 def _row(conn: sqlite3.Connection, r: sqlite3.Row, now: datetime) -> dict[str, Any]:

@@ -1,6 +1,6 @@
-"""The D17 UI's pages, static files and read-only additions (docs/ui/handoff.md §3):
-hold_expires_at on /api/board, /api/thread/{id} (caller's session only), /api/integrity and the
-recorded L4 replay. Nothing here changes state."""
+"""The portal's pages, static files and read-only additions (docs/ui/handoff.md §3, round 4 D24):
+hold_expires_at on /api/board, /api/thread/{id} (caller's session only) and /api/integrity. Stage
+and its recorded L4 replay are gone (D24). Nothing here changes state."""
 
 from dataclasses import replace
 
@@ -50,7 +50,7 @@ def say(c, text, mid, driver="DRV013"):
     return r.json()
 
 
-@pytest.mark.parametrize("path", ["/chat", "/board", "/stage", "/login"])
+@pytest.mark.parametrize("path", ["/driver", "/docks", "/shipments", "/how-it-works", "/login"])
 def test_pages_render(settings, path):
     with make_client(settings) as c:
         r = c.get(path)
@@ -60,8 +60,10 @@ def test_pages_render(settings, path):
 @pytest.mark.parametrize(
     "path",
     [
-        "/static/tokens.css",
-        "/static/ui.css",
+        "/static/portal.css",
+        "/static/js/shell.js",
+        "/static/js/driver.js",
+        "/static/js/shipments.js",
         "/static/js/core.js",
         "/static/js/board.js",
         "/static/js/phone.js",
@@ -76,8 +78,7 @@ def test_static_assets_are_served(settings, path):
 
 def test_pages_include_voice_script_guarded(settings):
     with make_client(settings) as c:
-        for page in ("/chat", "/stage"):
-            assert '<script src="/static/js/voice.js"' in c.get(page).text
+        assert '<script src="/static/js/voice.js"' in c.get("/driver").text
 
 
 def test_login_inlines_tokens_and_static_is_gated(settings):
@@ -131,34 +132,34 @@ def test_integrity_serves_the_committed_report(settings):
     assert j["total_conflicts"] == 0 and j["total_runs"] > 0 and j["generated_at"]
 
 
-def test_integrity_and_replay_fall_back_when_files_missing(settings, tmp_path, monkeypatch):
+def test_integrity_falls_back_when_file_missing(settings, tmp_path, monkeypatch):
     monkeypatch.setattr(feasibility_view, "RESULTS_DIR", tmp_path / "nope")
     with make_client(settings) as c:
         assert c.get("/api/integrity").status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("/chat", "/driver"),
+        ("/chat?driver=DRV013", "/driver?driver=DRV013"),
+        ("/board", "/docks"),
+        ("/board?lens=1", "/docks?lens=1"),
+    ],
+)
+def test_old_pages_redirect_into_the_portal(settings, old, new):
+    with make_client(settings) as c:
+        r = c.get(old, follow_redirects=False)
+    assert r.status_code == 308 and r.headers["location"] == new
+
+
+def test_stage_and_its_replay_are_gone(settings):
+    with make_client(settings) as c:
+        assert c.get("/stage").status_code == 404
         assert c.get("/api/replay/l4").status_code == 404
+        assert c.get("/static/stage.html").status_code == 404
 
 
-def test_replay_l4_is_the_recorded_run_badged_as_replay(settings):
+def test_root_and_login_land_on_the_driver_app(settings):
     with make_client(settings) as c:
-        j = c.get("/api/replay/l4").json()
-    assert j["badge"] == "REPLAY · recorded run 2"
-    assert j["source"] == "eval/results/demo-run2/demo.json"
-    assert j["scenario"]["id"].startswith("L4")
-    drivers = {t["driver"] for t in j["turns"]}
-    assert {"DRV006", "DRV013"} <= drivers
-    first006 = next(t for t in j["turns"] if t["driver"] == "DRV006")
-    assert first006["text"].startswith("Traffic after Shahpura")  # shown as recorded
-    hi = j["try_saying"]
-    assert hi["driver_id"] == "DRV006" and hi["language"] == "hi"
-    assert any("ऀ" <= ch <= "ॿ" for ch in hi["text"])  # Devanagari
-
-
-def test_replay_never_touches_the_db(settings):
-    import sqlite3
-
-    with make_client(settings) as c:
-        c.get("/api/replay/l4")
-        conn = sqlite3.connect(settings.working_db)
-        n = conn.execute("SELECT COUNT(*) FROM chat_messages WHERE thread_id LIKE 'WEB-%'")
-        assert n.fetchone()[0] == 0
-        conn.close()
+        assert c.get("/", follow_redirects=False).headers["location"] == "/driver"

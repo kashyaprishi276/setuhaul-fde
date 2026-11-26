@@ -61,7 +61,7 @@
   /* ---------- server time (GET /healthz) ---------- */
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  // "2026-08-04T10:15:00+05:30" → "Tuesday, 4 Aug 2026" (the server's local date, read from the string)
+  // an ISO time with offset → "Thursday, 26 Nov 2026" (the server's local date, read from the string)
   SH.longDate = (iso) => {
     if (!iso) return '';
     const y = +iso.slice(0, 4), m = +iso.slice(5, 7), d = +iso.slice(8, 10);
