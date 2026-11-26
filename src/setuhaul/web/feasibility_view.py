@@ -12,6 +12,7 @@ import json
 import re
 import sqlite3
 from collections import Counter
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -26,6 +27,7 @@ from setuhaul.contracts import (
     EtaSource,
     FacilitySnapshot,
     ShipmentContext,
+    SlotOption,
     Verdict,
 )
 from setuhaul.domain import eta, feasibility
@@ -69,23 +71,10 @@ def lens(
         raise KeyError(shipment_id)
 
     # The caller's own web thread for this driver, only if it is about this shipment.
-    th = _thread_row(conn, web_thread_id(sid, sc.driver_id))
-    if th is not None and th["shipment_id"] != sc.shipment_id:
-        th = None
-    extra = json.loads(th["facts_json"] or "{}") if th is not None else {}
-    facts = DriverFacts.model_validate(extra["facts"]) if extra.get("facts") else None
-
-    # Same inputs as tools.search_options + the loop's SearchInput.
-    update = repo.latest_eta_update(conn, sc.shipment_id)
-    est = eta.estimate_eta(sc, facts, update, now, settings)
-    if what_if_at is not None:
-        est = _fixed_eta(sc.shipment_id, what_if_at, "what-if")
-    latest_finish = extraction.to_local_datetime(facts.latest_finish, now) if facts else None
-    earliest_wanted = extraction.to_local_datetime(facts.earliest_wanted, now) if facts else None
-    snap = repo.load_facility_snapshot(conn, sc.facility_id, now)
-    evaluated = feasibility.evaluate_options(
-        sc, est, snap, now, settings, latest_finish=latest_finish
-    )
+    th = thread_for(conn, web_thread_id(sid, sc.driver_id), sc.shipment_id)
+    inp = evaluate_for(conn, sc, th, now, settings, what_if_at)
+    snap, evaluated = inp.snap, inp.evaluated
+    latest_finish, earliest_wanted = inp.latest_finish, inp.earliest_wanted
 
     offered: dict[str, int] = {}
     if th is not None:
@@ -128,20 +117,12 @@ def lens(
             }
         )
 
-    from_thread = facts is not None and est.source is EtaSource.MESSAGE
     body: dict[str, Any] = {
         "shipment_id": sc.shipment_id,
         "driver_id": sc.driver_id,
         "facility_id": sc.facility_id,
         "now": now.isoformat(),
-        "eta_used": {
-            "time": est.latest.isoformat()[11:16],
-            "earliest": est.earliest.isoformat(),
-            "latest": est.latest.isoformat(),
-            "source": "thread" if from_thread else "db",
-            "estimate_source": est.source.value,
-            "basis": est.basis,
-        },
+        "eta_used": eta_used(inp),
         # The thread's own filters: search_options drops slots before earliest_wanted; it is a
         # driver preference, not a Reason, so the lens shows it separately.
         "filters": {
@@ -166,17 +147,100 @@ def lens(
     for s in slots:
         gate = latest.get(s["slot_id"])
         s["latest_gate"] = f"{gate:%H:%M}" if gate else None
-    body["eta_used"] |= {"source": "what_if", "estimate_source": "WHAT_IF"}
-    body["what_if"] = {
-        "label": WHATIF_LABEL,
-        "eta": f"{what_if_at:%H:%M}",
-        "step_min": WHATIF_STEP_MIN,
-        "gate_to_dock_min": settings.gate_to_dock_min,
-        "no_show_grace_min": snap.no_show_grace_min,
-        "range": [f"{_ceil_step(now):%H:%M}", snap.close_time],
-    }
+    body["what_if"] = what_if_info(inp, now, settings)
     body["earliest"] = _earliest(slots, what_if_at, now, settings, snap)
     return body
+
+
+# --------------------------------------------------------------------------- shared inputs
+
+
+@dataclass(frozen=True)
+class LensInputs:
+    """What the lens (and the /cases view, D26) evaluates: the inputs tools.search_options
+    builds, plus the evaluated options. Built once by `evaluate_for`."""
+
+    sc: ShipmentContext
+    est: EtaEstimate
+    snap: FacilitySnapshot
+    facts: DriverFacts | None
+    latest_finish: datetime | None
+    earliest_wanted: datetime | None
+    what_if_at: datetime | None
+    evaluated: list[SlotOption]
+
+
+def thread_for(
+    conn: sqlite3.Connection, thread_id: str | None, shipment_id: str
+) -> sqlite3.Row | None:
+    """thread_state of `thread_id`, only if that thread is about `shipment_id`."""
+    th = _thread_row(conn, thread_id)
+    return th if th is not None and th["shipment_id"] == shipment_id else None
+
+
+def evaluate_for(
+    conn: sqlite3.Connection,
+    sc: ShipmentContext,
+    th: sqlite3.Row | None,
+    now: datetime,
+    settings: Settings,
+    what_if_at: datetime | None = None,
+) -> LensInputs:
+    """Same inputs as tools.search_options + the loop's SearchInput: the thread's facts (if any),
+    the ETA code would use now (or the what-if gate time), the facility snapshot. Read-only."""
+    extra = json.loads(th["facts_json"] or "{}") if th is not None else {}
+    facts = DriverFacts.model_validate(extra["facts"]) if extra.get("facts") else None
+    update = repo.latest_eta_update(conn, sc.shipment_id)
+    est = eta.estimate_eta(sc, facts, update, now, settings)
+    if what_if_at is not None:
+        est = _fixed_eta(sc.shipment_id, what_if_at, "what-if")
+    latest_finish = extraction.to_local_datetime(facts.latest_finish, now) if facts else None
+    earliest_wanted = extraction.to_local_datetime(facts.earliest_wanted, now) if facts else None
+    snap = repo.load_facility_snapshot(conn, sc.facility_id, now)
+    evaluated = feasibility.evaluate_options(
+        sc, est, snap, now, settings, latest_finish=latest_finish
+    )
+    return LensInputs(
+        sc=sc,
+        est=est,
+        snap=snap,
+        facts=facts,
+        latest_finish=latest_finish,
+        earliest_wanted=earliest_wanted,
+        what_if_at=what_if_at,
+        evaluated=evaluated,
+    )
+
+
+def eta_used(inp: LensInputs) -> dict[str, Any]:
+    """The ETA the verdicts were computed for, and where it came from."""
+    est = inp.est
+    if inp.what_if_at is not None:
+        source, estimate_source = "what_if", "WHAT_IF"
+    else:
+        from_thread = inp.facts is not None and est.source is EtaSource.MESSAGE
+        source, estimate_source = ("thread" if from_thread else "db"), est.source.value
+    return {
+        "time": est.latest.isoformat()[11:16],
+        "earliest": est.earliest.isoformat(),
+        "latest": est.latest.isoformat(),
+        "source": source,
+        "estimate_source": estimate_source,
+        "basis": est.basis,
+    }
+
+
+def what_if_info(inp: LensInputs, now: datetime, settings: Settings) -> dict[str, Any]:
+    """The what-if banner data for a typed gate time (only when `inp.what_if_at` is set)."""
+    assert inp.what_if_at is not None
+    return {
+        "label": WHATIF_LABEL,
+        "eta": f"{inp.what_if_at:%H:%M}",
+        "step_min": WHATIF_STEP_MIN,
+        "gate_to_dock_min": settings.gate_to_dock_min,
+        "no_show_grace_min": inp.snap.no_show_grace_min,
+        "range": [f"{_ceil_step(now):%H:%M}", inp.snap.close_time],
+    }
 
 
 # --------------------------------------------------------------------------- what-if (WP4)
@@ -322,6 +386,8 @@ def thread_view(conn: sqlite3.Connection, thread_id: str) -> dict[str, Any] | No
         sc = repo.load_shipment_context(conn, r["shipment_id"])
         if sc is not None and sc.current_appointment is not None:
             appointment_id = sc.current_appointment.appointment_id
+    from setuhaul.web.cases import coordinator_messages  # D26; imported here: cases uses us
+
     return {
         "thread_id": r["thread_id"],
         "state": r["state"],
@@ -330,6 +396,8 @@ def thread_view(conn: sqlite3.Connection, thread_id: str) -> dict[str, Any] | No
         "options_json": json.loads(r["options_json"] or "[]"),
         "facts_json": json.loads(r["facts_json"] or "{}"),
         "appointment_id": appointment_id,
+        # D26: what a coordinator wrote into this thread from /cases, oldest first
+        "coordinator_messages": coordinator_messages(conn, r["thread_id"]),
     }
 
 

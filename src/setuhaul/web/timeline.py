@@ -28,7 +28,7 @@ from typing import Any
 TAGS = ("Driver", "AI", "Code", "Database", "Person")
 SOURCES = (
     "loop.turn_trace (idempotency msg:*), chat_messages, holds, slot_claims, appointments, "
-    "handoffs, shipment_events"
+    "handoffs, shipment_events, case_actions"
 )
 CREATED_NOTE = (
     "Planned on the portal by {actor} at {time}. No dock is held or booked yet: open the driver "
@@ -89,7 +89,7 @@ class _Event:
     tag: str
     kind: str
     text: str
-    source: str  # conversation | seed | database | portal
+    source: str  # conversation | seed | database | portal | review (D26)
     rows: list[str] = field(default_factory=list)
     thread_id: str | None = None
     turn: int | None = None
@@ -410,7 +410,7 @@ def _hold_ended(r: _Rows, h: sqlite3.Row, why: str, source: str, **kw: Any) -> l
     ]
 
 
-def _confirm_rows(r: _Rows, apt_id: str, **kw: Any) -> list[_Event]:
+def _confirm_rows(r: _Rows, apt_id: str, source: str = "conversation", **kw: Any) -> list[_Event]:
     """The confirm transaction's writes, in capacity._confirm's order."""
     a = r.appointments[apt_id]
     ev: list[_Event] = []
@@ -426,7 +426,7 @@ def _confirm_rows(r: _Rows, apt_id: str, **kw: Any) -> list[_Event]:
                     f"Appointment {old_id} {old['appointment_status']}: "
                     f"{old['cancellation_reason']}."
                 ),
-                source="conversation",
+                source=source,
                 rows=[f"appointments {old_id}"],
                 refs={old_id, apt_id},
                 **kw,
@@ -443,7 +443,7 @@ def _confirm_rows(r: _Rows, apt_id: str, **kw: Any) -> list[_Event]:
                             f"Claim {c['claim_id']} on {_slot_label(r, c['slot_id'])} "
                             "CANCELLED with it."
                         ),
-                        source="conversation",
+                        source=source,
                         rows=[f"slot_claims {c['claim_id']}"],
                         refs={old_id, apt_id},
                         **kw,
@@ -458,7 +458,7 @@ def _confirm_rows(r: _Rows, apt_id: str, **kw: Any) -> list[_Event]:
                 f"Appointment {apt_id} CONFIRMED on {_slot_label(r, a['slot_id'])} "
                 f"({a['booking_source']})."
             ),
-            source="conversation",
+            source=source,
             rows=[f"appointments {apt_id}"],
             refs={apt_id},
             **kw,
@@ -479,7 +479,7 @@ def _confirm_rows(r: _Rows, apt_id: str, **kw: Any) -> list[_Event]:
                 tag="Database",
                 kind="claim",
                 text=text,
-                source="conversation",
+                source=source,
                 rows=[f"slot_claims {c['claim_id']}"],
                 refs={apt_id},
                 **kw,
@@ -494,7 +494,7 @@ def _confirm_rows(r: _Rows, apt_id: str, **kw: Any) -> list[_Event]:
                     tag="Database",
                     kind="hold",
                     text=f"Hold {hid} ACTIVE → CONFIRMED (now a booking).",
-                    source="conversation",
+                    source=source,
                     rows=[f"holds {hid}"],
                     refs={hid, apt_id},
                     **kw,
@@ -546,7 +546,10 @@ def _handoff_rows(
             **kw,
         )
     )
-    if ho["taken_by"]:
+    reviewed = conn.execute(
+        "SELECT 1 FROM case_actions WHERE handoff_id = ? LIMIT 1", (ho["handoff_id"],)
+    ).fetchone()
+    if ho["taken_by"] and reviewed is None:  # with /cases actions, each one is its own event
         ev.append(
             _Event(
                 ts=ho["taken_at"] or ho["created_at"],
@@ -902,6 +905,150 @@ def _created_events(conn: sqlite3.Connection, shipment_id: str) -> list[_Event]:
     return out
 
 
+# --------------------------------------------------------------------------- human review (D26)
+
+
+def _case_events(
+    conn: sqlite3.Connection, r: _Rows, sid: str | None, used: set[str]
+) -> list[tuple[str, list[_Event]]]:
+    """Every /cases action on this shipment's hand-offs (case_actions, migration 004), tagged
+    Person; a booking adds code's re-check and the rows it wrote, like a driver's confirm turn."""
+    if not r.handoffs:
+        return []
+    names = {
+        c["contact_id"]: c["contact_name"]
+        for c in conn.execute("SELECT contact_id, contact_name FROM facility_contacts")
+    }
+    names["DESK"] = "Demo desk"
+    by_id = {h["handoff_id"]: h for h in r.handoffs}
+    marks = ",".join("?" * len(by_id))
+    out: list[tuple[str, list[_Event]]] = []
+    for a in conn.execute(
+        f"SELECT * FROM case_actions WHERE handoff_id IN ({marks}) "
+        "ORDER BY julianday(created_at), rowid",
+        list(by_id),
+    ):
+        ho = by_id[a["handoff_id"]]
+        who = f"{names.get(a['actor'], a['actor'])} ({a['actor']})"
+        p = json.loads(a["payload_json"] or "{}")
+        res = json.loads(a["result_json"] or "{}")
+        kind = a["action"].lower()
+        kw: dict[str, Any] = {"thread_id": ho["thread_id"]}
+        rows = [f"case_actions {a['action_id']}"]
+        refs = {ho["handoff_id"]}
+        note = f": “{p['note']}”" if p.get("note") else ""
+        show = _visible(ho["thread_id"], sid)
+        said, extra, hidden = "", [f"handoffs {ho['handoff_id']}"], False
+        tail: list[_Event] = []  # what code and the database did, after the Person event
+
+        if kind == "take":
+            said = f"{who} took case {ho['handoff_id']} on /cases."
+        elif kind == "release":
+            said = f"{who} released the case back to the queue{note}."
+        elif kind == "reescalate":
+            said = (
+                f"{who} re-escalated the case: {res.get('urgency_before')} → URGENT, back at the "
+                f"top of the queue{note}."
+            )
+        elif kind == "message":
+            words = f"“{p.get('text', '')}”" if show else HIDDEN_TEXT
+            said = f"Coordinator {who} messaged the driver: {words}"
+            extra, hidden = [f"chat_messages {res.get('message_id')}"], not show
+        elif kind == "resolve":
+            said = f"{who} resolved the case: {p.get('outcome')}{note}."
+        elif kind == "book":
+            apt = res.get("appointment_id")
+            slot = _slot_label(r, res.get("slot_id", ""))
+            eta = p.get("eta_used") or {}
+            gate = (
+                f"a gate time typed by the reviewer ({p['eta']})"
+                if p.get("eta")
+                else f"the ETA code uses ({eta.get('time', '?')})"
+            )
+            approval = ""
+            if p.get("approved_reasons"):
+                approval = (
+                    f" Manager approval for {', '.join(p['approved_reasons'])}: "
+                    f"“{p.get('approval_note', '')}”."
+                )
+            if apt:
+                refs.add(apt)
+            said = f"{who} picked {slot} for the driver, for {gate}.{approval}"
+            extra = []
+            tail.append(
+                _Event(
+                    ts=a["created_at"],
+                    tag="Code",
+                    kind="case_recheck",
+                    text=(
+                        f"Re-checked {slot} at commit against fresh rows: still "
+                        f"{res.get('verdict')}. Booked through capacity.hold_option → "
+                        f"confirm_hold as {res.get('booking_source')}."
+                    ),
+                    source="review",
+                    rows=rows,
+                    refs=set(refs),
+                    **kw,
+                )
+            )
+            if p.get("eta_update_id"):
+                tail.append(
+                    _Event(
+                        ts=a["created_at"],
+                        tag="Database",
+                        kind="case_eta",
+                        text=(
+                            f"ETA {p.get('eta')} recorded as agreed by {who} "
+                            f"(eta_updates {p['eta_update_id']}, OPERATIONS_OVERRIDE); "
+                            f"shipments.latest_eta_ts updated."
+                        ),
+                        source="review",
+                        rows=[f"eta_updates {p['eta_update_id']}"],
+                        refs=set(refs),
+                        **kw,
+                    )
+                )
+            if apt and apt in r.appointments:
+                used.add(apt)
+                old = r.appointments[apt]["replaced_appointment_id"]
+                if old:
+                    used.add(f"cancel:{old}")
+                hid = res.get("hold_id")
+                if hid:
+                    used.add(hid)
+                tail += _confirm_rows(r, apt, source="review", **kw)
+            if res.get("message_id"):
+                text = f"“{res.get('message_text', '')}”" if show else HIDDEN_TEXT
+                tail.append(
+                    _Event(
+                        ts=a["created_at"],
+                        tag="Code",
+                        kind="case_confirmation",
+                        text=f"Sent the driver code's confirmation (D8 check passed): {text}",
+                        source="review",
+                        rows=[f"chat_messages {res['message_id']}"],
+                        hidden=not show,
+                        refs=set(refs),
+                        **kw,
+                    )
+                )
+        if not said:
+            continue
+        person = _Event(
+            ts=a["created_at"],
+            tag="Person",
+            kind=f"case_{kind}",
+            text=said,
+            source="review",
+            rows=rows + extra,
+            hidden=hidden,
+            refs=set(refs),
+            **kw,
+        )
+        out.append((a["created_at"], [person, *tail]))
+    return out
+
+
 # --------------------------------------------------------------------------- entry point
 
 
@@ -947,13 +1094,18 @@ def build(
                 groups.append(
                     _Group(m["message_ts"], order, _turn_events(conn, r, m, turn_no, sid, used))
                 )
-            elif not cid.startswith("CM-"):
+            elif not cid.startswith(("CM-", "CO-")):  # CO-: a coordinator's, shown below
                 order += 1
                 groups.append(_Group(m["message_ts"], order, [_seed_message(m)]))
 
+    # D26: what people did on /cases, one group per action (a booking with its rows).
+    for anchor, evs in _case_events(conn, r, sid, used):
+        order += 1
+        groups.append(_Group(anchor, order, evs))
+
     loose: list[_Event] = []
     for a in r.appointments.values():
-        if a["appointment_id"] not in r.confirms:
+        if a["appointment_id"] not in r.confirms and a["appointment_id"] not in used:
             loose += _seed_appointment(r, a, used)
     for h in r.holds.values():
         if h["hold_id"] in used or h["hold_status"] == "ACTIVE":
@@ -978,7 +1130,8 @@ def build(
 
     conversation = any(e.source == "conversation" and e.kind == "driver_message" for e in events)
     portal = any(e.source == "portal" for e in events)
-    seed_only = not conversation and not portal
+    reviewed = any(e.source == "review" for e in events)
+    seed_only = not conversation and not portal and not reviewed
     what = f"appointment {appointment_id}" if appointment_id else f"shipment {shipment_id}"
     note = SEED_NOTE.format(what=what) if seed_only else None
     if portal and not conversation:

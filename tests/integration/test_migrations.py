@@ -18,6 +18,7 @@ def test_migrations_recorded(working_db):
         "001_capacity",
         "002_seed_overrun_claims",
         "003_shipment_events",
+        "004_case_actions",
     ]
 
 

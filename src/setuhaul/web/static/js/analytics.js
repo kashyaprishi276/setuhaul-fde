@@ -156,10 +156,25 @@
       `<p class="sub"><span class="sw on"></span>past the check-in grace (${esc(late.past_grace)}) · <span class="sw"></span>within grace. Minutes are rounded before comparing.</p>
       <div class="rank" title="${tip(late)}">${lateRows}</div>${srcLine(late)}`);
 
+    // D26: human review on /cases (live).
+    const rvOpen = m.review_open, rvDone = m.review_resolved, rvPick = m.review_pickup_min, rvRes = m.review_resolve_min;
+    const outs = b.series.review_outcomes || [];
+    const reviewPanel = rvOpen ? panel('Human review', `${rvOpen.value} open`,
+      `<p class="sub">Hand-offs a person works on <a href="/cases">/cases</a>: a person picks, code books.</p>
+      <div class="kpis" style="margin:var(--s2) 0">
+        ${tile(rvOpen, `${esc(rvOpen.urgent)} urgent`, {})}
+        ${tile(rvDone, 'with an outcome', {})}
+        ${tile(rvPick, rvPick.cases ? `over ${esc(rvPick.cases)} taken` : 'no case taken yet', { outOf: false })}
+        ${tile(rvRes, rvRes.cases ? `over ${esc(rvRes.cases)} resolved` : 'none resolved yet', { outOf: false })}
+      </div>
+      ${outs.length ? `<table class="tbl">${outs.map((o) => `<tr><td>${esc(o.outcome.replace(/_/g, ' ').toLowerCase())}</td><td class="n">${esc(o.n)}</td></tr>`).join('')}</table>` : '<p class="empty">No case resolved yet.</p>'}
+      ${srcLine(rvOpen, rvPick)}`) : '';
+
     $('panel-overview').innerHTML = `<div style="display:flex;flex-direction:column;gap:var(--s4)">
       <p class="q">Are late trucks getting a safe new slot without extra staff, and is anything stuck right now?</p>
       ${kpis}
       <div class="grid2">${attention}${panel("Rest of today's dock capacity", null, capacity + excPanel)}</div>
+      ${reviewPanel}
       ${latePanel}
       <div class="decision"><b>Decision this drives:</b> how many people the ops desk needs this shift. Slot decisions stay with code: this screen reports them, it does not make them.</div>
       ${sources(b)}</div>`;

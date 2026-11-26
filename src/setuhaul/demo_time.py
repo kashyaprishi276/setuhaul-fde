@@ -44,7 +44,7 @@ SNAPSHOT_DATE: date = SNAPSHOT_TS.date()
 TIME_MODES: tuple[str, ...] = DEMO_TIME_MODES
 
 # Every date-time column in the migrated working copy: the 18 seed tables, then the service's own
-# tables from migrations/001 and 003 (+ the backfill in 001/002, which copies seed times into
+# tables from migrations/001, 003 and 004 (+ the backfill in 001/002, which copies seed times into
 # slot_claims). Values are ISO-8601, almost all with the +05:30 offset.
 TIMESTAMP_COLUMNS: dict[str, tuple[str, ...]] = {
     # seed tables
@@ -86,6 +86,9 @@ TIMESTAMP_COLUMNS: dict[str, tuple[str, ...]] = {
     "handoffs": ("created_at", "taken_at"),
     # migrations/003 (D25): the audit record of a shipment planned on the portal
     "shipment_events": ("created_at",),
+    # migrations/004 (D26): human review of hand-offs (/cases)
+    "case_actions": ("created_at",),
+    "case_resolutions": ("resolved_at",),
 }
 # Date-only columns ("YYYY-MM-DD").
 DATE_COLUMNS: dict[str, tuple[str, ...]] = {
@@ -105,6 +108,8 @@ RUNTIME_TABLES: tuple[str, ...] = (
     "idempotency",
     "holds",
     "shipment_events",  # D25: payload_json embeds the planned times
+    "case_actions",  # D26: payload_json / result_json embed slot and gate times
+    "case_resolutions",  # D26: written only by a reviewer at run time
 )
 
 # What "looks like a date" for the guard: a date-ish column name, or a value that starts with an

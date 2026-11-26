@@ -1,0 +1,7 @@
+shot 14-cases-needs-approval-at-2100.png
+shot 15-cases-approval-dialog.png
+approval error without the tick: Tick the manager approval and write why it is approved.
+shot 16-cases-booked-with-approval.png
+toast: Booked D1 21:00 (APT-73EA15A5D377). Code re-checked it at commit; no chat thread on this case: call the driver.
+history: 10:16 Anita Joshi took the case 10:16 Anita Joshi booked D1 21:00 (APT-73EA15A5D377, MANUAL_OVERRIDE), gate by 21:00 · for typed gate time 21:00 · manager approval STARTS_AFTER_LAST_START: “Night crew on D1 until 22:30.”
+console errors: []
