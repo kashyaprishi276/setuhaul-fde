@@ -35,6 +35,10 @@ DEFAULT_WEB_PORT = 8000
 LAB_HARD_MAX_DRIVERS = 50
 DEFAULT_LAB_MAX_DRIVERS = 50
 DEFAULT_LAB_TIMEOUT_SECONDS = 30
+# Hosted demo time (D23): "system" = the real clock with the seed's dates moved to today;
+# "snapshot" = the old simulated clock from 4 Aug 2026 10:15 (fallback). Tests never use either.
+DEMO_TIME_MODES = ("system", "snapshot")
+DEFAULT_DEMO_TIME_MODE = "system"
 
 
 def _path(raw: str) -> Path:
@@ -73,6 +77,7 @@ class Settings:
     lab_max_drivers: int = DEFAULT_LAB_MAX_DRIVERS
     lab_timeout_seconds: int = DEFAULT_LAB_TIMEOUT_SECONDS
     lab_scratch_dir: Path | None = None  # None = the system temp directory
+    demo_time_mode: str = DEFAULT_DEMO_TIME_MODE
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
@@ -95,6 +100,12 @@ class Settings:
         if lab_max > LAB_HARD_MAX_DRIVERS:
             raise ValueError(f"SETUHAUL_LAB_MAX_DRIVERS must be <= {LAB_HARD_MAX_DRIVERS}")
         lab_dir = env.get("SETUHAUL_LAB_SCRATCH_DIR")
+
+        time_mode = env.get("SETUHAUL_DEMO_TIME_MODE") or DEFAULT_DEMO_TIME_MODE
+        if time_mode not in DEMO_TIME_MODES:
+            raise ValueError(
+                f"SETUHAUL_DEMO_TIME_MODE must be one of {DEMO_TIME_MODES}, got {time_mode!r}"
+            )
 
         provider = env.get("SETUHAUL_LLM_PROVIDER") or inferred
         if provider not in LLM_PROVIDERS:
@@ -138,4 +149,5 @@ class Settings:
                 env, "SETUHAUL_LAB_TIMEOUT_SECONDS", DEFAULT_LAB_TIMEOUT_SECONDS, minimum=1
             ),
             lab_scratch_dir=_path(lab_dir) if lab_dir else None,
+            demo_time_mode=time_mode,
         )

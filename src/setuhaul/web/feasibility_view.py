@@ -185,7 +185,7 @@ def lens(
 
 
 def what_if_time(hhmm: str, now: datetime) -> datetime:
-    """A what-if gate time: local 24h "HH:MM" on now's day (the snapshot day), no rollover."""
+    """A what-if gate time: local 24h "HH:MM" on now's day (the demo day), no rollover."""
     m = _HHMM.match(hhmm or "")
     if m is None:
         raise ValueError(f"expected HH:MM, got {hhmm!r}")

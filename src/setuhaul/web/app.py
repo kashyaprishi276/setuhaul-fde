@@ -1,8 +1,10 @@
 """Hosted demo (decision D12): a driver chat and a live dock board over one working copy.
 
 Every request opens its own connection, so concurrent chats race through capacity.py's
-BEGIN IMMEDIATE transactions exactly as in the integrity proof. The clock is a SimulatedClock that
-starts at the 4 Aug snapshot (D0) and moves with real time, so holds really expire.
+BEGIN IMMEDIATE transactions exactly as in the integrity proof. The clock is the real system clock
+and the working copy's dates are moved so the 4 Aug 2026 snapshot falls on today (D23,
+`setuhaul.demo_time`); SETUHAUL_DEMO_TIME_MODE=snapshot brings back the old clock that starts at
+4 Aug 10:15 and runs. Either way holds really expire.
 """
 
 from __future__ import annotations
@@ -13,17 +15,19 @@ import threading
 import uuid
 from collections.abc import Callable
 from contextlib import asynccontextmanager
+from datetime import timedelta
 from importlib import resources
 from typing import Any, Literal
 from urllib.parse import parse_qs
+from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from setuhaul import db
-from setuhaul.clock import SNAPSHOT_TS, Clock, SimulatedClock
+from setuhaul import db, demo_time
+from setuhaul.clock import Clock, SimulatedClock
 from setuhaul.config import Settings
 from setuhaul.contracts import LLMClient
 from setuhaul.log import bind, get_logger
@@ -79,15 +83,39 @@ def create_app(
     llm_factory: Callable[[Settings], LLMClient] = _default_llm_factory,
 ) -> FastAPI:
     s = settings or Settings.from_env()
-    clk = clock or SimulatedClock(SNAPSHOT_TS)
+    clk = clock or demo_time.demo_clock(s)
     reset_lock = threading.Lock()
     turns: dict[str, int] = {}
     llm_holder: dict[str, LLMClient] = {}
+    data = {"shift_days": 0}  # whole days the working copy was moved (D23)
+
+    def build_working_db() -> None:
+        """Fresh working copy (startup, Reset demo, day rollover); caller holds reset_lock."""
+        _, data["shift_days"] = demo_time.prepare_demo_db(s, clk)
+        turns.clear()
+
+    def data_date() -> str:
+        return (demo_time.SNAPSHOT_DATE + timedelta(days=data["shift_days"])).isoformat()
+
+    def ensure_today() -> None:
+        """System mode: if the real date has moved on since the copy was built (the machine stays up
+        overnight), rebuild it for today, exactly as Reset demo does. The Fly health check polls
+        /healthz every 15 s, so this happens just after midnight IST, never mid-demo."""
+        if s.demo_time_mode != "system":
+            return
+        today = demo_time.local_date(clk, ZoneInfo(s.timezone)).isoformat()
+        if today == data_date():
+            return
+        with reset_lock:
+            if demo_time.local_date(clk, ZoneInfo(s.timezone)).isoformat() != data_date():
+                build_working_db()
+                log.info("day rollover: working copy rebuilt for %s", data_date())
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
-        db.prepare_working_db(s)
-        log.info("working copy ready")
+        with reset_lock:
+            build_working_db()
+        log.info("working copy ready (%s mode, data on %s)", s.demo_time_mode, data_date())
         yield
 
     app = FastAPI(title="SetuHaul driver exception service", lifespan=lifespan)
@@ -99,6 +127,8 @@ def create_app(
 
     @app.middleware("http")
     async def passcode_gate(request: Request, call_next):
+        if request.url.path == "/healthz" or request.url.path.startswith("/api/"):
+            ensure_today()
         if s.demo_passcode and request.url.path not in OPEN_PATHS:
             token = request.cookies.get(PASS_COOKIE, "")
             if not hmac.compare_digest(token, _pass_token(s.demo_passcode)):
@@ -109,7 +139,13 @@ def create_app(
 
     @app.get("/healthz")
     def healthz() -> dict[str, Any]:
-        return {"ok": True, "now": clk.now().isoformat(), "model": s.llm_model}
+        return {
+            "ok": True,
+            "now": clk.now().isoformat(),
+            "model": s.llm_model,
+            "time_mode": s.demo_time_mode,
+            "data_date": data_date(),  # the seed snapshot's 4 Aug, moved to this date
+        }
 
     @app.get("/login")
     def login_page() -> HTMLResponse:
@@ -157,7 +193,7 @@ def create_app(
         shipment_id: str, request: Request, eta: str | None = None
     ) -> dict[str, Any]:
         """D17 X-Ray lens: code's verdict on every slot for one truck. Read-only. `eta=HH:MM`
-        (round 3 WP4) re-runs it for a what-if gate time on the snapshot day."""
+        (round 3 WP4) re-runs it for a what-if gate time on the clock's day."""
         conn = db.connect(s.working_db)
         try:
             return views.lens(
@@ -262,12 +298,11 @@ def create_app(
     @app.post("/api/reset")
     def reset() -> dict[str, Any]:
         with reset_lock:
-            db.prepare_working_db(s)
             if isinstance(clk, SimulatedClock):
                 clk.reset()
-            turns.clear()
-        log.info("demo reset")
-        return {"ok": True, "now": clk.now().isoformat()}
+            build_working_db()  # system mode: re-shifted to today's date
+        log.info("demo reset (data on %s)", data_date())
+        return {"ok": True, "now": clk.now().isoformat(), "data_date": data_date()}
 
     register_analytics(app, s, clk)  # round 3 WP2: /analytics, read-only
     register_timeline(app, s, clk)  # round 3 WP4: /timeline, /whatif, read-only

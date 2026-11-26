@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import Any
 
 from setuhaul import repo
-from setuhaul.clock import SNAPSHOT_TS
 from setuhaul.config import Settings
 from setuhaul.contracts import SlotOption
 from setuhaul.db import connect
@@ -44,10 +43,11 @@ def option_for(
     path: Path,
     shipment_id: str,
     slot_id: str,
-    now: datetime = SNAPSHOT_TS,
+    now: datetime,
     settings: Settings | None = None,
 ) -> SlotOption:
-    """The option as search would show it (default: at the snapshot time)."""
+    """The option as search would show it at `now`. No default time: the hosted lab passes its
+    clock's now (real time on the shifted copy, D23); the integrity proof passes SNAPSHOT_TS."""
     s = settings or Settings.from_env({})
     return next(o for o in options_for(path, shipment_id, now, s) if o.slot_ids[0] == slot_id)
 
