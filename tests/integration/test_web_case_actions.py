@@ -307,6 +307,55 @@ def test_reviewer_books_a_feasible_slot_through_capacity(settings):
     assert s1006["appointment"]["appointment_id"] == res["appointment_id"]
 
 
+def test_booking_on_a_typed_eta_records_it_as_the_agreed_eta(settings):
+    """D26: a coordinator who books on a typed ETA has agreed that ETA with the driver (by phone),
+    so it becomes the shipment's latest ETA (eta_updates OPERATIONS_OVERRIDE, HIGH) in the same
+    transaction. Without it the Driver app keeps warning "your latest ETA is after this slot"."""
+    eta_rows = "SELECT * FROM eta_updates WHERE shipment_id = 'SHP1006'"
+    with make_client(settings) as c:
+        seed_updates = len(rows(settings, eta_rows))
+        hid = escalate(settings, "SHP1006", EscalationReason.NO_FEASIBLE_SLOT, at("10:00"))
+        ok(act(c, hid, "take"))
+        view = c.get(f"/api/cases/{hid}", params={"eta": "13:30"}).json()
+        slot_id = view["slots"]["feasible"][0]["slot_id"]
+        body = ok(act(c, hid, "book", key="key-eta-0001", slot_id=slot_id, eta="13:30"))
+        again = ok(act(c, hid, "book", key="key-eta-0001", slot_id=slot_id, eta="13:30"))
+        ship = c.get("/api/shipments", params={"driver_id": "DRV006"}).json()["shipments"]
+        tl = c.get("/api/timeline", params={"shipment_id": "SHP1006"}).json()
+    assert again["replayed"] is True
+    (ev,) = [e for e in tl["events"] if e["kind"] == "case_eta"]
+    assert ev["tag"] == "Database" and "13:30" in ev["text"] and "Anita Joshi" in ev["text"]
+    updates = rows(settings, eta_rows + " ORDER BY created_at")
+    assert len(updates) == seed_updates + 1  # the replay wrote nothing new
+    new = updates[-1]
+    assert new["source_type"] == "OPERATIONS_OVERRIDE" and new["confidence_code"] == "HIGH"
+    assert new["declared_eta_ts"] == "2026-08-04T13:30:00+05:30"
+    assert new["reported_by_driver_id"] is None
+    assert "Anita Joshi" in new["note"] and hid in new["note"]
+    (s,) = rows(settings, "SELECT latest_eta_ts FROM shipments WHERE shipment_id = 'SHP1006'")
+    assert s["latest_eta_ts"] == "2026-08-04T13:30:00+05:30"
+    s1006 = next(x for x in ship if x["shipment_id"] == "SHP1006")
+    assert s1006["latest_eta"] == "2026-08-04T13:30:00+05:30"
+    start = body["result"]["slot_start"]
+    assert s1006["latest_eta"] <= start  # the Driver app's "ETA after slot" warning stays off
+    (a,) = rows(settings, "SELECT payload_json FROM case_actions WHERE action = 'BOOK'")
+    assert json.loads(a["payload_json"])["eta_update_id"] == new["eta_update_id"]
+    assert violations(settings) == []
+
+
+def test_booking_without_a_typed_eta_leaves_the_eta_alone(settings):
+    with make_client(settings) as c:
+        before = rows(settings, "SELECT COUNT(*) AS n FROM eta_updates")[0]["n"]
+        hid = escalate(settings, "SHP1006", EscalationReason.NO_FEASIBLE_SLOT, at("10:00"))
+        ok(act(c, hid, "take"))
+        ok(act(c, hid, "book", key="key-noeta-0001", slot_id="SLOT-JAI-019"))
+    assert rows(settings, "SELECT COUNT(*) AS n FROM eta_updates")[0]["n"] == before
+    (s,) = rows(settings, "SELECT latest_eta_ts FROM shipments WHERE shipment_id = 'SHP1006'")
+    assert s["latest_eta_ts"] == "2026-08-04T11:20:00+05:30"
+    (a,) = rows(settings, "SELECT payload_json FROM case_actions WHERE action = 'BOOK'")
+    assert json.loads(a["payload_json"])["eta_update_id"] is None
+
+
 def test_a_slot_a_driver_booked_a_moment_ago_is_taken_by_other_and_nothing_is_written(settings):
     with make_client(settings) as c:
         hid = escalate(settings, "SHP1013", EscalationReason.NO_FEASIBLE_SLOT, at("10:00"))

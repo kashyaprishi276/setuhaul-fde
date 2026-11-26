@@ -991,6 +991,23 @@ def _case_events(
                     **kw,
                 )
             )
+            if p.get("eta_update_id"):
+                tail.append(
+                    _Event(
+                        ts=a["created_at"],
+                        tag="Database",
+                        kind="case_eta",
+                        text=(
+                            f"ETA {p.get('eta')} recorded as agreed by {who} "
+                            f"(eta_updates {p['eta_update_id']}, OPERATIONS_OVERRIDE); "
+                            f"shipments.latest_eta_ts updated."
+                        ),
+                        source="review",
+                        rows=[f"eta_updates {p['eta_update_id']}"],
+                        refs=set(refs),
+                        **kw,
+                    )
+                )
             if apt and apt in r.appointments:
                 used.add(apt)
                 old = r.appointments[apt]["replaced_appointment_id"]

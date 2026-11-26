@@ -414,9 +414,32 @@ def _book(
                 "UPDATE chat_threads SET thread_status = ? WHERE thread_id = ?",
                 (THREAD_STATUS[ThreadState.CONFIRMED], case["thread_id"]),
             )
+        eta_update_id = None
+        if what_if is not None:
+            # D26: booking on a typed ETA means the coordinator agreed it with the driver, so it
+            # becomes the shipment's latest ETA (the Driver app and every later re-rank read it).
+            eta_update_id = "ETA-CO-" + uuid.uuid4().hex[:10].upper()
+            conn.execute(
+                "INSERT INTO eta_updates (eta_update_id, shipment_id, source_type, "
+                "reported_by_driver_id, declared_eta_ts, confidence_code, delay_reason_code, "
+                "note, created_at) "
+                "VALUES (?, ?, 'OPERATIONS_OVERRIDE', NULL, ?, 'HIGH', NULL, ?, ?)",
+                (
+                    eta_update_id,
+                    sc.shipment_id,
+                    _iso(what_if),
+                    f"ETA agreed by {name} on case {handoff_id}",
+                    _iso(now),
+                ),
+            )
+            conn.execute(
+                "UPDATE shipments SET latest_eta_ts = ?, updated_at = ? WHERE shipment_id = ?",
+                (_iso(what_if), _iso(now), sc.shipment_id),
+            )
         payload = {
             "slot_id": inp.slot_id,
             "eta": inp.eta,
+            "eta_update_id": eta_update_id,
             "eta_used": views.eta_used(ev),
             "verdict_shown": option.verdict.value,
             "reasons_shown": [r.value for r in option.reasons],
