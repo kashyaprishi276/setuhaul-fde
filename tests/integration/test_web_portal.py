@@ -163,7 +163,8 @@ def test_shipments_page_is_a_read_only_table(client):
         assert f">{col}</th>" in html
     assert 'data-scope="active"' in html and 'data-scope="all"' in html
     assert "/api/shipments?scope=" in js and "/timeline?shipment_id=" in js
-    for absent in ("Cancel", "Slot change", "Plan new shipment"):
+    assert "Plan new shipment" in html  # round 5 (D25): the one write on this page
+    for absent in ("Cancel", "Slot change"):
         assert absent not in html  # no buttons that don't work yet
 
 

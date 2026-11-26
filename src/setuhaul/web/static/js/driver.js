@@ -5,6 +5,10 @@
                                             read-only journey stepper, KPI tiles (stored rows)
      GET /api/feasibility?shipment_id=    → dock slots with code's verdicts (never computed here)
      GET /api/board?facility_id=          → dock types for the slot cards
+   Round 5 (D25): `?shipment=SHPnnnn` selects that load (the timeline's "Open the driver app for
+   this load"). A load the driver selected (that link or a "Your loads" button) goes with each chat
+   message as `shipment_id`; code uses it only to tell this driver's own live loads apart (D15).
+   The default first load is not sent, so a driver with two loads and no choice is still asked.
    Writes only through the assistant: POST /api/chat (SH.Phone). "Talk to a person" sends a normal
    chat message, so code's existing escalation path decides; a booking still needs the driver's YES.
    Every time shown comes from the server (`now` on each response, interpolated by SH.clock). */
@@ -52,6 +56,7 @@
   }
 
   let drivers = [], driver = null, ships = [], shipId = null, lensData = null, docksByFac = {}, mode = 'fit', lastNow = null, fails = 0;
+  let wantShip = q.get('shipment'), chosen = false; // chosen: the driver (or the link) picked this load
 
   /* ---------- assistant widget ---------- */
   $('fab-ic').outerHTML = I('chat');
@@ -62,6 +67,7 @@
   $('ro').innerHTML = `${I('lock')}Read-only · updated by the gate team`;
   const phone = new SH.Phone($('phone'), {
     voiceLang: 'en-IN',
+    shipment: () => (chosen && shipId ? shipId : null),
     onturn: (t) => { $('down').hidden = true; if (trace) trace.render(t); refresh(); loadLens(); },
     onerror: (k) => {
       if (k === 'auth') $('auth').hidden = false;
@@ -109,13 +115,17 @@
     const sel = $('drv');
     sel.innerHTML = drivers.map((d) => `<option value="${E(d.driver_id)}">${E(d.name)} · ${E(d.driver_id)}</option>`).join('');
     const want = q.get('driver') || 'DRV006';
-    pick((drivers.find((d) => d.driver_id === want) || drivers[0] || {}).driver_id);
+    const found = drivers.find((d) => d.driver_id === want);
+    if (!found) wantShip = null; // the link's load belongs to the link's driver only
+    pick((found || drivers[0] || {}).driver_id, true);
   }
-  function pick(id) {
+  function pick(id, initial) {
     driver = drivers.find((d) => d.driver_id === id) || null;
     if (!driver) return;
     $('drv').value = id;
-    const u = new URL(location.href); u.searchParams.set('driver', id); history.replaceState(null, '', u);
+    if (!initial) wantShip = null;
+    chosen = false;
+    const u = new URL(location.href); u.searchParams.set('driver', id); if (!wantShip) u.searchParams.delete('shipment'); history.replaceState(null, '', u);
     SH.Shell.setTitle(`{greet}, ${first(driver.name)}`);
     document.title = `${driver.name} · Driver · SetuHaul`;
     ships = []; shipId = null; lensData = null;
@@ -123,7 +133,7 @@
     hello();
     refresh();
   }
-  $('drv').onchange = (e) => pick(e.target.value);
+  $('drv').onchange = (e) => pick(e.target.value, false);
   $('refresh').onclick = () => { refresh(); loadLens(); };
 
   /* ---------- trip, appointment, journey (GET /api/shipments) ---------- */
@@ -142,7 +152,9 @@
     if ($('down').textContent.includes('Can’t reach')) $('down').hidden = true;
     const had = shipId;
     ships = body.shipments;
-    if (!ships.find((s) => s.shipment_id === shipId)) shipId = ships.length ? ships[0].shipment_id : null;
+    if (wantShip && ships.find((s) => s.shipment_id === wantShip)) { shipId = wantShip; chosen = true; }
+    wantShip = null;
+    if (!ships.find((s) => s.shipment_id === shipId)) { shipId = ships.length ? ships[0].shipment_id : null; chosen = false; }
     render();
     updateChips();
     if (had !== shipId) loadLens();
@@ -172,7 +184,7 @@
     box.hidden = ships.length < 2;
     if (ships.length < 2) return;
     box.innerHTML = `<span class="lbl">Your loads today</span><div class="seg" role="group" aria-label="Your loads">${ships.map((s) => `<button type="button" data-id="${E(s.shipment_id)}" aria-pressed="${s.shipment_id === shipId}">${E(s.shipment_id)} · ${E(s.facility.city)}</button>`).join('')}</div>`;
-    box.querySelectorAll('button').forEach((b) => { b.onclick = () => { shipId = b.dataset.id; lensData = null; render(); updateChips(); loadLens(); }; });
+    box.querySelectorAll('button').forEach((b) => { b.onclick = () => { shipId = b.dataset.id; chosen = true; lensData = null; const u = new URL(location.href); u.searchParams.set('shipment', shipId); history.replaceState(null, '', u); render(); updateChips(); loadLens(); }; });
   }
 
   function renderAppt(s) {

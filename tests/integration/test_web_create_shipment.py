@@ -513,3 +513,57 @@ def test_reset_shifts_a_fresh_copy_even_after_shipments_were_created(tmp_path):
         assert r.json()["shipment"]["planned_eta"] == "2026-11-26T13:00:00+05:30"
         assert c.post("/api/reset").json()["data_date"] == "2026-11-26"
     assert count(s.working_db, "shipments") == 21
+
+
+# --------------------------------------------------------------------------- pages
+
+
+def static(c, path):
+    r = c.get(path)
+    assert r.status_code == 200, path
+    return r.text
+
+
+def test_shipments_page_has_the_button_and_the_modal_form(settings):
+    with make_client(settings) as c:
+        html = static(c, "/shipments")
+    assert 'id="plan-open"' in html and "Plan new shipment" in html
+    assert 'id="plan"' in html and 'role="dialog"' in html and 'aria-modal="true"' in html
+    for fid in ("f-fac", "f-origin", "f-cust", "f-prod", "f-kg", "f-pal", "f-dock", "f-temp",
+                "f-prio", "f-drv", "f-veh", "f-dep", "f-eta", "f-unl"):  # fmt: skip
+        assert f'id="{fid}"' in html, fid
+    assert 'type="time"' in html and "Create shipment" in html
+    assert "Reset demo removes shipments created here." in html
+    # every server field has an error line under it
+    for field in planning.FIELDS:
+        if field not in ("origin_name", "origin_city"):
+            assert f'data-f="{field}"' in html, field
+    assert 'data-f="origin_name origin_city"' in html
+
+
+def test_shipments_js_posts_with_an_idempotency_key_and_goes_to_the_timeline(settings):
+    with make_client(settings) as c:
+        js = static(c, "/static/js/shipments.js")
+    assert "'/api/shipments/form'" in js
+    assert "'/api/shipments', { method: 'POST'" in js
+    assert "'Idempotency-Key': planKey" in js and "planKey = newKey()" in js
+    assert "r.status === 422" in js and "showErrors(out.errors" in js
+    assert "location.href = out.timeline_url" in js
+    assert "Shipment ${out.shipment_id} created" in js
+
+
+def test_timeline_page_offers_the_driver_app_for_this_load(settings):
+    with make_client(settings) as c:
+        html = static(c, "/timeline")
+        js = static(c, "/static/js/timeline.js")
+    assert 'id="drvlink"' in html and "Open the driver app for this load" in html
+    assert "body.driver_url" in js and "link.href = body.driver_url" in js
+
+
+def test_driver_app_preselects_the_load_and_sends_it_with_each_message(settings):
+    with make_client(settings) as c:
+        drv = static(c, "/static/js/driver.js")
+        phone = static(c, "/static/js/phone.js")
+    assert "q.get('shipment')" in drv
+    assert "shipment: () => (chosen && shipId ? shipId : null)" in drv
+    assert "msg.shipment_id = sel" in phone

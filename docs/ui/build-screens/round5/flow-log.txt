@@ -1,0 +1,14 @@
+active rows before: 18
+vehicles offered for DRV008 at 9000 kg: ["VEH007 MH04HV4107 · HEAVY_40 · up to 32,000 kg","VEH008 RJ19GT4108 · 32FT_SXL · up to 14,500 kg","VEH012 WB23GT4112 · 20FT · up to 9,000 kg"]
+422 under ETA: The ETA must be within the facility's hours, 06:00 to 22:00.
+departure 14:00, ETA 16:00
+toast: Shipment SHP1022 created
+timeline url: http://127.0.0.1:8765/timeline?shipment_id=SHP1022
+timeline first events: ["13:41:39 portal Person Shipment created by Demo desk on the portal: XYZ Traders, Textiles, 9000 kg, 14 pallets, from Ahmedabad Solar Components (Ahmedabad) to Jaipur; STANDARD dock, NORMAL priority; driver DRV008, vehicle RJ19GT4108; departs 14:00, ETA 16:00, unload 45 min. shipment_events SEV-SHP1022-CREATED","13:41:39 portal Database Shipment SHP1022 inserted as ASSIGNED (ORD-261126-001), every field checked by code in one transaction. No dock held or booked. shipments SHP1022 · shipment_events SEV-SHP1022-CREATED"]
+driver link: /driver?driver=DRV008&shipment=SHP1022
+chip: Running late. Reaching Jaipur by 14:50. Which slots can I get?
+timeline kinds: shipment_created,shipment_row,driver_message,extraction,tool_pick,tool_verdict,tool_pick,tool_verdict,reply,reply_check,driver_message,extraction,tool_pick,tool_verdict,hold,claim,reply,reply_check,driver_message,extraction,tool_pick,tool_verdict,appointment,claim,hold,reply,reply_check
+board slots for new shipment: ["SLOT-JAI-008 BOOKED 2026-11-26T15:00:00+05:30"]
+console errors (desktop): ["log: Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) http://127.0.0.1:8765/api/shipments"]
+390 horizontal overflow: false
+console errors (390): []

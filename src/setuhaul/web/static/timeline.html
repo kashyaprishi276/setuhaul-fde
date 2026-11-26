@@ -29,6 +29,10 @@
   .what .rows { display: block; margin-top: 2px; color: var(--text-3); font-size: var(--fs-12); font-family: ui-monospace, "SF Mono", Menlo, monospace; }
   .what .hidden { color: var(--text-3); font-style: italic; }
   .note-seed { background: var(--subtle); color: var(--text-2); }
+  .note-new { background: var(--ok-bg); color: var(--ok-fg); }
+  .tl-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+  .tl-bar #sub { flex: 1 1 420px; min-width: 0; }
+  ol.events li.portal { background: var(--c-shipments-tint); }
   .empty { padding: var(--s6) var(--s4); text-align: center; color: var(--text-2); display: flex; flex-direction: column; gap: var(--s3); align-items: center; }
   .empty b { color: var(--text); }
   .picks { display: flex; gap: var(--s2); flex-wrap: wrap; justify-content: center; }
@@ -49,7 +53,10 @@
       <button class="btn solid" type="submit">Show</button>
     </form></div>
   </section>
-  <p id="sub" class="muted">Every step, to the second, from stored rows. The model only reads words and picks a tool; code and the database decide.</p>
+  <div class="tl-bar">
+    <p id="sub" class="muted">Every step, to the second, from stored rows. The model only reads words and picks a tool; code and the database decide.</p>
+    <a class="btn primary" id="drvlink" hidden href="/driver">Open the driver app for this load</a>
+  </div>
 
 <div id="note" hidden></div>
 
@@ -72,7 +79,7 @@
     </div>
   </section>
 
-  <p class="sources" id="sources">Sources: <code>loop.turn_trace</code> (idempotency <code>msg:*</code>), <code>chat_messages</code>, <code>holds</code>, <code>slot_claims</code>, <code>appointments</code>, <code>handoffs</code>. Read-only: <code>GET /api/timeline</code>.</p>
+  <p class="sources" id="sources">Sources: <code>loop.turn_trace</code> (idempotency <code>msg:*</code>), <code>chat_messages</code>, <code>holds</code>, <code>slot_claims</code>, <code>appointments</code>, <code>handoffs</code>, <code>shipment_events</code> (a shipment planned on the portal). Read-only: <code>GET /api/timeline</code>.</p>
 </main>
 <script src="/static/js/shell.js"></script>
 <script src="/static/js/timeline.js"></script>
