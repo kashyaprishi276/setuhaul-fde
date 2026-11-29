@@ -7,7 +7,14 @@ The shared progress log for this repo. Read it before you start, and update it b
 
 ---
 
-## 🔁 NEWEST HAND-OFF (Rishi, 2026-11-26 evening): human review `/cases` merged and deployed
+## 🔁 NEWEST (Rishi, 2026-11-29): mic fixed, tap or hold (D18 amendment)
+The assistant's 🎤 looked dead in Chrome on the Fly site: it was hold-only, so an ordinary click stopped recognition
+before any audio was captured, and no error showed. Now a tap starts listening and Chrome ends it at the pause. A
+press held 450 ms or longer still stops on release. Change is in `static/js/phone.js` only (`/driver` and `/chat`);
+`/voice-check` stays hold-only. 1080 tests, lint clean, 0 paid calls. **To do (Rishi):** a real-mic check in Chrome on
+the deployed site: tap 🎤, speak, pause, and the words should fill the message box.
+
+## 🔁 Earlier hand-off (Rishi, 2026-11-26 evening): human review `/cases` merged and deployed
 **`main` = round 6 merged** (WP8 `/cases`, D26 filled with evidence): 1080 tests, lint clean, scenarios 6/6,
 integrity 335 runs / 0 conflicts, 0 paid calls. **Deployed 2026-11-26 17:15 IST from `a235179`, redeployed 17:25 from `6bdc7bc`** (docs only since; `fly deploy --ha=false`,
 1 machine, health check 1/1, `/healthz` real clock, `data_date` 2026-11-26; `/cases` and `/api/cases` live behind the
@@ -121,7 +128,7 @@ All six hand-ins are done (table below). Decision register D0–D18.
 | 1b | Problem Definition Sheet | ✅ Done | [docs/problem-definition.md](docs/problem-definition.md), plus [discovery-script.md](docs/discovery-script.md) and [mentor-qa.md](docs/mentor-qa.md) |
 | 2 | Decision register | ✅ D0–D26 with evidence (D26 human review `/cases`) | [docs/decision-register.md](docs/decision-register.md) |
 | — | State model doc | ✅ Done | [docs/state-model.md](docs/state-model.md): claims, holds, thread states, what the driver sees |
-| 3 | Working prototype | ✅ Deployed with the D17 UI and D18 voice; live smoke tests passed 2026-11-24 | `src/setuhaul/`, https://setuhaul-fde-demo.fly.dev |
+| 3 | Working prototype | ✅ Deployed with the D17 UI and D18 voice (mic tap or hold since 2026-11-29); live smoke tests passed 2026-11-24 | `src/setuhaul/`, https://setuhaul-fde-demo.fly.dev |
 | 4 | Scenario run | ✅ Offline 6/6; live model run 2 4/6 on outcomes, 0 safety failures | `eval/results/metrics.json`, `eval/results/demo-run{1,2}/` |
 | 5 | Integrity proof | ✅ 335 concurrent runs across 5 race types, 0 conflicts | `make integrity` → [eval/results/integrity.json](eval/results/integrity.json) |
 | 6 | Client readout | ✅ Every number from `eval/results` (98.9% via `make rescore`), voice added. Deck: 15 slides, rounds 3–6 added 2026-11-29 | [docs/client-readout.md](docs/client-readout.md), [docs/deck/](docs/deck/README.md) |
@@ -193,6 +200,13 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 ```
 
 ## Session log
+
+### 2026-11-29 · Claude (Rishi's shift) · mic fix: tap or hold (D18 amendment)
+- Rishi reported the mic does nothing in Chrome on the Fly site (no error shown). Not a server issue: there is no
+  Permissions-Policy header, and the voice tests pass. Cause: the mic was hold-only, so release stopped recognition.
+- `static/js/phone.js` `initVoice`: tap starts listening, a second tap stops it, and a hold of 450 ms or more stops on
+  release. The button stays on until recognition ends, with a "Listening… speak now" placeholder. Also fixed a stale
+  `this.rec` when `startListening` ends synchronously. D18 amended. 1080 tests, lint clean, 0 paid calls.
 
 ### 2026-11-29 · Claude (Rishi's shift) · deck updated with rounds 3–6
 - Deck artifact (https://claude.ai/artifact/K7sVjKksc23UGdqYnv6tDV) now 15 slides: new `portal` (eight apps, which can

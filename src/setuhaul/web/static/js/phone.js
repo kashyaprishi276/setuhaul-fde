@@ -34,7 +34,7 @@
         <div class="wd-quick"></div>
         <div class="wd-chips" aria-label="Quick replies"></div>
         <div class="wd-locked" hidden></div>
-        <form class="wd-compose"><input aria-label="Message" autocomplete="off"><button type="button" class="mic" hidden aria-label="Hold to talk" title="Hold to talk">🎤</button><button type="submit" class="snd">Send</button></form>
+        <form class="wd-compose"><input aria-label="Message" autocomplete="off"><button type="button" class="mic" hidden aria-label="Tap or hold to talk" title="Tap or hold to talk">🎤</button><button type="submit" class="snd">Send</button></form>
         <div class="wd-verr" hidden role="alert"></div>`;
       this.$ = (s) => root.querySelector(s);
       this.log = this.$('.wd-log'); this.quick = this.$('.wd-quick'); this.input = this.$('input');
@@ -76,23 +76,39 @@
       off.hidden = !this.canSpeak;
       off.onclick = () => { this.voiceOff = !this.voiceOff; off.setAttribute('aria-pressed', String(this.voiceOff)); off.textContent = this.voiceOff ? 'voice off' : '🔊 on'; if (this.voiceOff && sv.stopSpeaking) sv.stopSpeaking(); };
       if (!this.canListen) return;
-      const mic = this.$('.mic'); mic.hidden = false;
-      const stop = () => { if (this.rec) { try { this.rec.stop(); } catch (e) { /* already stopped */ } } mic.classList.remove('on'); };
+      // Tap or hold (D18 amendment, 2026-11-29). Hold-only stopped recognition on the release of an
+      // ordinary click, before Chrome had captured any audio, and stop() raises no error, so the mic
+      // looked dead; the first press also ended when the driver let go to answer Chrome's mic prompt.
+      // Now a tap starts listening and Chrome ends it at the pause (or a second tap stops it); a press
+      // held HOLD_MS or longer still stops on release. The transcript still only fills the composer.
+      const HOLD_MS = 450;
+      const mic = this.$('.mic'); mic.hidden = false; mic.setAttribute('aria-pressed', 'false');
+      let downAt = 0, pressed = false;
+      const setOn = (on) => {
+        mic.classList.toggle('on', on); mic.setAttribute('aria-pressed', String(on));
+        mic.title = on ? 'Listening… tap to stop' : 'Tap or hold to talk';
+        this.input.placeholder = on ? 'Listening… speak now' : this.ui.ph;
+      };
+      const stopRec = () => { if (this.rec) { try { this.rec.stop(); } catch (e) { /* already stopped */ } } };
       mic.addEventListener('pointerdown', (e) => {
         e.preventDefault(); if (!this.driver || this.locked) return;
-        this.verr(null); mic.classList.add('on');
+        if (this.rec) { pressed = false; stopRec(); return; } // second tap while listening: stop
+        this.verr(null); setOn(true); downAt = performance.now(); pressed = true;
         const base = this.input.value ? this.input.value.replace(/\s*$/, ' ') : '';
+        let rec = null, ended = false;
         try {
-          this.rec = window.SHVoice && window.SHVoice.startListening(this.vlang, (final) => {
+          rec = window.SHVoice && window.SHVoice.startListening(this.vlang, (final) => {
             this.input.value = (base + (final || '')).trim(); this.dictated = true; this.input.focus(); // editable, never auto-sent
           }, {
             onInterim: (t) => { this.input.value = base + t; },
             onError: (code) => { this.verr(window.SHVoice ? window.SHVoice.errorText(code) : String(code)); },
-            onEnd: () => { mic.classList.remove('on'); this.rec = null; },
+            onEnd: () => { ended = true; pressed = false; setOn(false); if (!rec || this.rec === rec) this.rec = null; },
           });
-        } catch (err) { this.verr(window.SHVoice ? window.SHVoice.errorText('unknown') : 'Voice input failed.'); mic.classList.remove('on'); }
+          if (!ended) this.rec = rec || null; // startListening may end synchronously (unsupported)
+        } catch (err) { this.verr(window.SHVoice ? window.SHVoice.errorText('unknown') : 'Voice input failed.'); setOn(false); this.rec = null; pressed = false; }
       });
-      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) mic.addEventListener(ev, stop);
+      const release = () => { if (!pressed) return; pressed = false; if (performance.now() - downAt >= HOLD_MS) stopRec(); };
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) mic.addEventListener(ev, release);
     }
     verr(text) {
       const el = this.$('.wd-verr');
