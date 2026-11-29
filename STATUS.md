@@ -2,7 +2,7 @@
 
 The shared progress log for this repo. Read it before you start, and update it before you push.
 
-**Last updated:** 2026-11-26 by Rishi
+**Last updated:** 2026-11-29 by Rishi
 **Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 1080 passed · `make integrity` → 335 races, 0 conflicts · `make scenarios` → 6/6 · **Lint:** run `make lint` before pushing
 
 ---
@@ -124,7 +124,7 @@ All six hand-ins are done (table below). Decision register D0–D18.
 | 3 | Working prototype | ✅ Deployed with the D17 UI and D18 voice; live smoke tests passed 2026-11-24 | `src/setuhaul/`, https://setuhaul-fde-demo.fly.dev |
 | 4 | Scenario run | ✅ Offline 6/6; live model run 2 4/6 on outcomes, 0 safety failures | `eval/results/metrics.json`, `eval/results/demo-run{1,2}/` |
 | 5 | Integrity proof | ✅ 335 concurrent runs across 5 race types, 0 conflicts | `make integrity` → [eval/results/integrity.json](eval/results/integrity.json) |
-| 6 | Client readout | ✅ Every number from `eval/results` (98.9% via `make rescore`), voice added. Deck: 12 slides | [docs/client-readout.md](docs/client-readout.md), [docs/deck/](docs/deck/README.md) |
+| 6 | Client readout | ✅ Every number from `eval/results` (98.9% via `make rescore`), voice added. Deck: 15 slides, rounds 3–6 added 2026-11-29 | [docs/client-readout.md](docs/client-readout.md), [docs/deck/](docs/deck/README.md) |
 
 Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔒 blocked
 
@@ -193,6 +193,12 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 ```
 
 ## Session log
+
+### 2026-11-29 · Claude (Rishi's shift) · deck updated with rounds 3–6
+- Deck artifact (https://claude.ai/artifact/K7sVjKksc23UGdqYnv6tDV) now 15 slides: new `portal` (eight apps, which can
+  book; D20–D25), `lab` (/lab, D21), `cases` (/cases, D26); `demo` rewritten for the portal (Stage was removed in D24),
+  hand-off slide points to /cases, roadmap gains the known gaps. `docs/deck/` refreshed. No code change, 0 paid calls.
+- Not previewed in a browser here (no Playwright outside a project); heights checked by hand. Page through it once.
 
 ### 2026-11-26 · Claude (orchestrator, Rishi's shift) · round 6 human review `/cases` built and merged
 - WP8 run by a fresh Opus agent on `build-human-review` in two checkpoints (read-only queue + case view, then actions),

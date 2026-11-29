@@ -1,0 +1,15 @@
+<section id="cases">
+<p class="eyebrow">Human review · /cases</p>
+<h2>A person picks the slot. Code books it.</h2>
+<div class="row" style="align-items:flex-start;gap:56px">
+<img src="/_blob/8c3db50a6f6e9faa1bf5ba2e23a1fdda" alt="Cases page for SHP1015 re-ranked for gate time 15:50: D5 16:00 and D5 17:00 fit, each with a Book button; 66 slots refused" style="width:820px;height:446px;object-fit:contain;background:#FFFFFF;border-top:8px solid #2457A6">
+<div style="display:flex;flex-direction:column;gap:28px;flex:1">
+<p class="small"><b>Take.</b> One guarded update. A second reviewer gets “Already taken”.</p>
+<p class="small"><b>Book.</b> The driver flow’s own hold and confirm, re-checked at commit, saved as a coordinator booking.</p>
+<p class="small"><b>Approve.</b> A slot that starts after 21:00 or ends after close needs the manager’s tick and reason, at hold and again at commit. An infeasible slot is never booked.</p>
+<p class="small"><b>Tell.</b> The driver sees a code-built confirmation. Every action is idempotent, audited and on the Timeline.</p>
+</div>
+</div>
+<p class="foot">SHP1015 at a typed 15:50: 2 fit, 66 refused · decision D26 · no AI model on this page</p>
+<aside>This is where the L6 hand-off lands. At its own ETA of 18:30, SHP1015 has no slot that fits or needs approval, so the honest ending is NO_SLOT_TODAY, and the coordinator resolves with that and messages the driver. If the driver can make it earlier, the coordinator types 15:50: code re-ranks, D5 16:00 fits, Book, and the typed ETA is recorded as the agreed ETA. Roadmap: the coordinator confirmation is in English only.</aside>
+</section>

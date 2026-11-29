@@ -1,0 +1,24 @@
+<section id="lab" class="alt">
+<p class="eyebrow">Break it yourself · /lab</p>
+<h2>Don’t take our 0 on trust. Race it live.</h2>
+<div class="cards">
+<div class="card cold">
+<p class="num-m">1 · 9 · 0</p>
+<p class="label">booked · refused · conflicts, 10 drivers on one slot</p>
+<p class="note">Live on Fly, 25 Nov, 7 of 7 invariants held, 0 paid calls</p>
+</div>
+<div class="card cold d2">
+<p class="num-m">1 of 50</p>
+<p class="label">50 drivers confirm one slot at the same instant</p>
+<p class="note">test_race_50_drivers_books_exactly_one · SLOT-JAI-048</p>
+</div>
+<div class="card cold d3">
+<p class="num-m">1 + 1</p>
+<p class="label">20 copies of one message: one hold, one booking</p>
+<p class="note">test_duplicates_20_messages_create_one_hold_and_one_booking</p>
+</div>
+</div>
+<p class="lede">Each run uses a throwaway copy of the live database, deleted afterwards. The demo’s rows are unchanged after every run, checked by a checksum test. No AI model is in the path: the same code the chat uses decides.</p>
+<p class="foot">decision D21 · src/setuhaul/lab/ · tests/integration/test_lab.py · one run at a time, capped at 50 drivers</p>
+<aside>A mentor can press the button instead of trusting a recorded number. Each driver is its own thread with its own connection, released together; each calls hold_option then confirm_hold, takes the write lock, re-checks the slot, and the partial unique index allows one active claim. The control arm on a deliberately unguarded copy was not built; say so if asked.</aside>
+</section>

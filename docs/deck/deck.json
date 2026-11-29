@@ -1,11 +1,11 @@
 {"v":5,"createdOnFiles":{"v":1,"at":"2026-11-24T12:37:48Z"},"lists":"css","format":{"v":1,"shared":["project/deck.css"]},
 "title":"SetuHaul late-truck service: mentor deck",
 "cover":"cover",
-"order":["cover","problem","data","decides","architecture","states","demo","integrity","before-after","handoff","beyond","asks"],
+"order":["cover","problem","data","decides","architecture","states","portal","demo","integrity","lab","before-after","handoff","cases","beyond","asks"],
 "sections":{
  "s1":{"description":"The problem: many late trucks compete for a few compatible docks, and the data shows promises already breaking.","start":"cover"},
  "s2":{"description":"The design: people own the rules, code decides capacity, the model only reads and writes words.","start":"decides"},
- "s3":{"description":"The proof: a live race, 335 concurrent races with 0 double bookings, before vs after, and a safe hand-off.","start":"demo"},
+ "s3":{"description":"The product and the proof: one portal, a live race, 335 concurrent races with 0 double bookings, a lab to race it yourself, before vs after, and a hand-off a person resolves.","start":"portal"},
  "s4":{"description":"Beyond the brief, what we need from SetuHaul, and what stays roadmap.","start":"beyond"}},
 "faces":{
  "space-grotesk":{"family":"Space Grotesk","href":"https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap"},
