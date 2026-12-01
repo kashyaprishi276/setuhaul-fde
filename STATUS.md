@@ -2,12 +2,21 @@
 
 The shared progress log for this repo. Read it before you start, and update it before you push.
 
-**Last updated:** 2026-11-29 by Rishi
+**Last updated:** 2026-12-02 by Rishi
 **Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 1080 passed · `make integrity` → 335 races, 0 conflicts · `make scenarios` → 6/6 · **Lint:** run `make lint` before pushing
 
 ---
 
-## 🔁 NEWEST (Rishi, 2026-11-29): mic fixed, tap or hold (D18 amendment)
+## 🔴 NEWEST (Rishi, 2026-12-02): live site DOWN, Fly trial ended (action: Aakash)
+https://setuhaul-fde-demo.fly.dev is unreachable: the TLS handshake is reset, and `/healthz` gets no response. The DNS
+still resolves. `fly status` with the deploy token returns **"trial has ended, please add a credit card by visiting
+https://fly.io/trial"**, so Fly has stopped the app. The code is not at fault. **Aakash** (the account owner) has to
+add a card at https://fly.io/trial: the app-scoped deploy token cannot change billing. After that:
+`fly status -a setuhaul-fde-demo`, then `fly machine start <id>` (or `fly deploy --ha=false` from `main`).
+**Keep exactly 1 machine** (D16). Expect the demo state to be reset. Check `/healthz` returns 200 and the pages load
+behind the passcode. Until then, demo locally with `make demo`.
+
+## 🔁 Earlier (Rishi, 2026-11-29): mic fixed, tap or hold (D18 amendment)
 The assistant's 🎤 looked dead in Chrome on the Fly site: it was hold-only, so an ordinary click stopped recognition
 before any audio was captured, and no error showed. Now a tap starts listening and Chrome ends it at the pause. A
 press held 450 ms or longer still stops on release. Change is in `static/js/phone.js` only (`/driver` and `/chat`);
@@ -128,7 +137,7 @@ All six hand-ins are done (table below). Decision register D0–D18.
 | 1b | Problem Definition Sheet | ✅ Done | [docs/problem-definition.md](docs/problem-definition.md), plus [discovery-script.md](docs/discovery-script.md) and [mentor-qa.md](docs/mentor-qa.md) |
 | 2 | Decision register | ✅ D0–D26 with evidence (D26 human review `/cases`) | [docs/decision-register.md](docs/decision-register.md) |
 | — | State model doc | ✅ Done | [docs/state-model.md](docs/state-model.md): claims, holds, thread states, what the driver sees |
-| 3 | Working prototype | ✅ Deployed with the D17 UI and D18 voice (mic tap or hold since 2026-11-29); live smoke tests passed 2026-11-24 | `src/setuhaul/`, https://setuhaul-fde-demo.fly.dev |
+| 3 | Working prototype | 🔒 Live site down since the Fly trial ended (found 2026-12-02; needs a card on Aakash's account). Built and deployed with the D17 UI and D18 voice (mic tap or hold since 2026-11-29); live smoke tests passed 2026-11-24 | `src/setuhaul/`, https://setuhaul-fde-demo.fly.dev |
 | 4 | Scenario run | ✅ Offline 6/6; live model run 2 4/6 on outcomes, 0 safety failures | `eval/results/metrics.json`, `eval/results/demo-run{1,2}/` |
 | 5 | Integrity proof | ✅ 335 concurrent runs across 5 race types, 0 conflicts | `make integrity` → [eval/results/integrity.json](eval/results/integrity.json) |
 | 6 | Client readout | ✅ Every number from `eval/results` (98.9% via `make rescore`), voice added. Deck: 15 slides, rounds 3–6 added 2026-11-29 | [docs/client-readout.md](docs/client-readout.md), [docs/deck/](docs/deck/README.md) |
@@ -148,6 +157,8 @@ Claude orchestrates, running parallel agents in git worktrees, one per track.
 | Round 6: WP8 human review page `/cases` (D26) | Rishi (Claude orchestrating) | 2026-11-26 | **Merged to main 2026-11-26** (1080 tests, lint clean, scenarios 6/6, integrity 335/0, 0 paid calls). **Deployed 2026-11-26 17:15 IST** from `a235179`, redeployed 17:25 from `6bdc7bc` (1 machine); live browser check of the DRV015 flow still to do. Spec [round6-human-review-spec.md](docs/specs/round6-human-review-spec.md) |
 
 ## Next up
+
+**First:** Aakash adds a card at https://fly.io/trial, then restart the 1 machine and run the smoke checks (see the top of this file).
 
 Sat 28 Nov: code freeze 15:00, final checks, live smoke tests, warm-up, demo. Then revoke the token and change the passcode.
 The exact order is in the hand-off at the top.
@@ -200,6 +211,10 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 ```
 
 ## Session log
+
+### 2026-12-02 · Claude (Rishi's shift) · live site down: Fly trial ended
+- Rishi couldn't open the site. `curl` to `/` and `/healthz` was reset during the TLS handshake; DNS resolves to 66.241.125.52.
+  `fly status` returned "trial has ended, please add a credit card". Nothing changed in the code. Noted at the top for Aakash.
 
 ### 2026-11-29 · Claude (Rishi's shift) · mic fix: tap or hold (D18 amendment)
 - Rishi reported the mic does nothing in Chrome on the Fly site (no error shown). Not a server issue: there is no
