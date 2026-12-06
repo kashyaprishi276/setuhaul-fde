@@ -26,7 +26,15 @@ Three causes in `agent/loop.py`, each fixed test-first (`tests/conversation/test
 Docs: D27 added, D12 amended, state model §3 (reopen: ESCALATED → IDENTIFIED/NEW). 0 paid calls.
 **Known limit (not fixed):** in system time mode there are no slots left for today after about 21:00 IST, so evening
 chats still escalate, correctly. Use snapshot time mode (`SETUHAUL_DEMO_TIME_MODE=snapshot`) for evening demos.
-**Deploy:** see the session log entry for 2026-12-06 (the live checks are listed there, still to run).
+**Deploy: REFUSED, not live yet (action: Aakash).** `fly deploy --ha=false` from `e256614` stopped at the token
+check: *"invalid token: all tokens missing third-party discharge tokens … token 409fe638…"*. `fly machine list`
+fails the same way, so the app-scoped deploy token in `var/fly-token` is no longer accepted. The site itself is **up
+again** (`/healthz` 200 at 11:00 IST, `time_mode` system, `data_date` 2026-12-06), so the card may already be on the
+account, but it runs the **old code** (before D27). **Aakash:** if billing isn't fixed yet, add the card at
+https://fly.io/trial; then either deploy from `main` yourself (`fly deploy --ha=false`, then
+`fly scale count 1 -a setuhaul-fde-demo` and `fly status`) or send Rishi a new deploy token
+(`fly tokens create deploy -a setuhaul-fde-demo`). **Exactly 1 machine** (D16). Then run the five live checks in
+the 2026-12-06 session log entry. No other host was tried.
 
 ## 🔁 Earlier (Rishi, 2026-12-02): live site DOWN, Fly trial ended (action: Aakash)
 https://setuhaul-fde-demo.fly.dev is unreachable: the TLS handshake is reset, and `/healthz` gets no response. The DNS
@@ -179,7 +187,7 @@ Claude orchestrates, running parallel agents in git worktrees, one per track.
 
 ## Next up
 
-**First:** Aakash adds a card at https://fly.io/trial, then restart the 1 machine and run the smoke checks (see the top of this file).
+**First:** Aakash deploys `main` (D27) with exactly 1 machine, or sends a fresh deploy token (the old one is rejected); then the five live checks in the 2026-12-06 session log entry.
 
 Sat 28 Nov: code freeze 15:00, final checks, live smoke tests, warm-up, demo. Then revoke the token and change the passcode.
 The exact order is in the hand-off at the top.
@@ -243,6 +251,8 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
   reviewer), `web/timeline.py` + `trace.js` + `lens.js` (code steps shown as code).
 - Real-seed tests added: DRV013 vague ×3 → slots from ETA008 (LOW); DRV015 reefer escalates PERISHABLE_URGENT and
   stays after a new time; timeline shows the reopen and the agent's close as Code.
+- **Deploy refused** (deploy token rejected: "missing third-party discharge token"); the site is up on the old code.
+  Live checks **not run**: against the old code they would only reproduce the bug and cost paid calls.
 - **Live checks to run after a deploy (daytime IST, system time):** (1) DRV013 "I might be late" → one question →
   vague twice → slots "based on your planned arrival"; (2) DRV015/SHP1015 escalates PERISHABLE_URGENT and stays
   escalated after a new time; (3) a no-slot case becomes "resolved by the SetuHaul agent" on `/cases` after the
