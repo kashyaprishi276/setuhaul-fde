@@ -86,8 +86,16 @@ def board(conn: sqlite3.Connection, facility_id: str, now: datetime) -> dict[str
             (facility_id,),
         )
     ]
+    facilities = [  # the Docks page's facility switcher
+        dict(r)
+        for r in conn.execute(
+            "SELECT facility_id, facility_name, city FROM facilities "
+            "WHERE active_flag = 1 ORDER BY facility_id"
+        )
+    ]
     return {
         "facility": dict(fac),
+        "facilities": facilities,
         "now": now.isoformat(),
         "docks": docks,
         "slots": slots,

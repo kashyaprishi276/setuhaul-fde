@@ -3,11 +3,17 @@
 The shared progress log for this repo. Read it before you start, and update it before you push.
 
 **Last updated:** 2026-12-06 by Rishi
-**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 1132 passed · `make integrity` → 335 races, 0 conflicts · `make scenarios` → 6/6 · **Lint:** run `make lint` before pushing
+**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 1135 passed · `make integrity` → 335 races, 0 conflicts · `make scenarios` → 6/6 · **Lint:** run `make lint` before pushing
 
 ---
 
-## 🔴 NEWEST (Rishi, 2026-12-06): "I might be late" no longer hands off (D27), merged; deploy blocked on Fly
+## 🔴 NEWEST (Rishi, 2026-12-06 later): Docks page covers Gurugram too (D28), merged; not deployed
+`/docks` now has a **Jaipur / Gurugram switcher** in the banner (`/docks?facility=FAC-GGN-01`). Before this it only
+ever showed Jaipur. Each facility gets its own board, KPI tiles and Needs attention. `/api/board` now also returns
+`facilities`. Read-only change; capacity code untouched. 1135 tests, lint clean. **Not live** until the D27 deploy
+(see below) goes out: it ships with it.
+
+## 🔁 Earlier (Rishi, 2026-12-06): "I might be late" no longer hands off (D27), merged; deploy blocked on Fly
 **Bug (live demo):** a vague delay ("I might be late") got "a person has your case" instead of slots. The capacity
 layer was fine (options for every inbound Jaipur shipment in the day except SHP1015, which is meant to escalate).
 Three causes in `agent/loop.py`, each fixed test-first (`tests/conversation/test_loop_handback.py`):
@@ -164,7 +170,7 @@ All six hand-ins are done (table below). Decision register D0–D18.
 |---|---|---|---|
 | 1a | Data audit | ✅ Done | [audit/findings.md](audit/findings.md): 30 findings (A01–A30), 13 clean checks (C01–C13), ladder L1–L7 |
 | 1b | Problem Definition Sheet | ✅ Done | [docs/problem-definition.md](docs/problem-definition.md), plus [discovery-script.md](docs/discovery-script.md) and [mentor-qa.md](docs/mentor-qa.md) |
-| 2 | Decision register | ✅ D0–D27 with evidence (D27 hand-offs started by code, escalated threads can return to the agent) | [docs/decision-register.md](docs/decision-register.md) |
+| 2 | Decision register | ✅ D0–D28 with evidence (D27 hand-offs started by code, escalated threads can return to the agent; D28 Docks facility switcher) | [docs/decision-register.md](docs/decision-register.md) |
 | — | State model doc | ✅ Done | [docs/state-model.md](docs/state-model.md): claims, holds, thread states, what the driver sees |
 | 3 | Working prototype | 🔒 Live site down since the Fly trial ended (found 2026-12-02; needs a card on Aakash's account). Built and deployed with the D17 UI and D18 voice (mic tap or hold since 2026-11-29); live smoke tests passed 2026-11-24 | `src/setuhaul/`, https://setuhaul-fde-demo.fly.dev |
 | 4 | Scenario run | ✅ Offline 6/6; live model run 2 4/6 on outcomes, 0 safety failures | `eval/results/metrics.json`, `eval/results/demo-run{1,2}/` |
@@ -187,7 +193,7 @@ Claude orchestrates, running parallel agents in git worktrees, one per track.
 
 ## Next up
 
-**First:** Aakash deploys `main` (D27) with exactly 1 machine, or sends a fresh deploy token (the old one is rejected); then the five live checks in the 2026-12-06 session log entry.
+**First:** Aakash deploys `main` (D27 + D28) with exactly 1 machine, or sends a fresh deploy token (the old one is rejected); then the five live checks in the 2026-12-06 session log entry.
 
 Sat 28 Nov: code freeze 15:00, final checks, live smoke tests, warm-up, demo. Then revoke the token and change the passcode.
 The exact order is in the hand-off at the top.
@@ -240,6 +246,12 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 ```
 
 ## Session log
+
+### 2026-12-06 · Claude (Rishi's shift) · D28: Docks facility switcher (Jaipur / Gurugram)
+- Tests first (3 failing), then `web/board.py` (`facilities` in `/api/board`) and `static/docks.html` (banner
+  switcher `#facs`, `?facility=`, an unknown id goes back to `/docks`). 1135 passed, lint clean. 0 paid calls.
+- Checked in headless Chrome at the snapshot: Gurugram shows D1, D2 and D3 (reefer), 21 of 27 slots free; Jaipur unchanged.
+- **Live check after the deploy:** `/docks` → Gurugram → 3 docks; Jaipur → 6 docks; Reset demo keeps the facility.
 
 ### 2026-12-06 · Claude (Rishi's shift) · D27: hand-offs started by code, escalated threads return to the agent
 - Branch `fix/agent-handback`, merged to `main`. Tests written failing first (38 failed before the fix), then fixed:
