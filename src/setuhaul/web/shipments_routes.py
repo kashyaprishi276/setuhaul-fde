@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from fastapi import FastAPI, Header, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
-from setuhaul import db, planning, repo
+from setuhaul import db, plan_booking, planning, repo
 from setuhaul.clock import Clock
 from setuhaul.config import Settings
 from setuhaul.log import bind, get_logger
@@ -235,6 +235,15 @@ def form_options(conn: sqlite3.Connection, now: datetime) -> dict[str, Any]:
             "WHERE current_status NOT IN ('COMPLETED','CANCELLED') GROUP BY driver_id"
         )
     }
+    reefer = {
+        r[0]: r[1]
+        for r in conn.execute(
+            "SELECT v.carrier_id, MAX(MIN(v.capacity_kg, t.default_capacity_kg)) FROM vehicles v "
+            "JOIN vehicle_types t ON t.vehicle_type_code = v.vehicle_type_code "
+            "WHERE v.active_flag = 1 AND v.refrigeration_capable = 1 AND t.refrigerated_flag = 1 "
+            "GROUP BY v.carrier_id"
+        )
+    }
     drivers = [
         {
             "driver_id": r["driver_id"],
@@ -243,6 +252,9 @@ def form_options(conn: sqlite3.Connection, now: datetime) -> dict[str, Any]:
             "carrier_name": r["carrier_name"],
             "home_base_city": r["home_base_city"],
             "live_loads": live.get(r["driver_id"], 0),
+            # D29: the heaviest chilled load the driver's carrier can carry (0: none can), so the
+            # form lists only drivers who can take a REEFER load. POST re-checks the vehicle.
+            "reefer_capacity_kg": reefer.get(r["carrier_id"], 0),
         }
         for r in conn.execute(
             "SELECT d.driver_id, d.driver_name, d.carrier_id, c.carrier_name, d.home_base_city "
@@ -345,7 +357,8 @@ def register_shipments(app: FastAPI, settings: Settings, clock: Clock) -> None:
     ) -> JSONResponse:
         """Plan a new shipment (D25). 201 created, 200 replayed (same Idempotency-Key and body),
         409 key reused with another body, 422 {errors: {field: message}}, 400 bad key or body.
-        Never holds or books a dock."""
+        D29: then code books the top-ranked FEASIBLE slot for the planned ETA through the guarded
+        hold → confirm path, or opens a hand-off case; `booking` says which. A replay replays it."""
         if not idempotency_key or not planning.KEY_PATTERN.match(idempotency_key):
             return JSONResponse(
                 {"error": "Send an Idempotency-Key header (8-128 characters, one per form)."},
@@ -380,7 +393,14 @@ def register_shipments(app: FastAPI, settings: Settings, clock: Clock) -> None:
                         },
                         status_code=409,
                     )
-                ship = get_shipment(conn, made.shipment_id, now)
+                booking = plan_booking.book_new_shipment(
+                    conn,
+                    made.shipment_id,
+                    key=idempotency_key,
+                    clock=clock,
+                    settings=settings,
+                )
+                ship = get_shipment(conn, made.shipment_id, clock.now())
         finally:
             conn.close()
         assert ship is not None
@@ -396,6 +416,7 @@ def register_shipments(app: FastAPI, settings: Settings, clock: Clock) -> None:
                 "timeline_url": f"/timeline?shipment_id={made.shipment_id}",
                 "driver_url": f"/driver?driver={driver}&shipment={made.shipment_id}",
                 "shipment": ship,
+                "booking": booking.out(),
             },
             status_code=200 if made.replayed else 201,
         )

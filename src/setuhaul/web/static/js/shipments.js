@@ -76,7 +76,8 @@
      Idempotency-Key per form open: a double click or a retry returns the same shipment. The
      browser only helps (vehicle filter, REEFER ↔ temperature, default times); code re-checks every
      field and answers 422 {errors: {field: message}}, shown under each field. Success: toast, the
-     new row in the table, then /timeline?shipment_id=…  Creating never holds or books a dock. */
+     new row in the table, then /timeline?shipment_id=…  D29: the answer's `booking` says which slot
+     code booked for the planned ETA, or that a person has the case; the toast says so. */
   let opts = null, planKey = null, busy = false;
   const OTHER = '__other__';
   const pad = (n) => String(n).padStart(2, '0');
@@ -96,13 +97,22 @@
     $('dl-prod').innerHTML = opts.product_categories.map((c) => `<option value="${E(c)}"></option>`).join('');
     $('f-dock').innerHTML = opts.dock_types.map((d) => `<option value="${E(d)}">${E(d)}</option>`).join('');
     $('f-prio').innerHTML = opts.priorities.map((p) => `<option value="${E(p)}">${E(p.charAt(0) + p.slice(1).toLowerCase())}</option>`).join('');
+  }
+
+  /* Driver list. D29: a REEFER load lists only drivers whose carrier has a refrigerated truck that
+     carries the weight (reefer_capacity_kg from the form API); POST re-checks the vehicle. */
+  function drivers() {
+    const sel = $('f-drv'), was = sel.value, kg = +$('f-kg').value || 0, reefer = $('f-dock').value === 'REEFER';
+    const ok = (d) => !reefer || d.reefer_capacity_kg >= kg;
     // Recommended first: a driver with no other live load is identified without a question (D15).
-    const sorted = opts.drivers.slice().sort((a, b) => (a.driver_id < b.driver_id ? -1 : 1));
+    const sorted = opts.drivers.slice().sort((a, b) => (a.driver_id < b.driver_id ? -1 : 1)).filter(ok);
     const free = sorted.filter((d) => d.live_loads === 0), busyD = sorted.filter((d) => d.live_loads > 0);
     const opt = (d) => `<option value="${E(d.driver_id)}">${E(d.name)} · ${E(d.driver_id)} · ${E(d.carrier_name)}${d.live_loads ? ` · ${d.live_loads} live load${d.live_loads > 1 ? 's' : ''}` : ''}</option>`;
-    $('f-drv').innerHTML = '<option value="">Select driver…</option>' +
+    sel.innerHTML = `<option value="">${sorted.length ? 'Select driver…' : 'No driver’s carrier has a refrigerated truck for this weight'}</option>` +
       (free.length ? `<optgroup label="No other live load (recommended)">${free.map(opt).join('')}</optgroup>` : '') +
       (busyD.length ? `<optgroup label="Already driving a live load">${busyD.map(opt).join('')}</optgroup>` : '');
+    sel.value = sorted.some((d) => d.driver_id === was) ? was : '';
+    $('f-drv-n').textContent = reefer ? `Showing ${sorted.length} of ${opts.drivers.length} drivers: those whose carrier has a refrigerated truck for ${kg ? kg.toLocaleString('en-IN') + ' kg' : 'the load'}.` : '';
   }
 
   function reset() {
@@ -121,7 +131,7 @@
     const dep = Math.ceil((now + 15) / 15) * 15;
     const eta = Math.min(dep + 180, close);
     $('f-dep').value = fmt(Math.min(dep, 23 * 60 + 45)); $('f-eta').value = fmt(eta);
-    clearErrors(); vehicles(); hints();
+    clearErrors(); drivers(); vehicles(); hints();
   }
 
   function vehicles() {
@@ -147,10 +157,11 @@
   }
 
   // REEFER ↔ temperature control, both ways (code enforces the same rule).
-  $('f-dock').addEventListener('change', () => { $('f-temp').checked = $('f-dock').value === 'REEFER'; vehicles(); });
-  $('f-temp').addEventListener('change', () => { if ($('f-temp').checked) $('f-dock').value = 'REEFER'; else if ($('f-dock').value === 'REEFER') $('f-dock').value = 'STANDARD'; vehicles(); });
+  const refit = () => { drivers(); vehicles(); hints(); };
+  $('f-dock').addEventListener('change', () => { $('f-temp').checked = $('f-dock').value === 'REEFER'; refit(); });
+  $('f-temp').addEventListener('change', () => { if ($('f-temp').checked) $('f-dock').value = 'REEFER'; else if ($('f-dock').value === 'REEFER') $('f-dock').value = 'STANDARD'; refit(); });
   $('f-drv').addEventListener('change', () => { vehicles(); hints(); });
-  $('f-kg').addEventListener('input', vehicles);
+  $('f-kg').addEventListener('input', refit);
   $('f-fac').addEventListener('change', hints);
   $('f-origin').addEventListener('change', () => { $('f-origin-other').hidden = $('f-origin').value !== OTHER; });
 
@@ -234,7 +245,10 @@
     if (!r.ok) { $('plan-err').hidden = false; $('plan-err').innerHTML = `<span class="g">!</span><div>${E(out.error || 'Something went wrong. Nothing was created.')}</div>`; return; }
     justMade = out.shipment_id;
     $('f-ref').value = out.order_reference;
-    toast(`Shipment ${out.shipment_id} created`);
+    const b = out.booking || {};
+    toast(b.status === 'BOOKED'
+      ? `Shipment ${out.shipment_id} created · booked ${b.dock_code} ${T.hhmm(b.slot_start)}, gate by ${T.hhmm(b.report_by)}`
+      : `Shipment ${out.shipment_id} created · no slot fits its ETA, a person has the case on /cases`, b.status === 'BOOKED');
     await load();
     closePlan();
     const tr = document.querySelector(`tr[data-id="${CSS.escape(out.shipment_id)}"]`);

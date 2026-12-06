@@ -7,10 +7,11 @@ earlier request with the same Idempotency-Key, re-reads the referenced rows, val
 the next SHPnnnn and ORD-YYMMDD-NNN, and inserts the shipments row and its audit record
 (shipment_events) together.
 
-Creating a shipment never holds or books a dock: no slot_claims, holds or appointments are
-touched, so capacity integrity is untouched. Status is ASSIGNED, the seed's status for a planned
-load that already has a driver and a vehicle (SHP1018, SHP1020, SHP1021); the seed has no PLANNED
-row, and every load planned here has a driver and a vehicle.
+`create_shipment` itself never holds or books a dock: no slot_claims, holds or appointments are
+touched here. Since D29 the route then books the planned ETA through the guarded capacity path in
+`plan_booking.book_new_shipment` (or opens a hand-off). Status is ASSIGNED, the seed's status for
+a planned load that already has a driver and a vehicle (SHP1018, SHP1020, SHP1021); the seed has no
+PLANNED row, and every load planned here has a driver and a vehicle.
 """
 
 from __future__ import annotations

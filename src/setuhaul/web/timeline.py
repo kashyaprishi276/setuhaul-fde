@@ -33,9 +33,10 @@ SOURCES = (
     "handoffs, shipment_events, case_actions"
 )
 CREATED_NOTE = (
-    "Planned on the portal by {actor} at {time}. No dock is held or booked yet: open the driver "
-    "app for this load to report a delay and book a slot."
+    "Planned on the portal by {actor} at {time}. {booking} Open the driver app for this load to "
+    "report a delay: code offers new slots and rebooks only after the driver's YES."
 )
+PLAN_PREFIX = "plan:"  # D29: idempotency keys of code's booking or hand-off at creation
 FINISHED = ("COMPLETED", "CANCELLED")
 SEED_NOTE = (
     "Seed history only: no conversation with this service touched {what}. The seed keeps no "
@@ -375,7 +376,9 @@ def _claim_rows(claims: list[sqlite3.Row]) -> list[str]:
     return [f"slot_claims {c['claim_id']}" for c in claims]
 
 
-def _hold_created(r: _Rows, h: sqlite3.Row, **kw: Any) -> list[_Event]:
+def _hold_created(
+    r: _Rows, h: sqlite3.Row, source: str = "conversation", **kw: Any
+) -> list[_Event]:
     ev = [
         _Event(
             ts=h["created_at"],
@@ -385,7 +388,7 @@ def _hold_created(r: _Rows, h: sqlite3.Row, **kw: Any) -> list[_Event]:
                 f"Hold {h['hold_id']} ACTIVE on {_slot_label(r, h['first_slot_id'])}, "
                 f"expires {_hms(h['expires_at'])}."
             ),
-            source="conversation",
+            source=source,
             rows=[f"holds {h['hold_id']}"],
             refs={h["hold_id"]},
             **kw,
@@ -399,7 +402,7 @@ def _hold_created(r: _Rows, h: sqlite3.Row, **kw: Any) -> list[_Event]:
                     tag="Database",
                     kind="claim",
                     text=f"Claim {c['claim_id']} HOLD ACTIVE on {_slot_label(r, c['slot_id'])}.",
-                    source="conversation",
+                    source=source,
                     rows=[f"slot_claims {c['claim_id']}"],
                     refs={h["hold_id"]},
                     **kw,
@@ -916,7 +919,7 @@ def _created_events(conn: sqlite3.Connection, shipment_id: str) -> list[_Event]:
                 text=(
                     f"Shipment {shipment_id} inserted as {p.get('status', 'ASSIGNED')} "
                     f"({p.get('order_reference', '')}), every field checked by code in one "
-                    "transaction. No dock held or booked."
+                    "transaction; code books the dock next (D29)."
                 ),
                 source="portal",
                 rows=[f"shipments {shipment_id}", f"shipment_events {e['event_id']}"],
@@ -924,6 +927,65 @@ def _created_events(conn: sqlite3.Connection, shipment_id: str) -> list[_Event]:
             )
         )
     return out
+
+
+def _plan_events(conn: sqlite3.Connection, r: _Rows, used: set[str]) -> tuple[list[_Event], str]:
+    """D29: what code did right after the create (plan_booking.book_new_shipment): the booking it
+    made for the planned ETA, with its rows, or the hand-off it opened. Returns (events, note)."""
+    row = conn.execute(
+        "SELECT original_eta_ts FROM shipments WHERE shipment_id = ?", (r.shipment_id,)
+    ).fetchone()
+    eta = _hhmm(row[0]) if row else "?"
+    search = (
+        f"Code searched the planned ETA {eta} with the driver chat's own search (feasibility, "
+        "then priority)"
+    )
+    for h in r.holds.values():
+        if not h["idempotency_key"].startswith(PLAN_PREFIX) or h["hold_status"] != "CONFIRMED":
+            continue
+        apt = next((c["appointment_id"] for c in r.claims if c["hold_id"] == h["hold_id"]), None)
+        if apt is None or apt not in r.appointments:
+            continue
+        label = _slot_label(r, h["first_slot_id"])
+        used.update({h["hold_id"], apt})
+        ev = [
+            _Event(
+                ts=h["created_at"],
+                tag="Code",
+                kind="plan_booking",
+                text=(
+                    f"{search} and booked {label}: hold, then confirm, re-checked at commit "
+                    "(D29). No model was involved."
+                ),
+                source="portal",
+                rows=[],
+                refs={apt},
+            ),
+            *_hold_created(r, h, source="portal"),
+            *_confirm_rows(r, apt, source="portal"),
+        ]
+        return ev, f"Code booked {label} for its planned ETA."
+    for ho in r.handoffs:
+        if not ho["idempotency_key"].startswith(PLAN_PREFIX):
+            continue
+        used.add(ho["handoff_id"])
+        ev = [
+            _Event(
+                ts=ho["created_at"],
+                tag="Code",
+                kind="plan_booking",
+                text=(
+                    f"{search}: no slot fits, so nothing was booked and code opened a "
+                    f"{ho['reason_code']} hand-off for a person on /cases (D29)."
+                ),
+                source="portal",
+                rows=[],
+                refs={ho["handoff_id"]},
+            ),
+            *_handoff_rows(conn, ho, "portal", thread_id=None),
+        ]
+        return ev, "No slot fits its planned ETA, so a person has the case on /cases."
+    return [], "No dock is booked yet."
 
 
 # --------------------------------------------------------------------------- human review (D26)
@@ -1102,8 +1164,13 @@ def build(
     groups: list[_Group] = []
     order = 0
     created = _created_events(conn, shipment_id)
+    plan_note = ""
     if created:  # first: the shipment existed before anything happened to it
         groups.append(_Group(created[0].ts, order, created))
+        plan, plan_note = _plan_events(conn, r, used)
+        if plan:  # then code's booking or hand-off for the planned ETA (D29)
+            order += 1
+            groups.append(_Group(created[0].ts, order, plan))
     for tid in r.threads:
         turn_no = 0
         for m in conn.execute(
@@ -1161,7 +1228,7 @@ def build(
             "SELECT actor FROM shipment_events WHERE shipment_id = ? ORDER BY created_at LIMIT 1",
             (r.shipment_id,),
         ).fetchone()[0]
-        note = CREATED_NOTE.format(actor=actor, time=_hhmm(created[0].ts))
+        note = CREATED_NOTE.format(actor=actor, time=_hhmm(created[0].ts), booking=plan_note)
     out = [e.out(i + 1) for i, e in enumerate(events)]
     return {
         "scope": {"appointment_id": appointment_id, "shipment_id": r.shipment_id},

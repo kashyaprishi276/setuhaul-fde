@@ -68,6 +68,14 @@ CAPACITY_REDUCTION doesn't block a slot (U6, recorded as an assumption).
 A shipment has at most **one** ACTIVE hold (`ux_active_hold_per_shipment`). Holding a new option
 releases the old one in the same transaction.
 
+**Who takes holds.** The driver chat (after the driver picks an option), a person on `/cases`
+(D26), and, since D29, code right after a shipment is planned on the portal
+(`plan_booking.book_new_shipment`: the chat's own search for the planned ETA, then `hold_option` →
+`confirm_hold` at once, `thread_id` NULL, booking source `PLANNER`, keys `plan:<Idempotency-Key>:…`).
+A planned load therefore starts `BOOKING/ACTIVE`; a later delay goes through the chat and replaces
+that booking only after the driver's YES (§1, "a new booking replaces this shipment's appointment").
+No FEASIBLE slot at the planned ETA: no hold at all, and a hand-off (§5).
+
 ## 3. Conversation (per thread, `thread_state`)
 
 Code owns this state machine. The LLM picks a tool, but code refuses any tool the current state
@@ -148,7 +156,8 @@ The reply check fails the turn if the text contains a time or dock code that cod
 
 ## 5. Escalation records (`handoffs`)
 
-Created by `escalation.escalate()` (triggers: decision 12, `EscalationReason`). It holds:
+Created by `escalation.escalate()` (triggers: decision 12, `EscalationReason`; since D29 also a
+portal-planned load with no FEASIBLE slot at its planned ETA, with no thread). It holds:
 - a summary
 - the facts known
 - the options tried

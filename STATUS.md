@@ -3,11 +3,19 @@
 The shared progress log for this repo. Read it before you start, and update it before you push.
 
 **Last updated:** 2026-12-06 by Rishi
-**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 1135 passed · `make integrity` → 335 races, 0 conflicts · `make scenarios` → 6/6 · **Lint:** run `make lint` before pushing
+**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 1144 passed · `make integrity` → 335 races, 0 conflicts · `make scenarios` → 6/6 · **Lint:** run `make lint` before pushing
 
 ---
 
-## 🔴 NEWEST (Rishi, 2026-12-06 later): Docks page covers Gurugram too (D28), merged; not deployed
+## 🔴 NEWEST (Rishi, 2026-12-06 evening): planned shipments are booked by code (D29), merged; not deployed
+**Plan new shipment** on `/shipments` now books a dock at once: code runs the chat's own search for the planned ETA
+and books the first feasible slot through the guarded hold → confirm path (source PLANNER). No slot → the load is still
+created and a hand-off case opens on `/cases` (PERISHABLE_URGENT for reefer). A later delay goes through the driver
+chat and rebooks only after the driver's YES. A REEFER load lists only drivers whose carrier has a refrigerated truck
+for the weight (CAR002, CAR003). 1144 tests, lint clean, scenarios 6/6, integrity 335/0. **Not live:** deploy `main`
+together with D28. Demo: create DRV008/VEH008 ETA 14:30 → D1 15:00; DRV011/VEH005 reefer 18:30 → case on Cases.
+
+## 🔁 Earlier (Rishi, 2026-12-06 later): Docks page covers Gurugram too (D28), merged; not deployed
 `/docks` now has a **Jaipur / Gurugram switcher** in the banner (`/docks?facility=FAC-GGN-01`). Before this it only
 ever showed Jaipur. Each facility gets its own board, KPI tiles and Needs attention. `/api/board` now also returns
 `facilities`. Read-only change; capacity code untouched. 1135 tests, lint clean. **Not live yet:** the site runs
@@ -170,7 +178,7 @@ All six hand-ins are done (table below). Decision register D0–D18.
 |---|---|---|---|
 | 1a | Data audit | ✅ Done | [audit/findings.md](audit/findings.md): 30 findings (A01–A30), 13 clean checks (C01–C13), ladder L1–L7 |
 | 1b | Problem Definition Sheet | ✅ Done | [docs/problem-definition.md](docs/problem-definition.md), plus [discovery-script.md](docs/discovery-script.md) and [mentor-qa.md](docs/mentor-qa.md) |
-| 2 | Decision register | ✅ D0–D28 with evidence (D27 hand-offs started by code, escalated threads can return to the agent; D28 Docks facility switcher) | [docs/decision-register.md](docs/decision-register.md) |
+| 2 | Decision register | ✅ D0–D29 with evidence (D27 hand-offs started by code; D28 Docks facility switcher; D29 planned shipments booked by code) | [docs/decision-register.md](docs/decision-register.md) |
 | — | State model doc | ✅ Done | [docs/state-model.md](docs/state-model.md): claims, holds, thread states, what the driver sees |
 | 3 | Working prototype | 🔒 Live site down since the Fly trial ended (found 2026-12-02; needs a card on Aakash's account). Built and deployed with the D17 UI and D18 voice (mic tap or hold since 2026-11-29); live smoke tests passed 2026-11-24 | `src/setuhaul/`, https://setuhaul-fde-demo.fly.dev |
 | 4 | Scenario run | ✅ Offline 6/6; live model run 2 4/6 on outcomes, 0 safety failures | `eval/results/metrics.json`, `eval/results/demo-run{1,2}/` |
@@ -193,7 +201,7 @@ Claude orchestrates, running parallel agents in git worktrees, one per track.
 
 ## Next up
 
-**First:** deploy `main` for D28 (D27 is live since 12:00 IST, deployed by Aakash) with exactly 1 machine; then the five D27 live checks in the 2026-12-06 session log entry and the D28 check.
+**First:** deploy `main` for D28 + D29 (D27 is live since 12:00 IST, deployed by Aakash) with exactly 1 machine; then the five D27 live checks in the 2026-12-06 session log entry and the D28 check.
 
 Sat 28 Nov: code freeze 15:00, final checks, live smoke tests, warm-up, demo. Then revoke the token and change the passcode.
 The exact order is in the hand-off at the top.
@@ -246,6 +254,15 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 ```
 
 ## Session log
+
+### 2026-12-06 · Claude (Rishi's shift) · D29: planned shipments booked by code, reefer driver filter
+- Rishi's call (asked first): no slot → create + hand-off case; a delay → offer slots, driver says YES.
+- Tests first (10 failing), then `plan_booking.py` (new), `POST /api/shipments` → `booking`, form `reefer_capacity_kg`,
+  `shipments.js` driver filter + toast, `timeline.py` Code step and note, form copy. D25 tests updated where D29
+  changes them (creating now books one slot; the live flow rebooks at YES). 1144 passed, lint clean, scenarios 6/6,
+  integrity re-run 335 / 0 (recorded `eval/results/integrity.json` kept). Checked in headless Chrome: both timelines.
+- **Not deployed.** Live check after the deploy: create on `/shipments` → toast "booked D… HH:MM" → Docks shows it;
+  reefer at 18:30 → Cases has an URGENT case; reefer form lists only CAR002/CAR003 drivers.
 
 ### 2026-12-06 · Claude (Rishi's shift) · deck: D27 + D28, PowerPoint export
 - Slides artifact (public) updated: new slide 14 `lesson` (“I might be late” got a person: 3 causes, 3 fixes, D27);
