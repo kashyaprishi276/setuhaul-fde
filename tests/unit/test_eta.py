@@ -15,7 +15,7 @@ from setuhaul.contracts import (
     EtaUpdateView,
     ShipmentContext,
 )
-from setuhaul.domain.eta import anchor_hhmm, estimate_eta
+from setuhaul.domain.eta import anchor_hhmm, backend_estimate, estimate_eta
 
 pytestmark = pytest.mark.unit
 
@@ -149,3 +149,26 @@ def test_evening_hhmm_anchors_same_day_and_past_midnight_rolls_over():
 def test_bad_hhmm_rejected(bad):
     with pytest.raises(ValueError):
         anchor_hhmm(bad, SNAPSHOT_TS)
+
+
+# --------------------------------------------------------------------------- backend ETA (D27)
+
+
+def test_backend_eta_uses_the_latest_update_at_low_confidence():
+    # SHP1013: ETA008 declared 11:00 (MEDIUM on record); code searches from it, LOW.
+    e = backend_estimate(ctx(), None, upd("11:00", Confidence.MEDIUM), SNAPSHOT_TS, S)
+    assert e.confidence is Confidence.LOW and e.source is EtaSource.DRIVER_DECLARED
+    assert (e.earliest, e.latest) == (at("11:00"), at("11:30"))
+
+
+def test_backend_eta_falls_back_to_the_plan_at_low_confidence():
+    e = backend_estimate(ctx(latest=None, original="11:30"), None, None, SNAPSHOT_TS, S)
+    assert e.source is EtaSource.ORIGINAL_PLAN and e.confidence is Confidence.LOW
+    assert (e.earliest, e.latest) == (at("11:30"), at("12:00"))
+
+
+def test_backend_eta_is_never_earlier_than_now():
+    # The plan (10:00) is already past at 10:15: from now, LOW.
+    e = backend_estimate(ctx(latest=None), None, None, SNAPSHOT_TS, S)
+    assert e.earliest == SNAPSHOT_TS and e.latest == SNAPSHOT_TS + timedelta(minutes=30)
+    assert e.confidence is Confidence.LOW

@@ -41,6 +41,7 @@ from setuhaul.config import Settings
 from setuhaul.contracts import ConfirmOutcome, HoldOutcome, Reason, ThreadState, Verdict
 from setuhaul.db import transaction
 from setuhaul.domain.feasibility import APPROVAL_REASONS
+from setuhaul.domain.review import AGENT_ACTOR
 from setuhaul.log import bind, get_logger
 from setuhaul.web import cases
 from setuhaul.web import feasibility_view as views
@@ -477,6 +478,65 @@ def _book(
         )
     log.info("coordinator booked %s %s", fresh.dock_code, done.appointment_id)
     return Done("book", action_id, result)
+
+
+# --------------------------------------------------------------------------- the agent (D27)
+
+
+def agent_close(
+    conn: sqlite3.Connection, handoff_id: str, *, key: str, note: str, now: datetime
+) -> bool:
+    """Close an untaken case for the agent, the way /cases does: one BEGIN IMMEDIATE
+    transaction, a guarded take (`WHERE taken_by IS NULL`: a person who took it first keeps it),
+    TAKE and RESOLVE audit rows and a case_resolutions row (outcome OTHER) under AGENT_ACTOR.
+    True when the agent closed it (or had already, on a retry of the same key); False when a
+    person had it or it was already resolved, and then nothing is written. Called only by the
+    conversation loop after domain/review.handback said AGENT_CLOSE."""
+    take_key, resolve_key = f"agent:{key}:take", f"agent:{key}:resolve"
+    with transaction(conn):
+        done = conn.execute(
+            "SELECT 1 FROM case_actions WHERE idempotency_key = ?", (resolve_key,)
+        ).fetchone()
+        if done is not None:
+            return True
+        cur = conn.execute(
+            "UPDATE handoffs SET taken_by = ?, taken_at = ? WHERE handoff_id = ? "
+            "AND taken_by IS NULL AND NOT EXISTS "
+            "(SELECT 1 FROM case_resolutions r WHERE r.handoff_id = handoffs.handoff_id)",
+            (AGENT_ACTOR, _iso(now), handoff_id),
+        )
+        if cur.rowcount == 0:
+            return False
+        _record(
+            conn,
+            handoff_id=handoff_id,
+            reviewer=AGENT_ACTOR,
+            action="take",
+            payload={},
+            result={"taken_by": AGENT_ACTOR, "taken_at": _iso(now)},
+            key=take_key,
+            digest=_digest("take", handoff_id, AGENT_ACTOR, {}),
+            now=now,
+        )
+        body = {"outcome": "OTHER", "note": note}
+        action_id = _record(
+            conn,
+            handoff_id=handoff_id,
+            reviewer=AGENT_ACTOR,
+            action="resolve",
+            payload=body,
+            result={"outcome": "OTHER", "resolved_at": _iso(now)},
+            key=resolve_key,
+            digest=_digest("resolve", handoff_id, AGENT_ACTOR, body),
+            now=now,
+        )
+        conn.execute(
+            "INSERT INTO case_resolutions (handoff_id, outcome, note, resolved_by, resolved_at, "
+            "action_id) VALUES (?, 'OTHER', ?, ?, ?, ?)",
+            (handoff_id, note, AGENT_ACTOR, _iso(now), action_id),
+        )
+    log.info("case %s closed by the agent: %s", handoff_id, note)
+    return True
 
 
 # --------------------------------------------------------------------------- entry point

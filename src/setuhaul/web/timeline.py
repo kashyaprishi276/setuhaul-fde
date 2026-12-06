@@ -25,6 +25,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
+from setuhaul.domain import review
+
 TAGS = ("Driver", "AI", "Code", "Database", "Person")
 SOURCES = (
     "loop.turn_trace (idempotency msg:*), chat_messages, holds, slot_claims, appointments, "
@@ -274,6 +276,19 @@ def _one(result: Any) -> dict[str, Any]:
 
 def _verdict_text(step: dict[str, Any], trace: dict[str, Any], shipment_id: str) -> str:
     tool = step.get("tool", "?")
+    if tool == "reopen":  # D27: code decides who owns an escalated thread
+        res = step.get("result") or {}
+        if step.get("verdict") != "ran":
+            return f"Kept case {res.get('case')} with a person: {step.get('why', '')}."
+        if res.get("closed_by_agent"):
+            return (
+                f"Took the chat back from the queue: {step.get('why', '')}. Closed case "
+                f"{res.get('case')} as the agent (outcome OTHER), guarded and audited."
+            )
+        return f"Gave the chat back to the agent: {step.get('why', '')}."
+    if step.get("picked_by") == "code" and step.get("verdict") == "ran":
+        prefix = "Question limit, so code searched from the backend ETA (LOW). "
+        return prefix + _verdict_text({**step, "picked_by": "model"}, trace, shipment_id)
     if step.get("verdict") != "ran":
         return f"Refused {tool}: {step.get('why', 'not allowed')}."
     res = _one(step.get("result"))
@@ -644,19 +659,27 @@ def _turn_events(
     placed_handoffs = False
     for i, step in enumerate(trace.get("steps") or []):
         tool = step.get("tool", "?")
-        ev.append(
-            _Event(
-                ts=at,
-                tag="AI",
-                kind="tool_pick",
-                text=f"Picked the tool {tool}.",
-                source="conversation",
-                tool=tool,
-                rows=[f"idempotency msg:{key}"],
-                refs={turn_ref},
-                **kw,
+        by_code = step.get("picked_by") == "code"  # D27: reopen, question-limit search
+        if not by_code:
+            ev.append(
+                _Event(
+                    ts=at,
+                    tag="AI",
+                    kind="tool_pick",
+                    text=f"Picked the tool {tool}.",
+                    source="conversation",
+                    tool=tool,
+                    rows=[f"idempotency msg:{key}"],
+                    refs={turn_ref},
+                    **kw,
+                )
             )
-        )
+        if step.get("verdict") != "ran" or tool == "reopen":
+            rows: list[str] = []
+        elif by_code:
+            rows = [f"idempotency tool:{tool}:{key}:limit:{tool}"]
+        else:
+            rows = [f"idempotency tool:{tool}:{key}:{i}:{tool}"]
         ev.append(
             _Event(
                 ts=at,
@@ -665,9 +688,7 @@ def _turn_events(
                 text=_verdict_text(step, trace, r.shipment_id),
                 source="conversation",
                 tool=tool,
-                rows=[f"idempotency tool:{tool}:{key}:{i}:{tool}"]
-                if step.get("verdict") == "ran"
-                else [],
+                rows=rows,
                 refs={turn_ref},
                 **kw,
             )
@@ -920,6 +941,7 @@ def _case_events(
         for c in conn.execute("SELECT contact_id, contact_name FROM facility_contacts")
     }
     names["DESK"] = "Demo desk"
+    names[review.AGENT_ACTOR] = review.AGENT_NAME  # D27: the agent closed it, not a person
     by_id = {h["handoff_id"]: h for h in r.handoffs}
     marks = ",".join("?" * len(by_id))
     out: list[tuple[str, list[_Event]]] = []
@@ -1036,7 +1058,7 @@ def _case_events(
             continue
         person = _Event(
             ts=a["created_at"],
-            tag="Person",
+            tag="Code" if a["actor"] == review.AGENT_ACTOR else "Person",
             kind=f"case_{kind}",
             text=said,
             source="review",

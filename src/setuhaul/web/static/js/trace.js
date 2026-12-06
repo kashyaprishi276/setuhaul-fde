@@ -57,8 +57,9 @@
       c('known from DB', `<div class="tr-chips">${ship ? `<span class="chip db"><i>DB</i>${E(ship.shipment_id)}</span><span class="chip db"><i>DB</i>${E(ship.dock_type)}</span><span class="chip db"><i>DB</i>planned ${E(T.hhmm(ship.planned_eta))}</span>` : ''}<span class="chip code"><i>STATE</i>${E(tr.state_before)}</span></div>`);
       // 3. each tool: model picks, code runs or refuses
       for (const s of tr.steps || []) {
-        m('picked tool', `<span class="mono">${E(s.tool)}</span>`);
-        gap(2); gap(1);
+        // D27: some steps are code's own (reopen, the question-limit search): no model pick.
+        if (s.picked_by === 'code') gap(1);
+        else { m('picked tool', `<span class="mono">${E(s.tool)}</span>`); gap(2); gap(1); }
         if (s.verdict === 'refused') c('refused', `<span class="verd no">✕ REFUSED</span> ${E(s.why || '')}`);
         else c(E(s.tool), `<span class="mono">${E(RESULT(s.result))}</span>`);
       }

@@ -301,3 +301,68 @@ def test_results_dir_copy_is_read_not_written(working_db, tmp_path):
     analytics.integrity(working_db, SNAPSHOT_TS, S, results_dir=copy)
     analytics.overview(working_db, SNAPSHOT_TS, S, results_dir=copy)
     assert {p.name: p.stat().st_mtime_ns for p in Path(copy).iterdir()} == stamp
+
+
+# ------------------------------------------------------------- human review figures (D26, D27)
+
+
+def _case(conn, shipment_id: str, when) -> str:
+    from setuhaul import escalation
+    from setuhaul.contracts import EscalationReason
+
+    rec = escalation.escalate(
+        conn,
+        EscalationReason.NO_FEASIBLE_SLOT,
+        key=f"an:{shipment_id}",
+        clock=FixedClock(when),
+        thread_id=None,
+        ctx=repo.load_shipment_context(conn, shipment_id),
+        facts=None,
+        options_tried=[],
+        needs_approval=[],
+    )
+    return rec.handoff_id
+
+
+def test_cases_the_agent_closes_are_not_counted_as_human_reviews(working_db):
+    from datetime import timedelta
+
+    from setuhaul import casework
+    from setuhaul.web import cases
+
+    t0 = SNAPSHOT_TS
+    by_person = _case(working_db, "SHP1006", t0)
+    by_agent = _case(working_db, "SHP1013", t0)
+    later = FixedClock(t0 + timedelta(minutes=10))
+    casework.run(working_db, "take", by_person, "DESK", {}, "an-take-0001", later, S)
+    casework.run(
+        working_db,
+        "resolve",
+        by_person,
+        "DESK",
+        {"outcome": "DRIVER_WILL_CALL"},
+        "an-resolve-01",
+        FixedClock(t0 + timedelta(minutes=20)),
+        S,
+    )
+    assert casework.agent_close(
+        working_db,
+        by_agent,
+        key="an-agent",
+        note="driver sent new details",
+        now=t0 + timedelta(minutes=2),
+    )
+
+    ov = analytics.overview(working_db, t0 + timedelta(minutes=30), S, results_dir=RESULTS)
+    assert m(ov, "review_resolved")["value"] == 1
+    assert m(ov, "review_open")["value"] == 0
+    assert m(ov, "review_pickup_min")["value"] == 10 and m(ov, "review_pickup_min")["cases"] == 1
+    assert m(ov, "review_resolve_min")["value"] == 20
+    assert m(ov, "review_resolve_min")["cases"] == 1
+    assert m(ov, "review_agent_closed")["value"] == 1
+    assert {o["outcome"] for o in ov["series"]["review_outcomes"]} == {"DRIVER_WILL_CALL"}
+
+    q = cases.queue(working_db, t0 + timedelta(minutes=30), tab="resolved")
+    assert q["kpis"]["picked_up"] == 1 and q["kpis"]["median_pickup_min"] == 10
+    agent_row = next(c for c in q["cases"] if c["handoff_id"] == by_agent)
+    assert agent_row["resolution"]["resolved_by_name"] == "the SetuHaul agent"

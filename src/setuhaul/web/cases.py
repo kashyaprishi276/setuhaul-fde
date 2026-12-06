@@ -83,7 +83,13 @@ def reviewers(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 
 
 def reviewer_names(conn: sqlite3.Connection) -> dict[str, str]:
-    return {r["id"]: r["name"] for r in reviewers(conn)}
+    return {r["id"]: r["name"] for r in reviewers(conn) if r["id"] != review.AGENT_ACTOR}
+
+
+def display_names(conn: sqlite3.Connection) -> dict[str, str]:
+    """Reviewer names plus the agent (D27), for showing who took or resolved a case. Display
+    only: acting on a case checks reviewer_names, which never contains the agent."""
+    return {**reviewer_names(conn), review.AGENT_ACTOR: review.AGENT_NAME}
 
 
 def check_reviewer(conn: sqlite3.Connection, reviewer: str | None) -> str | None:
@@ -100,7 +106,8 @@ def check_reviewer(conn: sqlite3.Connection, reviewer: str | None) -> str | None
 def _first_takes(conn: sqlite3.Connection) -> dict[str, datetime]:
     first: dict[str, datetime] = {}
     for hid, at in conn.execute(
-        "SELECT handoff_id, created_at FROM case_actions WHERE action = 'TAKE'"
+        "SELECT handoff_id, created_at FROM case_actions WHERE action = 'TAKE' AND actor <> ?",
+        (review.AGENT_ACTOR,),  # D27: the agent's takes are not a person's pickup time
     ):
         t = datetime.fromisoformat(at)
         if hid not in first or t < first[hid]:
@@ -154,7 +161,7 @@ def _row(r: sqlite3.Row, now: datetime, names: dict[str, str]) -> dict[str, Any]
 
 
 def _all_rows(conn: sqlite3.Connection, now: datetime) -> list[dict[str, Any]]:
-    names = reviewer_names(conn)
+    names = display_names(conn)
     rows = [_row(r, now, names) for r in conn.execute(_QUEUE_SQL)]
     rows.sort(
         key=lambda c: review.queue_key(
@@ -229,7 +236,7 @@ def count(conn: sqlite3.Connection) -> dict[str, int]:
 def case_row(conn: sqlite3.Connection, handoff_id: str, now: datetime) -> dict[str, Any] | None:
     """One queue row (as /api/cases lists it), or None for an unknown hand-off."""
     r = conn.execute(_QUEUE_SQL + " WHERE h.handoff_id = ?", (handoff_id,)).fetchone()
-    return _row(r, now, reviewer_names(conn)) if r is not None else None
+    return _row(r, now, display_names(conn)) if r is not None else None
 
 
 def coordinator_messages(
@@ -462,7 +469,7 @@ def case_view(
     r = conn.execute(_QUEUE_SQL + " WHERE h.handoff_id = ?", (handoff_id,)).fetchone()
     if r is None:
         raise KeyError(handoff_id)
-    names = reviewer_names(conn)
+    names = display_names(conn)
     row = _row(r, now, names)
     raw = conn.execute(
         "SELECT record_json FROM handoffs WHERE handoff_id = ?", (handoff_id,)

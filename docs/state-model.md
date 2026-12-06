@@ -75,10 +75,12 @@ doesn't allow, and logs the attempt.
 
 ```
 NEW ──identify──► IDENTIFIED ──search──► OPTIONS_SHOWN ──hold──► HELD ──confirm──► CONFIRMED
- │                    │                      │  ▲                 │                    │
- │                    │                      │  └─expired/taken───┘                    │
- └──────────── any state: no safe outcome ─────────────────────────► ESCALATED         ▼
-                                                                                     CLOSED
+ ▲ │                ▲ │                      │  ▲                 │                    │
+ │ │                │ │                      │  └─expired/taken───┘                    │
+ │ └──────────── any state: no safe outcome (code) ────────────────► ESCALATED         ▼
+ │                  │                                                  │             CLOSED
+ └──────────────────┴──── reopen (code, D27): new details from the driver ┘
+                          → IDENTIFIED if the shipment is known, else NEW
 ```
 
 | State | Allowed tools | Leaves when |
@@ -88,7 +90,37 @@ NEW ──identify──► IDENTIFIED ──search──► OPTIONS_SHOWN ─�
 | `OPTIONS_SHOWN` | `search_options`, `hold_option`, `check_status`, `escalate`, `propose_sequence` | the driver picks one (→ hold) or asks again |
 | `HELD` | `confirm_hold`, `release_hold`, `search_options`, `escalate` | the driver confirms, declines or switches, or the hold expires |
 | `CONFIRMED` | `check_status`, `search_options` | a new delay reopens the search |
-| `ESCALATED` | `check_status` | a coordinator takes the case |
+| `ESCALATED` | `check_status` | a coordinator books (→ `CONFIRMED`), or code reopens it (D27, below) |
+
+**Reopen: from ESCALATED back to the agent (D27).** Code, never the model, decides it, and only
+when the driver's message brings new details (an arrival time, a delay, a time window, a shipment
+reference, or a delay/options request). It reads the thread's **latest** case
+(`domain/review.handback`):
+
+| Latest case | Result |
+|---|---|
+| resolved on `/cases`, any outcome but `CANCELLED_LOAD` | back to the agent; the agent writes nothing to the case |
+| resolved `CANCELLED_LOAD` | stays `ESCALATED` |
+| nobody has taken it, reason `NO_FEASIBLE_SLOT`, `SHIPMENT_UNRESOLVED` or `LLM_FAILURE` | the agent closes it as `/cases` does (`casework.agent_close`: one `BEGIN IMMEDIATE`, guarded `UPDATE handoffs … WHERE taken_by IS NULL`, TAKE and RESOLVE rows in `case_actions`, outcome `OTHER`, actor `setuhaul-agent`), then back to the agent. If a person took it first, it stays theirs |
+| taken by a person, or reason `SAFETY`, `DRIVER_REQUEST`, `NEEDS_APPROVAL`, `PERISHABLE_URGENT`, `CONTRADICTORY_DATA` | stays `ESCALATED` |
+
+Back to the agent means `IDENTIFIED` (shipment known) or `NEW`, with no options, hold or
+candidates and the question count reset; the turn then runs as normal. The turn trace shows the
+step as `reopen`, picked and decided by code. `setuhaul-agent` is never a reviewer id, so no person
+can act as it; its closures are not counted as human reviews on `/analytics`.
+
+**Who starts a hand-off (D27).** The model may escalate only as `DRIVER_REQUEST`, `SAFETY` or
+`CONTRADICTORY_DATA`; code refuses any other reason. `NO_FEASIBLE_SLOT`, `NEEDS_APPROVAL`,
+`PERISHABLE_URGENT` come only from a real search, `SHIPMENT_UNRESOLVED` from identification or the
+question limit, `LLM_FAILURE` from a failed model call.
+
+**Question limit (D12, D27).** After the third clarifying question in a row: shipment unknown →
+`SHIPMENT_UNRESOLVED`. Shipment known, thread `IDENTIFIED`, a delay reported, and nothing only the
+driver can answer (an unfixed breakdown) → code runs `search_options` from the backend ETA (latest
+ETA update or plan, never before now, LOW confidence); options are shown with a line saying they
+are based on the planned arrival and asking for the driver's time; nothing found → the usual
+search hand-off (`NO_FEASIBLE_SLOT`, or `NEEDS_APPROVAL` / `PERISHABLE_URGENT`). Otherwise the
+driver is asked again, and the turn cap ends the chat.
 
 **The facility scheduler (decision 8).** `propose_sequence` re-sequences every live truck at the
 facility and **only proposes**: it never holds or books, and the thread state does not move. When
@@ -111,6 +143,7 @@ The reply check fails the turn if the text contains a time or dock code that cod
 | Confirmed | "Booked: Dock D4. Reach the gate by 11:50. Unloading starts 12:00." |
 | Taken by another truck | "Sorry, D4 12:00 was just booked by another truck. Next free: …" (decision 11) |
 | No longer feasible | "D4 12:00 can't work any more: *reason in plain words*. Next free: …" |
+| Options without a time from the driver (question limit, D27) | the numbered options, then "These slots are based on your planned arrival. What time will you reach the gate?" |
 | Escalated | "I can't find a safe slot. *Name/role* at the facility has your case and will call you." Or, if nobody is reachable: "Our operations team has your case, marked urgent." |
 
 ## 5. Escalation records (`handoffs`)

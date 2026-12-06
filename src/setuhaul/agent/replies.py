@@ -128,6 +128,20 @@ def _options_lines(options: list[dict[str, Any]]) -> str:
     )
 
 
+_PLANNED_NOTE = {
+    "en": "These slots are based on your planned arrival. What time will you reach the gate?",
+    "hi": "ये स्लॉट आपके तय पहुँचने के समय पर आधारित हैं। आप गेट पर कितने बजे पहुँचेंगे?",
+    "hinglish": "Ye slots aapke planned arrival ke hisaab se hain. Aap gate par kitne baje "
+    "pahunchoge?",
+}
+
+
+def planned_arrival_note(language: str) -> str:
+    """Code's line under options searched without a time from the driver (D27): they are based
+    on the planned arrival, and the driver is asked for theirs. No time or dock in it."""
+    return _PLANNED_NOTE.get(language, _PLANNED_NOTE["en"])
+
+
 def template(content: dict[str, Any], language: str) -> str:
     """Deterministic English reply for every kind. Used when the LLM is unavailable or its
     wording fails the check twice; always passes `check` with `required_facts(content)`."""

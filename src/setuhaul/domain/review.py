@@ -166,3 +166,49 @@ def case_status(taken_by: str | None, resolved: bool) -> Status:
     if resolved:
         return "RESOLVED"
     return "TAKEN" if taken_by else "OPEN"
+
+
+# --------------------------------------------------------------------------- hand-back (D27)
+
+# The agent's identity on /cases when it closes a case itself. Never a facility contact id or
+# DESK, so no reviewer can act as it (casework.run accepts only web.cases.reviewers()).
+AGENT_ACTOR = "setuhaul-agent"
+AGENT_NAME = "the SetuHaul agent"
+
+# Reasons a new arrival time or shipment reference from the driver can change: an untaken case
+# with one of these goes back to the agent. Every other reason needs a person (D27).
+AGENT_CLOSE_REASONS = frozenset({"NO_FEASIBLE_SLOT", "SHIPMENT_UNRESOLVED", "LLM_FAILURE"})
+
+Handback = Literal["RETURN", "AGENT_CLOSE", "STAY"]
+
+
+@dataclass(frozen=True)
+class HandbackDecision:
+    verdict: Handback
+    why: str
+
+
+def handback(
+    reason_code: str | None, taken_by: str | None, outcome: str | None
+) -> HandbackDecision:
+    """Who owns an escalated thread once the driver sends new details, from its latest case.
+
+    RETURN       the case was resolved on /cases (any outcome but CANCELLED_LOAD): the thread goes
+                 back to the agent, which writes nothing to the case
+    AGENT_CLOSE  nobody has taken it and a new time can change its reason: the agent closes it
+                 (guarded, audited) and takes the thread back
+    STAY         a person has it, the load was cancelled, or the reason needs a person
+    """
+    if reason_code is None:
+        return HandbackDecision("STAY", "no case on record for this thread")
+    if outcome is not None:
+        if outcome == "CANCELLED_LOAD":
+            return HandbackDecision("STAY", "the case was resolved as CANCELLED_LOAD")
+        return HandbackDecision("RETURN", f"the case was resolved on /cases ({outcome})")
+    if taken_by is not None:
+        return HandbackDecision("STAY", "a person has taken the case")
+    if reason_code in AGENT_CLOSE_REASONS:
+        return HandbackDecision(
+            "AGENT_CLOSE", f"nobody has taken the case and a new time can change {reason_code}"
+        )
+    return HandbackDecision("STAY", f"{reason_code} needs a person")

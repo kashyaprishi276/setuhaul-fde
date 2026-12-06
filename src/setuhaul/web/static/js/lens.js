@@ -45,7 +45,13 @@
     if (!tr) return [{ s: 'Trace not available from this server.', e: state || '' }];
     const out = [];
     for (const st of tr.steps || []) {
-      if (st.verdict === 'refused') out.push({ s: `Code refused the model's pick ${st.tool}: ${st.why || 'not allowed'}`, e: 'refused', cls: 'no' });
+      // D27: code's own steps. Reopen decides who owns an escalated chat.
+      if (st.tool === 'reopen') {
+        const r = st.result || {};
+        if (st.verdict === 'refused') out.push({ s: `Code kept the case with a person: ${st.why || ''}`, e: `reopen refused · ${r.case || ''}`, cls: 'esc' });
+        else out.push({ s: r.closed_by_agent ? `Code closed case ${r.case} and took the chat back: ${st.why || ''}` : `Code gave the chat back to the agent: ${st.why || ''}`, e: `reopen · ${r.case || ''}`, cls: 'ok' });
+      } else if (st.picked_by === 'code' && st.verdict === 'ran') out.push({ s: 'Question limit: code searched from the planned arrival (low confidence).', e: `${st.tool} · picked by code`, cls: '' });
+      else if (st.verdict === 'refused') out.push({ s: `Code refused the model's pick ${st.tool}: ${st.why || 'not allowed'}`, e: 'refused', cls: 'no' });
     }
     if (tr.lost) out.push({ s: `Code refused hold: ${LOST[tr.lost.result] || tr.lost.reason}`, e: tr.lost.result || 'not booked', sub: 're-checked at commit', cls: 'no', lost: true });
     const o = tr.outcome || {};

@@ -21,7 +21,13 @@ driver). Guidance:
   less than a clear yes.
 - The driver declined a held slot: call release_hold.
 - The driver only asked a question about their slot: call check_status.
-- The driver asked for a person, or nothing safe can be done: call escalate.
+- Call escalate only when the driver asked for a person (DRIVER_REQUEST), reported a safety
+  issue (SAFETY), or said something that contradicts the records (CONTRADICTORY_DATA). Never
+  escalate for capacity: "no feasible slot", "approval needed", a perishable load, an unknown
+  shipment or a failure are handed off by code after a real search or check, and any other
+  reason you give is refused. A vague delay ("I might be late") is never a reason to escalate:
+  with a shipment known, call search_options if there is a time or delay, else call no tool so
+  the driver is asked.
 - When the last tool result already answers the driver, call no tool.
 Never ask the driver for something already in the context (shipment, dock type, weight, slot).
 """
@@ -46,6 +52,8 @@ Rules:
   Latin letters. Times and dock codes stay as digits and codes in every language.
 - Never promise anything that is not in `content`. If kind is "clarify", ask one clear question
   for what is missing.
+- If `content` has eta_basis "planned_arrival", code adds a line after your message saying the
+  slots are based on the planned arrival and asking for the arrival time: do not write it.
 - Output only the message text.
 """
 
@@ -93,20 +101,16 @@ TOOL_SPECS: dict[str, dict[str, Any]] = {
         "input_schema": _schema({}),
     },
     "escalate": {
-        "description": "Hand the case to a person with a full record.",
+        "description": (
+            "Hand the case to a person with a full record. Only for a driver who asked for a "
+            "person, a safety issue, or a message that contradicts the records."
+        ),
         "input_schema": _schema(
             {
                 "reason": {
                     "type": "string",
-                    "enum": [
-                        "NO_FEASIBLE_SLOT",
-                        "NEEDS_APPROVAL",
-                        "PERISHABLE_URGENT",
-                        "CONTRADICTORY_DATA",
-                        "SHIPMENT_UNRESOLVED",
-                        "SAFETY",
-                        "DRIVER_REQUEST",
-                    ],
+                    # D27: only the model's own reasons; code refuses any other.
+                    "enum": ["DRIVER_REQUEST", "SAFETY", "CONTRADICTORY_DATA"],
                 }
             }
         ),

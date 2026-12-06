@@ -4,12 +4,20 @@ Per message (docs/state-model.md §3–4):
   1. Idempotency: the same external_message_id, or the same driver + normalised text within
      10 minutes (A20: a repeat under a new id, even in a new thread), returns the stored reply.
   2. The LLM extracts facts (structured, merged with earlier turns).
-  3. Code-owned triggers first: safety → SAFETY, "talk to a person" → DRIVER_REQUEST.
+  3. Code-owned triggers first: safety → SAFETY, "talk to a person" → DRIVER_REQUEST. An
+     escalated thread that gets new details (a time, a delay, a shipment reference, a delay or
+     options request) may go back to the agent: code decides from its latest case (D27,
+     domain/review.handback), and closes an untaken NO_FEASIBLE_SLOT / SHIPMENT_UNRESOLVED /
+     LLM_FAILURE case itself, guarded and audited as /cases does.
   4. Up to MAX_STEPS tool steps: the LLM picks one tool; code refuses anything the thread state
      does not allow or the driver has not asked for (no hold without a pick, no booking without a
-     yes), fills every ID from thread state, runs the tool, moves the state.
+     yes, no escalation for a reason only code may give), fills every ID from thread state, runs
+     the tool, moves the state.
   5. Code builds the reply content; the LLM words it; the D8 check rejects missing or invented
      docks/times (one re-word, then the deterministic template).
+  6. Question limit (D12, D27): after the third clarifying question, code searches from the
+     backend ETA (LOW) when the shipment is known and the driver reported a delay; an unknown
+     shipment escalates SHIPMENT_UNRESOLVED; anything else (e.g. an unfixed breakdown) is asked.
 """
 
 from __future__ import annotations
@@ -22,7 +30,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from setuhaul import repo, tools
+from setuhaul import casework, repo, tools
 from setuhaul.agent import extraction, replies
 from setuhaul.agent import state as states
 from setuhaul.agent.errors import LLMFailure
@@ -42,15 +50,27 @@ from setuhaul.contracts import (
     ToolChoice,
 )
 from setuhaul.db import transaction
+from setuhaul.domain import review
 from setuhaul.escalation import recipient_label
 from setuhaul.log import bind, get_logger
 
 log = get_logger(__name__)
 
 MAX_STEPS = 4
-MAX_CLARIFICATIONS = 2  # a third unanswered question escalates (decision 12)
+MAX_CLARIFICATIONS = 2  # the third question in a row hits the limit (decision 12, D27)
 DUPLICATE_WINDOW_MIN = 10
-AGENT_REF = "setuhaul-agent"
+AGENT_REF = review.AGENT_ACTOR  # "setuhaul-agent": chat sender and /cases actor (D27)
+
+# The only hand-offs the model may start (D27). No feasible slot, approval needed, perishable,
+# unidentified shipment and LLM failure come only from code, after a real search or check.
+MODEL_ESCALATION_REASONS = frozenset(
+    {
+        EscalationReason.DRIVER_REQUEST.value,
+        EscalationReason.SAFETY.value,
+        EscalationReason.CONTRADICTORY_DATA.value,
+    }
+)
+DELAY_INTENTS = ("REPORT_DELAY", "ASK_OPTIONS")
 
 
 # --------------------------------------------------------------------------- state
@@ -70,6 +90,7 @@ class _Thread:
     language: str = "en"
     clarifications: int = 0
     turns: int = 0
+    delay_reported: bool = False  # some turn reported a delay or asked for options (D27)
 
 
 @dataclass
@@ -91,6 +112,7 @@ class _Turn:
     steps: list[dict[str, Any]] = field(default_factory=list)
     lost_outcome: str | None = None
     reply_check: dict[str, Any] = field(default_factory=dict)
+    backend_eta: bool = False  # options searched from the plan, without a time from the driver
 
 
 def _hhmm(dt: datetime | None) -> str:
@@ -194,6 +216,7 @@ def _load(conn: sqlite3.Connection, thread_id: str, driver_id: str) -> _Thread:
         language=r["language"],
         clarifications=r["clarification_count"],
         turns=r["turn_count"],
+        delay_reported=bool(extra.get("delay_reported", False)),
     )
     return th
 
@@ -221,6 +244,7 @@ def _save(
         "facts": th.facts.model_dump(mode="json") if th.facts else None,
         "candidates": th.candidates,
         "held": th.held.model_dump(mode="json") if th.held else None,
+        "delay_reported": th.delay_reported,
     }
     with transaction(conn):
         conn.execute(
@@ -324,6 +348,14 @@ def _guard(choice: ToolChoice, th: _Thread) -> str | None:
             return "the driver has not said yes (a hold is not a booking)"
     if action == "release_hold" and th.hold_id is None:
         return "nothing is held"
+    if action == "escalate":
+        raw = choice.arguments.get("reason")
+        if raw not in MODEL_ESCALATION_REASONS:
+            return (
+                f"the model may not escalate as {raw!r}: only a driver request, a safety issue "
+                "or contradictory records; capacity, approval, perishable, unidentified-shipment "
+                "and LLM-failure hand-offs come from code after a real search or check"
+            )
     return None
 
 
@@ -334,6 +366,50 @@ _LOST_REASON = {
     ConfirmOutcome.NO_LONGER_FEASIBLE: "it no longer works for your truck",
     ConfirmOutcome.NOT_FOUND: "the hold is no longer active",
 }
+
+
+def _search(
+    tctx: tools.ToolContext, th: _Thread, turn: _Turn, key: str, *, backend_eta: bool = False
+) -> bool:
+    """Search, then show the options or (nothing FEASIBLE) hand off with the reason code finds:
+    PERISHABLE_URGENT for a reefer, NEEDS_APPROVAL, else NO_FEASIBLE_SLOT. Always True."""
+    facts = th.facts or DriverFacts()
+    now = tctx.clock.now()
+    shipment = th.shipment_id or ""
+    out = tools.search_options(
+        tctx,
+        tools.SearchInput(
+            shipment_id=shipment,
+            facts=th.facts,
+            latest_finish=extraction.to_local_datetime(facts.latest_finish, now),
+            earliest_wanted=extraction.to_local_datetime(facts.earliest_wanted, now),
+            backend_eta=backend_eta,
+        ),
+        key=key,
+    )
+    turn.searched = True
+    turn.events.append(
+        {
+            "tool": "search_options",
+            "options": len(out.options),
+            "needs_approval": len(out.needs_approval),
+        }
+    )
+    if out.options:
+        th.options = list(out.options)
+        th.state = ThreadState.OPTIONS_SHOWN
+        th.clarifications = 0
+        return True
+    th.options = []
+    sc = repo.load_shipment_context(tctx.conn, shipment)
+    if sc is not None and sc.temperature_control_required:
+        reason = EscalationReason.PERISHABLE_URGENT
+    elif out.needs_approval:
+        reason = EscalationReason.NEEDS_APPROVAL
+    else:
+        reason = EscalationReason.NO_FEASIBLE_SLOT
+    _escalate(tctx, th, turn, reason, needs_approval=out.needs_approval)
+    return True
 
 
 def _execute(
@@ -396,35 +472,7 @@ def _execute(
         return False
 
     if action == "search_options":
-        out = tools.search_options(
-            tctx,
-            tools.SearchInput(
-                shipment_id=shipment,
-                facts=th.facts,
-                latest_finish=extraction.to_local_datetime(facts.latest_finish, now),
-                earliest_wanted=extraction.to_local_datetime(facts.earliest_wanted, now),
-            ),
-            key=key,
-        )
-        turn.searched = True
-        turn.events.append(
-            {"tool": action, "options": len(out.options), "needs_approval": len(out.needs_approval)}
-        )
-        if out.options:
-            th.options = list(out.options)
-            th.state = ThreadState.OPTIONS_SHOWN
-            th.clarifications = 0
-            return True
-        th.options = []
-        sc = repo.load_shipment_context(tctx.conn, shipment)
-        if sc is not None and sc.temperature_control_required:
-            reason = EscalationReason.PERISHABLE_URGENT
-        elif out.needs_approval:
-            reason = EscalationReason.NEEDS_APPROVAL
-        else:
-            reason = EscalationReason.NO_FEASIBLE_SLOT
-        _escalate(tctx, th, turn, reason, needs_approval=out.needs_approval)
-        return True
+        return _search(tctx, th, turn, key)
 
     if action == "hold_option":
         n = choice.arguments.get("option") or facts.chosen_option
@@ -477,13 +525,8 @@ def _execute(
         turn.events.append({"tool": action, "status": out.current_status})
         return True
 
-    if action == "escalate":
-        raw = choice.arguments.get("reason")
-        try:
-            reason = EscalationReason(str(raw))
-        except ValueError:
-            reason = EscalationReason.DRIVER_REQUEST
-        _escalate(tctx, th, turn, reason)
+    if action == "escalate":  # _guard allowed only MODEL_ESCALATION_REASONS
+        _escalate(tctx, th, turn, EscalationReason(str(choice.arguments.get("reason"))))
         return True
 
     if action == "propose_sequence":  # decision 8: proposes only, the state does not move
@@ -571,6 +614,124 @@ def _run_steps(llm: LLMClient, tctx: tools.ToolContext, th: _Thread, turn: _Turn
             log.warning("tool error %s: %s", choice.action, exc)
 
 
+# --------------------------------------------------------------------------- code-owned steps (D27)
+
+
+def _new_details(new: DriverFacts) -> bool:
+    """This message tells code something a new search could use."""
+    return (
+        new.eta_time is not None
+        or new.eta_window is not None
+        or new.delay_minutes is not None
+        or new.shipment_hint is not None
+        or new.intent in DELAY_INTENTS
+    )
+
+
+def _details_note(new: DriverFacts) -> str:
+    said = []
+    if new.eta_time:
+        said.append(f"arrival {new.eta_time}")
+    if new.eta_window:
+        said.append(f"window {new.eta_window[0]}-{new.eta_window[1]}")
+    if new.delay_minutes is not None:
+        said.append(f"late by {new.delay_minutes} min")
+    if new.shipment_hint:
+        said.append(f"shipment {new.shipment_hint}")
+    if not said:
+        said.append(new.intent.lower().replace("_", " "))
+    return (
+        "Driver sent new details in the chat (" + ", ".join(said) + "); "
+        "the agent took the conversation back and searched again."
+    )
+
+
+def _reopen(
+    conn: sqlite3.Connection, th: _Thread, turn: _Turn, new: DriverFacts, now: datetime
+) -> None:
+    """An escalated thread got new details: code decides from its latest case whether the agent
+    takes the thread back (domain/review.handback). Recorded as a code step in the trace."""
+    row = conn.execute(
+        "SELECT h.handoff_id, h.reason_code, h.taken_by, r.outcome FROM handoffs h "
+        "LEFT JOIN case_resolutions r ON r.handoff_id = h.handoff_id WHERE h.thread_id = ? "
+        "ORDER BY julianday(h.created_at) DESC, h.rowid DESC LIMIT 1",
+        (th.thread_id,),
+    ).fetchone()
+    decision = review.handback(
+        row["reason_code"] if row else None,
+        row["taken_by"] if row else None,
+        row["outcome"] if row else None,
+    )
+    result: dict[str, Any] = {
+        "case": row["handoff_id"] if row else None,
+        "reason_code": row["reason_code"] if row else None,
+        "decision": decision.verdict,
+        "closed_by_agent": False,
+    }
+    step: dict[str, Any] = {"tool": "reopen", "picked_by": "code", "decided_by": "code"}
+    turn.steps.append(step)
+    if decision.verdict == "AGENT_CLOSE" and row is not None:
+        closed = casework.agent_close(
+            conn, row["handoff_id"], key=turn.key, note=_details_note(new), now=now
+        )
+        if not closed:
+            step |= {"verdict": "refused", "why": "a person took the case first", "result": result}
+            log.info("reopen refused: %s was taken first", row["handoff_id"])
+            return
+        result["closed_by_agent"] = True
+    elif decision.verdict == "STAY":
+        step |= {"verdict": "refused", "why": decision.why, "result": result}
+        log.info("reopen refused: %s", decision.why)
+        return
+    th.state = ThreadState.IDENTIFIED if th.shipment_id else ThreadState.NEW
+    th.options, th.candidates = [], []
+    th.hold_id, th.held = None, None
+    th.clarifications = 0
+    step |= {"verdict": "ran", "why": decision.why, "result": result}
+    turn.events.append({"tool": "reopen", **result})
+    log.info("thread back with the agent: %s", decision.why)
+
+
+def _driver_gave_time(facts: DriverFacts | None) -> bool:
+    return facts is not None and (
+        facts.eta_time is not None
+        or facts.eta_window is not None
+        or facts.delay_minutes is not None
+    )
+
+
+def _question_limit(tctx: tools.ToolContext, th: _Thread, turn: _Turn) -> None:
+    """The third clarifying question in a row (D12, D27). Code, never the model, decides:
+    shipment unknown → SHIPMENT_UNRESOLVED; shipment known, a delay reported and nothing that
+    only the driver can answer (an unfixed breakdown) → search from the backend ETA, LOW; else
+    the driver is asked again (the turn cap still ends the chat)."""
+    if th.shipment_id is None:
+        _escalate(tctx, th, turn, EscalationReason.SHIPMENT_UNRESOLVED)
+        return
+    if th.state is not ThreadState.IDENTIFIED or not th.delay_reported:
+        return
+    if _guard(ToolChoice(action="search_options", arguments={}), th) is not None:
+        return
+    step: dict[str, Any] = {
+        "tool": "search_options",
+        "picked_by": "code",
+        "decided_by": "code",
+        "why": "question limit: the shipment is known and the driver reported a delay, so code "
+        "searches from the backend ETA (latest update or plan, never before now, LOW)",
+    }
+    turn.steps.append(step)
+    n_events = len(turn.events)
+    try:
+        _search(tctx, th, turn, f"{turn.key}:limit:search_options", backend_eta=True)
+    except tools.ToolError as exc:
+        step |= {"verdict": "refused", "why": str(exc)}
+        return
+    turn.backend_eta = not _driver_gave_time(th.facts)
+    results = [{k: v for k, v in e.items() if k != "tool"} for e in turn.events[n_events:]]
+    step["verdict"] = "ran"
+    step["result"] = results[0] if len(results) == 1 else results
+
+
 # --------------------------------------------------------------------------- reply
 
 
@@ -630,7 +791,10 @@ def _compose(conn: sqlite3.Connection, th: _Thread, turn: _Turn) -> dict[str, An
             content["options"] = _option_rows(th.options)
         return content
     if (turn.searched or turn.released) and th.options:
-        return {"kind": "options", "options": _option_rows(th.options)}
+        content = {"kind": "options", "options": _option_rows(th.options)}
+        if turn.backend_eta:
+            content["eta_basis"] = "planned_arrival"  # code appends the note (D27)
+        return content
     if turn.ambiguous:
         return {"kind": "ask_shipment", "candidates": th.candidates}
     if turn.status is not None:
@@ -843,25 +1007,30 @@ def handle_message(
             if new is not None:
                 th.facts = extraction.merge(th.facts, new)
                 th.language = new.language
+                if new.intent in DELAY_INTENTS or _driver_gave_time(new):
+                    th.delay_reported = True
                 if new.safety_concern:
                     _escalate(tctx, th, turn, EscalationReason.SAFETY)
                 elif new.intent == "TALK_TO_PERSON" and th.state is not ThreadState.ESCALATED:
                     _escalate(tctx, th, turn, EscalationReason.DRIVER_REQUEST)
                 else:
+                    if (
+                        th.state is ThreadState.ESCALATED
+                        and new.intent != "TALK_TO_PERSON"
+                        and _new_details(new)
+                    ):
+                        _reopen(conn, th, turn, new, now)
                     _run_steps(llm, tctx, th, turn)
 
             content = _compose(conn, th, turn)
             if content["kind"] in ("clarify", "ask_shipment"):
                 th.clarifications += 1
                 if th.clarifications > MAX_CLARIFICATIONS:
-                    reason = (
-                        EscalationReason.SHIPMENT_UNRESOLVED
-                        if th.shipment_id is None
-                        else EscalationReason.LLM_FAILURE
-                    )
-                    _escalate(tctx, th, turn, reason)
+                    _question_limit(tctx, th, turn)
                     content = _compose(conn, th, turn)
             reply = _word(llm, th, content, now, turn)
+            if content.get("eta_basis") == "planned_arrival":
+                reply += "\n" + replies.planned_arrival_note(th.language)
             with transaction(conn):
                 conn.execute(
                     "UPDATE chat_messages SET parsed_intent = ?, extracted_eta_ts = ? "

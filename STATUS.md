@@ -2,12 +2,33 @@
 
 The shared progress log for this repo. Read it before you start, and update it before you push.
 
-**Last updated:** 2026-12-02 by Rishi
-**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 1080 passed · `make integrity` → 335 races, 0 conflicts · `make scenarios` → 6/6 · **Lint:** run `make lint` before pushing
+**Last updated:** 2026-12-06 by Rishi
+**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 1132 passed · `make integrity` → 335 races, 0 conflicts · `make scenarios` → 6/6 · **Lint:** run `make lint` before pushing
 
 ---
 
-## 🔴 NEWEST (Rishi, 2026-12-02): live site DOWN, Fly trial ended (action: Aakash)
+## 🔴 NEWEST (Rishi, 2026-12-06): "I might be late" no longer hands off (D27), merged; deploy blocked on Fly
+**Bug (live demo):** a vague delay ("I might be late") got "a person has your case" instead of slots. The capacity
+layer was fine (options for every inbound Jaipur shipment in the day except SHP1015, which is meant to escalate).
+Three causes in `agent/loop.py`, each fixed test-first (`tests/conversation/test_loop_handback.py`):
+1. **The model could escalate as NO_FEASIBLE_SLOT without searching.** Now it may escalate only as DRIVER_REQUEST,
+   SAFETY or CONTRADICTORY_DATA; code refuses and logs any other reason (prompt and tool enum updated).
+2. **An escalated web thread never went back to the agent.** Now new details from the driver (a time, a delay, a
+   window, a shipment reference, a delay/options request) reopen it **when code says so** (`domain/review.handback`):
+   a case resolved on `/cases` (any outcome but CANCELLED_LOAD) → back to the agent, nothing written to the case; an
+   untaken NO_FEASIBLE_SLOT / SHIPMENT_UNRESOLVED / LLM_FAILURE case → the agent closes it like `/cases` does
+   (`casework.agent_close`, guarded, TAKE + RESOLVE audit rows, outcome OTHER, actor `setuhaul-agent`, never a
+   reviewer). Everything else stays with the person. Trace step `reopen`, picked and decided by code; `/analytics`
+   doesn't count agent closures as human reviews (new tile "Cases the agent took back").
+3. **The question limit escalated a known shipment as LLM_FAILURE.** Now code searches from the backend ETA (latest
+   update or plan, never before now, LOW) and the reply says the slots are based on the planned arrival and asks for
+   the driver's time. Nothing found → NO_FEASIBLE_SLOT. Unfixed breakdowns are still asked about.
+Docs: D27 added, D12 amended, state model §3 (reopen: ESCALATED → IDENTIFIED/NEW). 0 paid calls.
+**Known limit (not fixed):** in system time mode there are no slots left for today after about 21:00 IST, so evening
+chats still escalate, correctly. Use snapshot time mode (`SETUHAUL_DEMO_TIME_MODE=snapshot`) for evening demos.
+**Deploy:** see the session log entry for 2026-12-06 (the live checks are listed there, still to run).
+
+## 🔁 Earlier (Rishi, 2026-12-02): live site DOWN, Fly trial ended (action: Aakash)
 https://setuhaul-fde-demo.fly.dev is unreachable: the TLS handshake is reset, and `/healthz` gets no response. The DNS
 still resolves. `fly status` with the deploy token returns **"trial has ended, please add a credit card by visiting
 https://fly.io/trial"**, so Fly has stopped the app. The code is not at fault. **Aakash** (the account owner) has to
@@ -135,7 +156,7 @@ All six hand-ins are done (table below). Decision register D0–D18.
 |---|---|---|---|
 | 1a | Data audit | ✅ Done | [audit/findings.md](audit/findings.md): 30 findings (A01–A30), 13 clean checks (C01–C13), ladder L1–L7 |
 | 1b | Problem Definition Sheet | ✅ Done | [docs/problem-definition.md](docs/problem-definition.md), plus [discovery-script.md](docs/discovery-script.md) and [mentor-qa.md](docs/mentor-qa.md) |
-| 2 | Decision register | ✅ D0–D26 with evidence (D26 human review `/cases`) | [docs/decision-register.md](docs/decision-register.md) |
+| 2 | Decision register | ✅ D0–D27 with evidence (D27 hand-offs started by code, escalated threads can return to the agent) | [docs/decision-register.md](docs/decision-register.md) |
 | — | State model doc | ✅ Done | [docs/state-model.md](docs/state-model.md): claims, holds, thread states, what the driver sees |
 | 3 | Working prototype | 🔒 Live site down since the Fly trial ended (found 2026-12-02; needs a card on Aakash's account). Built and deployed with the D17 UI and D18 voice (mic tap or hold since 2026-11-29); live smoke tests passed 2026-11-24 | `src/setuhaul/`, https://setuhaul-fde-demo.fly.dev |
 | 4 | Scenario run | ✅ Offline 6/6; live model run 2 4/6 on outcomes, 0 safety failures | `eval/results/metrics.json`, `eval/results/demo-run{1,2}/` |
@@ -211,6 +232,22 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 ```
 
 ## Session log
+
+### 2026-12-06 · Claude (Rishi's shift) · D27: hand-offs started by code, escalated threads return to the agent
+- Branch `fix/agent-handback`, merged to `main`. Tests written failing first (38 failed before the fix), then fixed:
+  1132 passed (was 1080; incl. web tests), lint clean, scenarios 6/6, integrity 335 runs / 0 conflicts (re-run
+  today; the recorded `eval/results/integrity.json` from 24 Nov is kept, since the readout cites it). 0 paid calls.
+- Code: `agent/loop.py` (`_guard` escalate reasons, `_reopen`, `_question_limit`, `_search`), `domain/review.py`
+  (`handback`, `AGENT_ACTOR`), `casework.agent_close`, `domain/eta.backend_estimate`, `SearchInput.backend_eta`,
+  `replies.planned_arrival_note`, prompts, `analytics.py`, `web/cases.py` (display names; the agent is never a
+  reviewer), `web/timeline.py` + `trace.js` + `lens.js` (code steps shown as code).
+- Real-seed tests added: DRV013 vague ×3 → slots from ETA008 (LOW); DRV015 reefer escalates PERISHABLE_URGENT and
+  stays after a new time; timeline shows the reopen and the agent's close as Code.
+- **Live checks to run after a deploy (daytime IST, system time):** (1) DRV013 "I might be late" → one question →
+  vague twice → slots "based on your planned arrival"; (2) DRV015/SHP1015 escalates PERISHABLE_URGENT and stays
+  escalated after a new time; (3) a no-slot case becomes "resolved by the SetuHaul agent" on `/cases` after the
+  driver sends a daytime time, and the driver gets options; (4) a case a coordinator has taken stays with them;
+  (5) `/analytics` "Cases resolved by a person" doesn't count the agent's closures.
 
 ### 2026-12-02 · Claude (Rishi's shift) · live site down: Fly trial ended
 - Rishi couldn't open the site. `curl` to `/` and `/healthz` was reset during the TLS handshake; DNS resolves to 66.241.125.52.
