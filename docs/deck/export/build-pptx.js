@@ -25,7 +25,7 @@ const MONO = "Courier New";
 const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE"; // 13.333 × 7.5 in; the HTML canvas is 1920 × 1080 px → 144 px per inch
 pres.title = "SetuHaul late-truck service: mentor deck";
-pres.author = "Rishi · Aakash";
+pres.author = "Rishi · Aakash · Jugaad Logistic";
 pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
 const C = pres.SchemeColor;
 
@@ -117,7 +117,8 @@ function arrow(s, x, y, w, h, color = HEX.ink) {
   T(s, "FDE CHALLENGE · SETUHAUL DRIVER EXCEPTION SERVICE · 6 DEC 2026", { x: M, y: M - 0.08, w: CW, h: 0.3, fontFace: MONO, fontSize: 12, charSpacing: 1, color: C.accent3 });
   T(s, "Ten drivers, one dock slot, exactly one booking.", { x: M, y: 2.0, w: CW, h: 2.2, fontSize: 60, bold: true, color: C.background1, lineSpacingMultiple: 0.95, objectName: "Cover title" });
   T(s, "A late-truck rebooking service where code decides capacity and the AI only reads and writes words. That is why it can’t double-book, and we can prove it.", { x: M, y: 4.35, w: px(1400), h: 0.9, fontSize: 16, color: C.accent5 });
-  T(s, "Rishi · Aakash", { x: M, y: FOOT_Y - 0.2, w: 4, h: 0.3, fontSize: 12, color: C.accent5 });
+  T(s, "Rishi · Aakash", { x: M, y: FOOT_Y - 0.5, w: 4, h: 0.3, fontSize: 12, color: C.accent5 });
+  T(s, "Jugaad Logistic", { x: M, y: FOOT_Y - 0.2, w: 4, h: 0.3, fontSize: 14, bold: true, color: C.background1, objectName: "Team name" });
   T(s, "setuhaul-fde-demo.fly.dev", { x: M + CW - 5.7, y: FOOT_Y - 0.2, w: 5, h: 0.3, fontSize: 12, fontFace: MONO, color: C.accent5, align: "right" });
 }
 
