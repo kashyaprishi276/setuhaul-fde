@@ -58,6 +58,32 @@ def test_board_shows_seed_state_at_1015(settings):
     assert by[("DOCK-JAI-D1", "08:00")]["state"] in {"PAST", "BOOKED"}
 
 
+def test_board_lists_every_active_facility(settings):
+    with make_client(settings) as c:
+        b = c.get("/api/board").json()
+    assert [(f["facility_id"], f["city"]) for f in b["facilities"]] == [
+        ("FAC-GGN-01", "Gurugram"),
+        ("FAC-JAI-01", "Jaipur"),
+    ]
+    assert b["facility"]["facility_id"] == "FAC-JAI-01"  # default stays Jaipur
+
+
+def test_board_for_gurugram_shows_its_own_docks_and_slots(settings):
+    with make_client(settings) as c:
+        b = c.get("/api/board", params={"facility_id": "FAC-GGN-01"}).json()
+        missing = c.get("/api/board", params={"facility_id": "FAC-NOPE"})
+    assert b["facility"]["facility_name"] == "SetuHaul Gurugram Cross-Dock"
+    assert {(d["dock_code"], d["dock_type"]) for d in b["docks"]} == {
+        ("D1", "STANDARD"),
+        ("D2", "STANDARD"),
+        ("D3", "REEFER"),  # DOCK-GGN-D3, the only reefer dock at Gurugram
+    }
+    assert len(b["slots"]) == 27  # SLOT-GGN-080 … SLOT-GGN-106
+    assert all(s["dock_id"].startswith("DOCK-GGN-") for s in b["slots"])
+    assert len(b["facilities"]) == 2
+    assert missing.status_code == 404
+
+
 def test_drivers_list_has_two_shipment_drivers(settings):
     with make_client(settings) as c:
         drivers = {d["driver_id"]: d for d in c.get("/api/drivers").json()}

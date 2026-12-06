@@ -14,6 +14,9 @@
   #handoffs { padding: 0 16px 8px; }
   body.tv .lg-board { --row: 72px; }
   body.tv .slot { font-size: 16px; }
+  .pt-banner .seg { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.22); }
+  .pt-banner .seg button { color: #fff; opacity: .9; }
+  .pt-banner .seg button[aria-pressed="true"] { background: #fff; color: var(--app-2); opacity: 1; }
   @media (max-width: 1280px) { .dmain { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -21,6 +24,7 @@
 <main class="pt-main" id="main">
   <section class="pt-banner" id="banner" data-eyebrow="Docks" data-title="Every dock, every hour" data-sub="Loading the facility…">
     <div class="pt-banner-actions">
+      <div class="seg" id="facs" role="group" aria-label="Which facility" hidden></div>
       <button class="btn" type="button" id="reset" title="Load the seed data again for today and clear every hold, booking and hand-off made in the demo. Reset demo removes shipments created here."><span id="ri"></span>Reset demo</button>
     </div>
   </section>
@@ -55,7 +59,7 @@
       <section class="verdict" id="verdict" aria-label="Integrity proof"></section>
     </aside>
   </div>
-  <p class="sources">Timeline, tiles and hand-offs: <code>GET /api/board</code>. Driver names: <code>GET /api/drivers</code>. Proof: <code>GET /api/integrity</code> (eval/results/integrity.json). Reset: <code>POST /api/reset</code>.</p>
+  <p class="sources">Timeline, tiles, hand-offs and the facility list: <code>GET /api/board?facility_id=</code>. Driver names: <code>GET /api/drivers</code>. Proof: <code>GET /api/integrity</code> (eval/results/integrity.json). Reset: <code>POST /api/reset</code>.</p>
 </main>
 <div class="overlay" id="auth" hidden role="dialog" aria-modal="true" aria-labelledby="authh"><div class="card"><h2 id="authh">Demo pass expired</h2><p>The server asked for the passcode again (401). Nothing was changed. The board stops updating until you sign in.</p><a class="go" href="/login?expired=1">Enter passcode</a></div></div>
 <div class="sr" role="status" aria-live="polite" id="live"></div>
@@ -69,6 +73,8 @@
   const T = SH.time, E = SH.esc, $ = (id) => document.getElementById(id);
   const q = new URLSearchParams(location.search);
   const LENS = q.get('lens') === '1'; // the X-Ray tools are presenter-only, behind ?lens=1
+  const FAC = q.get('facility') || ''; // ?facility=FAC-GGN-01; none → the server's default (Jaipur)
+  const URL_BOARD = FAC ? '/api/board?facility_id=' + encodeURIComponent(FAC) : '/api/board';
   if (q.get('tv') === '1') document.body.classList.add('tv');
   $('lensbox').hidden = !LENS;
   $('ri').outerHTML = SH.icon('refresh');
@@ -107,6 +113,21 @@
   }
   $('kpis').innerHTML = ['Arriving in the next 2 hours', 'Holds waiting for a YES', 'Free slots left today', 'Docks down now'].map((l) => `<div class="kpi"><div class="value loading">–</div><div class="label">${l}</div><div class="foot">Loading…</div></div>`).join('');
 
+  /* Facility switcher, from b.facilities (active rows of the facilities table). A switch reloads the
+     page with ?facility=, so the board never mixes one facility's docks with another's. */
+  function facs(b) {
+    const box = $('facs');
+    if (!b.facilities || b.facilities.length < 2) return;
+    box.innerHTML = b.facilities.map((f) => `<button type="button" data-fac="${E(f.facility_id)}" aria-pressed="${f.facility_id === b.facility.facility_id}" title="${E(f.facility_name)}">${E(f.city)}</button>`).join('');
+    box.onclick = (e) => {
+      const btn = e.target.closest('button[data-fac]');
+      if (!btn || btn.getAttribute('aria-pressed') === 'true') return;
+      const u = new URLSearchParams(location.search); u.set('facility', btn.dataset.fac); u.delete('shipment');
+      location.search = u.toString();
+    };
+    box.hidden = false;
+  }
+
   async function lens() {
     if (!picked) return;
     const j = await SH.Lens.load(picked);
@@ -140,7 +161,8 @@
   }
 
   const poller = new SH.Poller(async () => {
-    const r = await SH.api('/api/board');
+    const r = await SH.api(URL_BOARD);
+    if (r.status === 404 && FAC) { location.replace('/docks'); return; } // unknown ?facility= → default
     if (r.status === 401) { $('auth').hidden = false; throw new Error('401'); }
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const b = await r.json();
@@ -149,7 +171,7 @@
     SH.Shell.setSub(`${b.facility.facility_id} · gate open ${b.facility.open_time}–${b.facility.close_time} · ${b.docks.length} docks`);
     SH.Shell.live(true, b.now);
     board.update(b); handoffs.update(b.handoffs); kpis(b); lastNow = b.now;
-    if (!facility) { facility = b.facility.facility_name; drivers(); }
+    if (!facility) { facility = b.facility.facility_name; facs(b); drivers(); }
     if (picked && ++polls % 2 === 0) lens(); // verdicts follow the DB as it changes
   }, 2000);
   poller.onstatus = (p) => {

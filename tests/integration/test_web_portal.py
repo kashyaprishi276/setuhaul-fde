@@ -151,6 +151,14 @@ def test_docks_keeps_kpis_needs_attention_reset_and_lens_behind_param(client):
     assert "link: true" in html
 
 
+def test_docks_switches_facility_from_the_url(client):
+    html = client.get("/docks").text
+    assert 'id="facs"' in html  # Jaipur | Gurugram switcher, filled from /api/board facilities
+    assert "q.get('facility')" in html
+    assert "'/api/board?facility_id=' + encodeURIComponent(FAC)" in html
+    assert "b.facilities" in html
+
+
 def test_booked_and_held_cells_link_to_the_timeline(client):
     js = client.get("/static/js/board.js").text
     assert "/timeline?shipment_id=${encodeURIComponent(s.shipment_id)}" in js
