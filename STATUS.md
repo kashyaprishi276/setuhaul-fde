@@ -263,8 +263,10 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
   reviewer), `web/timeline.py` + `trace.js` + `lens.js` (code steps shown as code).
 - Real-seed tests added: DRV013 vague ×3 → slots from ETA008 (LOW); DRV015 reefer escalates PERISHABLE_URGENT and
   stays after a new time; timeline shows the reopen and the agent's close as Code.
-- **Deploy refused** (deploy token rejected: "missing third-party discharge token"); the site is up on the old code.
-  Live checks **not run**: against the old code they would only reproduce the bug and cost paid calls.
+- ~~Deploy refused~~ (deploy token rejected). **Deployed 2026-12-06 12:00 IST by Aakash from `4a24bf3`** (`fly deploy --ha=false`,
+  logged in as Aakash; 1 machine, started, health check passing): `/healthz` real clock, `data_date` 2026-12-06; `/driver`,
+  `/docks`, `/shipments`, `/cases`, `/analytics`, `/timeline`, `/whatif`, `/lab` 200 behind the passcode; 0 paid calls.
+  Live checks (1)–(5) below **still to run**. The repo `var/fly-token` is dead: create a new one if Rishi needs to deploy.
 - **Live checks to run after a deploy (daytime IST, system time):** (1) DRV013 "I might be late" → one question →
   vague twice → slots "based on your planned arrival"; (2) DRV015/SHP1015 escalates PERISHABLE_URGENT and stays
   escalated after a new time; (3) a no-slot case becomes "resolved by the SetuHaul agent" on `/cases` after the
