@@ -59,7 +59,7 @@
 <div class="fm-overlay" id="plan" hidden role="dialog" aria-modal="true" aria-labelledby="plan-h">
   <form class="fm" id="plan-form" novalidate>
     <div class="fm-head">
-      <div><h2 id="plan-h">Plan new shipment</h2><p>Code checks every field again when you create it. Creating a shipment never holds or books a dock: the driver books a slot from the Driver app.</p></div>
+      <div><h2 id="plan-h">Plan new shipment</h2><p>Code checks every field again when you create it. Then code books the best dock slot for the planned ETA, by the same rules as the driver chat.</p></div>
       <button class="fm-x" type="button" id="plan-x">Close</button>
     </div>
     <div class="banner err fm-err" id="plan-err" hidden role="alert"></div>
@@ -75,13 +75,13 @@
       <div class="fld" data-f="temperature_control_required"><span class="lbl">Temperature control</span><label class="chk"><input type="checkbox" id="f-temp">Chilled load (needs a REEFER dock and truck)</label><small class="ferr"></small></div>
       <div class="fld" data-f="priority_code"><label for="f-prio">Priority</label><select id="f-prio"></select><small class="ferr"></small></div>
       <div class="fld" data-f="pallet_count"><label for="f-pal">Pallet count <span class="opt">(optional)</span></label><input id="f-pal" type="number" inputmode="numeric" min="0" step="1" placeholder="14"><small class="ferr"></small></div>
-      <div class="fld" data-f="driver_id"><label for="f-drv">Driver</label><select id="f-drv"></select><small class="hint" id="f-drv-h"></small><small class="ferr"></small></div>
+      <div class="fld" data-f="driver_id"><label for="f-drv">Driver</label><select id="f-drv"></select><small class="hint" id="f-drv-n"></small><small class="hint" id="f-drv-h"></small><small class="ferr"></small></div>
       <div class="fld" data-f="vehicle_id"><label for="f-veh">Vehicle</label><select id="f-veh" disabled><option value="">Select a driver first…</option></select><small class="hint" id="f-veh-h"></small><small class="ferr"></small></div>
       <div class="fld" data-f="planned_departure"><label for="f-dep">Planned departure <span class="opt" id="f-day"></span></label><input id="f-dep" type="time" step="300"><small class="ferr"></small></div>
       <div class="fld" data-f="planned_eta"><label for="f-eta">Planned ETA <span class="opt" id="f-day2"></span></label><input id="f-eta" type="time" step="300"><small class="hint" id="f-eta-h"></small><small class="ferr"></small></div>
       <div class="fld" data-f="expected_unload_min"><label for="f-unl">Expected unload (min)</label><input id="f-unl" type="number" inputmode="numeric" min="1" max="240" step="5" value="45"><small class="ferr"></small></div>
     </div>
-    <p class="fm-note"><b>What happens next:</b> the shipment is written with status <b>ASSIGNED</b> and its audit record, then its timeline opens. From there, open the driver app for this load to report a delay and book a slot. <b>Reset demo removes shipments created here.</b></p>
+    <p class="fm-note"><b>What happens next:</b> the shipment is written with status <b>ASSIGNED</b> and its audit record, then code books the first slot that fits the planned ETA (dock type, weight, outages, hours), checked again at commit. If none fits, a person gets the case on Cases. A delay later goes through the driver app: new slots, and the booking moves only after the driver’s YES. <b>Reset demo removes shipments created here.</b></p>
     <button class="fm-go" type="submit" id="plan-go">Create shipment</button>
   </form>
 </div>
