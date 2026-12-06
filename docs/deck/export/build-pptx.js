@@ -54,10 +54,25 @@ for (const [name, b] of Object.entries(BG)) {
   });
 }
 
+/* Speaker notes = the slide's <aside>. Optional: SCRIPT=<path to a markdown file kept outside the repo> puts
+   "## N · Name · SPEAKER · m:ss" sections (each after <!-- slide: id -->) before the notes. */
+const SCRIPT = process.env.SCRIPT ? fs.readFileSync(process.env.SCRIPT, "utf8") : null;
+function script(id) {
+  const parts = SCRIPT.split(/<!-- slide: ([\w-]+) -->/);
+  const i = parts.indexOf(id);
+  if (i < 0) throw new Error("no script for slide " + id);
+  const lines = parts[i + 1].trim().split("\n");
+  const [, num, name, who, time] = lines[0].match(/^## (\d+) · (.+?) · (RISHI|AAKASH) · ([\d:]+)$/);
+  const body = lines.slice(1).join("\n").trim()
+    .split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, " ").replace(/\*/g, "")).join("\n\n");
+  return `${who} · ${time} · slide ${num}, ${name}\n\n${body}`;
+}
 function notes(id) {
   const html = fs.readFileSync(path.join(SRC, "slides", id + ".html"), "utf8");
   const m = html.match(/<aside>([\s\S]*?)<\/aside>/);
-  return m ? m[1].trim() : "";
+  const facts = m ? m[1].trim() : "";
+  if (!SCRIPT) return facts;
+  return script(id) + (facts ? "\n\n— Backup facts for questions —\n" + facts : "");
 }
 let sectionTitle = null;
 function slide(id, layout, { eyebrow, title, foot, section } = {}) {
@@ -99,7 +114,7 @@ function arrow(s, x, y, w, h, color = HEX.ink) {
 /* ---------- 1. cover ---------- */
 {
   const s = slide("cover", "DARK", { section: "The problem" });
-  T(s, "FDE CHALLENGE · SETUHAUL DRIVER EXCEPTION SERVICE · 28 NOV 2026", { x: M, y: M - 0.08, w: CW, h: 0.3, fontFace: MONO, fontSize: 12, charSpacing: 1, color: C.accent3 });
+  T(s, "FDE CHALLENGE · SETUHAUL DRIVER EXCEPTION SERVICE · 6 DEC 2026", { x: M, y: M - 0.08, w: CW, h: 0.3, fontFace: MONO, fontSize: 12, charSpacing: 1, color: C.accent3 });
   T(s, "Ten drivers, one dock slot, exactly one booking.", { x: M, y: 2.0, w: CW, h: 2.2, fontSize: 60, bold: true, color: C.background1, lineSpacingMultiple: 0.95, objectName: "Cover title" });
   T(s, "A late-truck rebooking service where code decides capacity and the AI only reads and writes words. That is why it can’t double-book, and we can prove it.", { x: M, y: 4.35, w: px(1400), h: 0.9, fontSize: 16, color: C.accent5 });
   T(s, "Rishi · Aakash", { x: M, y: FOOT_Y - 0.2, w: 4, h: 0.3, fontSize: 12, color: C.accent5 });
@@ -172,11 +187,11 @@ function arrow(s, x, y, w, h, color = HEX.ink) {
 
 /* ---------- 7. portal ---------- */
 {
-  const s = slide("portal", "PAPER", { section: "The product and the proof", eyebrow: "The product · one operations portal", title: "Eight apps. Two can book, both through the same guarded path.", foot: "Live on the real clock: the seed’s dates move to today at start-up and on Reset (D23) · D20–D28" });
+  const s = slide("portal", "PAPER", { section: "The product and the proof", eyebrow: "The product · one operations portal", title: "Eight apps. Three can book, all through the same guarded path.", foot: "Live on the real clock: the seed’s dates move to today at start-up and on Reset (D23) · D20–D29" });
   table(s, ["App", "What it does", "Can it change capacity?"], [
     ["Driver", "Trip, appointment, the assistant by chat or voice", "Books, only after a YES"],
     ["Cases", "Hand-offs a person takes, books and resolves (D26)", "Books, same guarded path"],
-    ["Shipments", "Today’s loads; plan a new one, checked by code (D25)", "Adds a load, never a slot"],
+    ["Shipments", "Today’s loads; plan a new one and code books its dock (D25, D29)", "Books, same guarded path; no slot → a case"],
     ["Docks", "Every dock, every hour, Jaipur and Gurugram, with code’s verdict per cell (D28)", "Read-only"],
     ["Analytics", "Overview and Integrity; each number names its source (D20)", "Read-only"],
     ["Timeline", "A booking replayed: Driver, AI, Code, Database, Person", "Read-only"],
@@ -269,7 +284,7 @@ function arrow(s, x, y, w, h, color = HEX.ink) {
 
 /* ---------- 14. lesson ---------- */
 {
-  const s = slide("lesson", "ALT", { eyebrow: "Found in the live demo · Dec 2026 · decision D27", title: "“I might be late” got a person, not slots.", foot: "tests/conversation/test_loop_handback.py (written failing first) · 1135 tests · SHP1015 still escalates" });
+  const s = slide("lesson", "ALT", { eyebrow: "Found in the live demo · Dec 2026 · decision D27", title: "“I might be late” got a person, not slots.", foot: "tests/conversation/test_loop_handback.py (written failing first) · 1144 tests · SHP1015 still escalates" });
   table(s, ["What went wrong", "What code does now"], [
     ["The model declared “no slot” without searching: the AI deciding capacity", "The model may escalate only for a driver request, a safety issue or contradictory records. Code refuses any other reason and logs it"],
     ["An escalated chat never came back to the agent", "New details reopen it when code says so. An untaken no-slot case is closed by the agent, audited; a case a person took stays theirs"],

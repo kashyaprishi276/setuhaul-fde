@@ -1,17 +1,17 @@
 <section id="portal">
 <p class="eyebrow">The product · one operations portal</p>
-<h2>Eight apps. Two can book, both through the same guarded path.</h2>
+<h2>Eight apps. Three can book, all through the same guarded path.</h2>
 <table style="font-size:26px">
 <tr><th style="width:16%">App</th><th style="width:58%">What it does</th><th style="width:26%">Can it change capacity?</th></tr>
 <tr><td>Driver</td><td>Trip, appointment, the assistant by chat or voice</td><td>Books, only after a YES</td></tr>
 <tr><td>Cases</td><td>Hand-offs a person takes, books and resolves (D26)</td><td>Books, same guarded path</td></tr>
-<tr><td>Shipments</td><td>Today’s loads; plan a new one, checked by code (D25)</td><td>Adds a load, never a slot</td></tr>
+<tr><td>Shipments</td><td>Today’s loads; plan a new one and code books its dock (D25, D29)</td><td>Books, same guarded path; no slot → a case</td></tr>
 <tr><td>Docks</td><td>Every dock, every hour, Jaipur and Gurugram, with code’s verdict per cell (D28)</td><td>Read-only</td></tr>
 <tr><td>Analytics</td><td>Overview and Integrity; each number names its source (D20)</td><td>Read-only</td></tr>
 <tr><td>Timeline</td><td>A booking replayed: Driver, AI, Code, Database, Person</td><td>Read-only</td></tr>
 <tr><td>What-if</td><td>Code’s verdicts re-run for another ETA, no model (D22)</td><td>Read-only</td></tr>
 <tr><td>Lab</td><td>10–50 drivers race one slot on a throwaway copy (D21)</td><td>Throwaway copy only</td></tr>
 </table>
-<p class="foot">Live on the real clock: the seed’s dates move to today at start-up and on Reset (D23) · D20–D28</p>
-<aside>Built after the 24 Nov draft, in rounds 3 to 6, all merged and deployed on one Fly machine: 1135 tests (6 Dec), lint clean, scenarios 6/6, integrity 335 runs with 0 conflicts. The point of the table is the right-hand column: only two screens can book, and both call the same hold_option and confirm_hold, re-checked at commit. Creating a shipment never holds a dock. Everything else is read-only or runs on a copy. Best demo window is 10:00–19:00 IST, because the real clock decides which slots are still ahead.</aside>
+<p class="foot">Live on the real clock: the seed’s dates move to today at start-up and on Reset (D23) · D20–D29</p>
+<aside>Built after the 24 Nov draft, in rounds 3 to 6, all merged and deployed on one Fly machine: 1144 tests (6 Dec), lint clean, scenarios 6/6, integrity 335 runs with 0 conflicts. The point of the table is the right-hand column: only three screens can book, and all call the same hold_option and confirm_hold, re-checked at commit. Planning a shipment books its first feasible slot as the planner (D29); no slot → the load is created and a case opens on /cases. Everything else is read-only or runs on a copy. Best demo window is 10:00–19:00 IST, because the real clock decides which slots are still ahead.</aside>
 </section>

@@ -199,7 +199,7 @@ All six hand-ins are done (table below). Decision register D0–D18.
 | 3 | Working prototype | 🔒 Live site down since the Fly trial ended (found 2026-12-02; needs a card on Aakash's account). Built and deployed with the D17 UI and D18 voice (mic tap or hold since 2026-11-29); live smoke tests passed 2026-11-24 | `src/setuhaul/`, https://setuhaul-fde-demo.fly.dev |
 | 4 | Scenario run | ✅ Offline 6/6; live model run 2 4/6 on outcomes, 0 safety failures | `eval/results/metrics.json`, `eval/results/demo-run{1,2}/` |
 | 5 | Integrity proof | ✅ 335 concurrent runs across 5 race types, 0 conflicts | `make integrity` → [eval/results/integrity.json](eval/results/integrity.json) |
-| 6 | Client readout | ✅ Every number from `eval/results` (98.9% via `make rescore`), voice added. Deck: 16 slides (D27 lesson slide, D28 Docks, 2026-12-06), also as PowerPoint | [docs/client-readout.md](docs/client-readout.md), [docs/deck/](docs/deck/README.md), [setuhaul-mentor-deck.pptx](docs/deck/setuhaul-mentor-deck.pptx) |
+| 6 | Client readout | ✅ Every number from `eval/results` (98.9% via `make rescore`), voice added. Deck: 16 slides (D27 lesson, D28 Docks, D29 portal row, dated 6 Dec 2026), also as PowerPoint | [docs/client-readout.md](docs/client-readout.md), [docs/deck/](docs/deck/README.md), [setuhaul-mentor-deck.pptx](docs/deck/setuhaul-mentor-deck.pptx) |
 
 Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔒 blocked
 
@@ -270,6 +270,11 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 ```
 
 ## Session log
+
+### 2026-12-06 · Claude (Rishi's shift) · deck: D29 portal row, 6 Dec cover
+- PowerPoint rebuilt (validated; cover, portal, lesson checked in a Keynote render). Cover dated 6 Dec 2026; portal
+  updated for D29 (three apps can book, Shipments books its dock); lesson footer 1144 tests. **The public Slides
+  artifact still has the old text on those three slides.** No code change.
 
 ### 2026-12-06 · Claude (Rishi's shift) · hand-off to Aakash: deploy D28 + D29
 - No code change. Hand-off at the top asks Aakash to deploy `main` (`5868d76`) and run the D27/D28/D29 live checks;
