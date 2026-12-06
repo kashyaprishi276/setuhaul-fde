@@ -7,7 +7,23 @@ The shared progress log for this repo. Read it before you start, and update it b
 
 ---
 
-## 🔴 NEWEST (Rishi, 2026-12-06 evening): planned shipments are booked by code (D29), merged; not deployed
+## 🔴 HAND-OFF TO AAKASH (Rishi, 2026-12-06 night): please deploy `main` (D28 + D29)
+The live site runs D27 (`4a24bf3`, your 12:00 IST deploy). `main` at `5868d76` adds D28 (Docks: Jaipur / Gurugram
+switcher) and D29 (Plan new shipment books a dock by code). Both are merged and green: 1144 tests, lint clean, scenarios
+6/6, integrity 335 / 0. Rishi can't deploy because the repo deploy token (`var/fly-token`) is dead. Steps, logged in as you:
+1. `git pull` on `main`, check `git log -1` shows `5868d76` (or later).
+2. `fly deploy --ha=false` from the repo root (app `setuhaul-fde-demo`, region `sin`).
+3. `fly scale count 1 -a setuhaul-fde-demo`, then `fly status`: **exactly 1 machine** (D16), started, check passing.
+4. `/healthz` returns 200 and the pages load behind the passcode.
+5. Live checks (daytime IST, system time), 0 paid calls on the reviewer side:
+   - **D28:** `/docks` → Gurugram shows 3 docks (D3 reefer); Jaipur shows 6; Reset demo keeps the facility.
+   - **D29:** on `/shipments`, Plan new shipment DRV008/VEH008 with a daytime ETA → toast "booked D… HH:MM" → it shows
+     on `/docks`. A reefer load lists only CAR002/CAR003 drivers; a reefer with no slot → URGENT case on `/cases`.
+   - **D27:** checks (1)–(5) in the 2026-12-06 D27 session log entry (still not run).
+6. Write the deployed commit, time and check results in the session log. Optional: send Rishi a new token
+   (`fly tokens create deploy -a setuhaul-fde-demo`) so he can deploy later fixes himself.
+
+## 🔁 Earlier (Rishi, 2026-12-06 evening): planned shipments are booked by code (D29), merged; not deployed
 **Plan new shipment** on `/shipments` now books a dock at once: code runs the chat's own search for the planned ETA
 and books the first feasible slot through the guarded hold → confirm path (source PLANNER). No slot → the load is still
 created and a hand-off case opens on `/cases` (PERISHABLE_URGENT for reefer). A later delay goes through the driver
@@ -201,7 +217,7 @@ Claude orchestrates, running parallel agents in git worktrees, one per track.
 
 ## Next up
 
-**First:** deploy `main` for D28 + D29 (D27 is live since 12:00 IST, deployed by Aakash) with exactly 1 machine; then the five D27 live checks in the 2026-12-06 session log entry and the D28 check.
+**First (Aakash):** deploy `main` for D28 + D29 (D27 is live since 12:00 IST, deployed by Aakash) with exactly 1 machine; then the D28, D29 and five D27 live checks. Steps: the hand-off at the top.
 
 Sat 28 Nov: code freeze 15:00, final checks, live smoke tests, warm-up, demo. Then revoke the token and change the passcode.
 The exact order is in the hand-off at the top.
@@ -254,6 +270,10 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 ```
 
 ## Session log
+
+### 2026-12-06 · Claude (Rishi's shift) · hand-off to Aakash: deploy D28 + D29
+- No code change. Hand-off at the top asks Aakash to deploy `main` (`5868d76`) and run the D27/D28/D29 live checks;
+  the repo deploy token is still dead, so Rishi can't deploy. Nothing claimed in *In progress right now*.
 
 ### 2026-12-06 · Claude (Rishi's shift) · D29: planned shipments booked by code, reefer driver filter
 - Rishi's call (asked first): no slot → create + hand-off case; a delay → offer slots, driver says YES.
