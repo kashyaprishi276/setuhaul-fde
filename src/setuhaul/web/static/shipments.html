@@ -6,6 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/portal.css">
+<link rel="stylesheet" href="/static/glass.css">
 <style>
   .ship-tbl tbody tr { cursor: pointer; transition: background var(--t-fast) var(--ease); }
   .ship-tbl tbody tr:hover { background: var(--subtle); }
@@ -88,6 +89,7 @@
 <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
 <div class="overlay" id="auth" hidden role="dialog" aria-modal="true" aria-labelledby="authh"><div class="card"><h2 id="authh">Demo pass expired</h2><p>The server asked for the passcode again (401).</p><a class="go" href="/login?expired=1">Enter passcode</a></div></div>
 <script src="/static/js/shell.js"></script>
+<script src="/static/js/glass.js" defer></script>
 <script src="/static/js/core.js"></script>
 <script src="/static/js/shipments.js"></script>
 </body>

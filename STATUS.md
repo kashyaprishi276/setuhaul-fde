@@ -271,6 +271,11 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 
 ## Session log
 
+### 2026-12-06 · Claude (Aakash's shift) · Liquid Glass look + one brand palette (D30)
+Presentation only: `static/glass.css` + `static/js/glass.js`, linked from the nine portal pages (not login or
+voice-check). Clear glass with no blur, gliding tab capsule, direct sidebar hop, hover lens and zoom, page cross-fades;
+one indigo brand with status colours kept separate. No Python or API change: `make test` 1144 passed, lint clean.
+
 ### 2026-12-06 · Claude (Rishi's shift) · deck: D29 portal row, 6 Dec cover
 - PowerPoint rebuilt (validated; cover, portal, lesson checked in a Keynote render). Cover dated 6 Dec 2026; portal
   updated for D29 (three apps can book, Shipments books its dock); lesson footer 1144 tests. **The public Slides

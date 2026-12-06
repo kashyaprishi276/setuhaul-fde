@@ -1,0 +1,513 @@
+/* SetuHaul "Liquid Glass" layer (macOS 26 / iOS 26 style). Loaded after portal.css on every portal page.
+   Materials only: layout, spacing, status colours and markup stay portal.css's. Remove the <link> to undo.
+
+   How it reads like Apple's glass:
+   - a vivid, blurred "wallpaper" behind everything, clearly different from the glass tint, so the glass
+     shows as a separate floating layer;
+   - clear glass: low-opacity fill + strong backdrop blur + saturation boost (brighter in light mode,
+     dimmer in dark mode), so colour shows through but text sits on a calm, even surface;
+   - a specular rim: a 1px gradient edge that is bright at the top-left and fades around, plus a hairline
+     outer edge and a soft wide shadow;
+   - primary text keeps full-contrast ink; secondary text is darker (light) / brighter (dark) than flat UI.
+   Every colour is a token, set for light and for dark (both the OS setting and the manual switch).
+   Motion: none beyond short colour/shadow transitions. Data (dock timeline grid, sticky gutters) stays solid.
+   Fallbacks: no backdrop-filter, prefers-reduced-transparency, prefers-contrast and forced colours. */
+
+/* ============================================================ tokens: light */
+:root {
+  --bg: #e6ebf3;
+  --text: #0b1220; --text-2: #334155; --text-3: #4b5563;
+  --g-wall-a: color-mix(in srgb, var(--app) 46%, transparent);
+  --g-wall-b: rgba(56, 170, 250, 0.42);
+  --g-wall-c: rgba(175, 82, 222, 0.30);
+  --g-wall-d: rgba(52, 199, 89, 0.20);
+  --g-filter: blur(28px) saturate(190%) brightness(1.06);
+  --g-filter-card: blur(20px) saturate(170%) brightness(1.04);
+  --g-chrome: rgba(255, 255, 255, 0.52);
+  --g-card: rgba(255, 255, 255, 0.56);
+  --g-pop: rgba(255, 255, 255, 0.72);
+  --g-control: rgba(255, 255, 255, 0.50);
+  --g-control-hover: rgba(255, 255, 255, 0.78);
+  --g-hover: rgba(255, 255, 255, 0.50);
+  --g-seg: rgba(15, 23, 42, 0.06);
+  --g-seg-on: rgba(255, 255, 255, 0.92);
+  --g-input: rgba(255, 255, 255, 0.66);
+  --g-solid: rgba(255, 255, 255, 0.92);
+  --g-rim: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.45) 22%, rgba(255, 255, 255, 0.12) 50%, rgba(255, 255, 255, 0.18) 75%, rgba(255, 255, 255, 0.65) 100%);
+  --g-edge: rgba(15, 23, 42, 0.10);
+  --g-inner: inset 0 1px 0 rgba(255, 255, 255, 0.70);
+  --g-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 12px 32px -8px rgba(15, 23, 42, 0.18);
+  --g-shadow-float: 0 2px 6px rgba(15, 23, 42, 0.08), 0 24px 56px -12px rgba(15, 23, 42, 0.28);
+  --g-pill-hi: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  --g-active-row: color-mix(in srgb, var(--app) 14%, rgba(255, 255, 255, 0.55));
+  --g-scrim: rgba(15, 23, 42, 0.22);
+}
+
+/* ============================================================ tokens: dark (OS setting or manual switch) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #070a12;
+    --text: #f1f4f9; --text-2: #c9d1dd; --text-3: #a7b1c2;
+    --g-wall-a: color-mix(in srgb, var(--app) 62%, transparent);
+    --g-wall-b: rgba(10, 132, 255, 0.52);
+    --g-wall-c: rgba(191, 90, 242, 0.42);
+    --g-wall-d: rgba(48, 209, 88, 0.16);
+    --g-filter: blur(28px) saturate(160%) brightness(0.8);
+    --g-filter-card: blur(20px) saturate(160%) brightness(0.88);
+    --g-chrome: rgba(28, 30, 38, 0.55);
+    --g-card: rgba(26, 31, 42, 0.50);
+    --g-pop: rgba(26, 31, 42, 0.82);
+    --g-control: rgba(255, 255, 255, 0.08);
+    --g-control-hover: rgba(255, 255, 255, 0.16);
+    --g-hover: rgba(255, 255, 255, 0.08);
+    --g-seg: rgba(255, 255, 255, 0.06);
+    --g-seg-on: rgba(255, 255, 255, 0.18);
+    --g-input: rgba(255, 255, 255, 0.06);
+    --g-solid: rgba(20, 24, 33, 0.94);
+    --g-rim: linear-gradient(135deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.14) 22%, rgba(255, 255, 255, 0.04) 50%, rgba(255, 255, 255, 0.05) 75%, rgba(255, 255, 255, 0.22) 100%);
+    --g-edge: rgba(0, 0, 0, 0.55);
+    --g-inner: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    --g-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 14px 36px -8px rgba(0, 0, 0, 0.55);
+    --g-shadow-float: 0 2px 6px rgba(0, 0, 0, 0.45), 0 28px 60px -12px rgba(0, 0, 0, 0.7);
+    --g-pill-hi: none;
+    --g-active-row: color-mix(in srgb, var(--app) 26%, transparent);
+    --g-scrim: rgba(0, 0, 0, 0.45);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #070a12;
+  --text: #f1f4f9; --text-2: #c9d1dd; --text-3: #a7b1c2;
+  --g-wall-a: color-mix(in srgb, var(--app) 62%, transparent);
+  --g-wall-b: rgba(10, 132, 255, 0.52);
+  --g-wall-c: rgba(191, 90, 242, 0.42);
+  --g-wall-d: rgba(48, 209, 88, 0.16);
+  --g-filter: blur(28px) saturate(160%) brightness(0.8);
+  --g-filter-card: blur(20px) saturate(160%) brightness(0.88);
+  --g-chrome: rgba(28, 30, 38, 0.55);
+  --g-card: rgba(26, 31, 42, 0.50);
+  --g-pop: rgba(26, 31, 42, 0.82);
+  --g-control: rgba(255, 255, 255, 0.08);
+  --g-control-hover: rgba(255, 255, 255, 0.16);
+  --g-hover: rgba(255, 255, 255, 0.08);
+  --g-seg: rgba(255, 255, 255, 0.06);
+  --g-seg-on: rgba(255, 255, 255, 0.18);
+  --g-input: rgba(255, 255, 255, 0.06);
+  --g-solid: rgba(20, 24, 33, 0.94);
+  --g-rim: linear-gradient(135deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.14) 22%, rgba(255, 255, 255, 0.04) 50%, rgba(255, 255, 255, 0.05) 75%, rgba(255, 255, 255, 0.22) 100%);
+  --g-edge: rgba(0, 0, 0, 0.55);
+  --g-inner: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  --g-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 14px 36px -8px rgba(0, 0, 0, 0.55);
+  --g-shadow-float: 0 2px 6px rgba(0, 0, 0, 0.45), 0 28px 60px -12px rgba(0, 0, 0, 0.7);
+  --g-pill-hi: none;
+  --g-active-row: color-mix(in srgb, var(--app) 26%, transparent);
+  --g-scrim: rgba(0, 0, 0, 0.45);
+}
+
+/* ============================================================ wallpaper */
+body { background: var(--bg); }
+body::before {
+  content: ""; position: fixed; inset: -12vmax; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(42vmax 34vmax at 6% 4%, var(--g-wall-a), transparent 70%),
+    radial-gradient(36vmax 30vmax at 96% 8%, var(--g-wall-b), transparent 70%),
+    radial-gradient(44vmax 36vmax at 82% 96%, var(--g-wall-c), transparent 70%),
+    radial-gradient(32vmax 28vmax at 14% 92%, var(--g-wall-d), transparent 70%);
+  filter: blur(10px);
+}
+
+/* ============================================================ the glass material */
+.pt-top, .pt-side, .aw { background: var(--g-chrome); -webkit-backdrop-filter: var(--g-filter); backdrop-filter: var(--g-filter); }
+.pt-pop, .fm, .overlay .card { background: var(--g-pop); -webkit-backdrop-filter: var(--g-filter); backdrop-filter: var(--g-filter); }
+.card, .panel, .kpi { background: var(--g-card); -webkit-backdrop-filter: var(--g-filter-card); backdrop-filter: var(--g-filter-card); }
+.sc, .dg, .appt.NONE { background: var(--g-card); }
+
+/* rim: a 1px gradient ring drawn by a masked pseudo-element (bright top-left, fading round) */
+/* (.pt-top/.pt-side are sticky, .aw fixed, .pt-pop absolute, .sc relative already: they anchor the ring as they are) */
+/* :where() = zero specificity, so any page rule that positions one of these (e.g. Cases' sticky queue) wins */
+:where(.fm, .overlay .card, .card, .panel, .kpi, .dg, .appt, .btn, .seg, .pt-chip, .pt-menu, .aw-human, .pt-svc) { position: relative; }
+.pt-top::after, .pt-side::after, .aw::after, .pt-pop::after, .fm::after, .overlay .card::after,
+.card::after, .panel::after, .kpi::after, .sc::after, .dg::after, .appt::after,
+.btn:not(.primary):not(.solid)::after, .pt-chip::after, .pt-menu::after, .aw-human::after, .pt-svc[aria-current="page"]::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: var(--g-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.card, .panel, .kpi, .sc, .dg, .aw, .pt-pop, .fm, .overlay .card { border-color: transparent; }
+.card, .panel, .kpi, .sc, .dg { box-shadow: var(--g-inner), 0 0 0 0.5px var(--g-edge), var(--g-shadow); }
+.aw, .pt-pop, .fm, .overlay .card { box-shadow: var(--g-inner), 0 0 0 0.5px var(--g-edge), var(--g-shadow-float); }
+
+/* chrome: edge-to-edge glass with a hairline seam */
+.pt-top { border-bottom: 0; box-shadow: 0 0.5px 0 var(--g-edge), 0 8px 24px -12px rgba(15, 23, 42, 0.18); }
+.pt-top::after { border-radius: 0; padding: 0; -webkit-mask: none; mask: none; background: linear-gradient(180deg, transparent calc(100% - 1px), rgba(255, 255, 255, 0.35) calc(100% - 1px)); }
+.pt-side { border-right: 0; box-shadow: 0.5px 0 0 var(--g-edge); }
+.pt-side::after { border-radius: 0; padding: 0; -webkit-mask: none; mask: none; background: linear-gradient(90deg, transparent calc(100% - 1px), rgba(255, 255, 255, 0.35) calc(100% - 1px)); }
+
+/* top tabs */
+.pt-tab { transition: background-color 150ms ease; }
+.pt-tab:hover { background: var(--g-hover); }
+.pt-tab[aria-current="page"] { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.40), inset 0 -1px 0 rgba(0, 0, 0, 0.14), 0 6px 18px -4px color-mix(in srgb, var(--app) 55%, transparent); }
+
+/* sidebar rows */
+.pt-svc { transition: background-color 150ms ease; }
+.pt-svc:hover { background: var(--g-hover); }
+.pt-svc[aria-current="page"] { background: var(--g-active-row); box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--app) 40%, transparent); }
+.pt-ic { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 4px rgba(0, 0, 0, 0.14), 0 4px 10px -2px color-mix(in srgb, var(--ic, var(--accent)) 40%, transparent); }
+.pt-promo { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), var(--g-shadow); }
+
+/* controls: glass capsules */
+.btn:not(.primary):not(.solid), .pt-chip, .pt-menu, .aw-human {
+  background: var(--g-control); border-color: transparent;
+  box-shadow: var(--g-inner), 0 0 0 0.5px var(--g-edge), 0 2px 6px rgba(15, 23, 42, 0.06);
+  transition: background-color 150ms ease;
+}
+.btn:not(.primary):not(.solid):hover, .pt-chip:hover, .pt-menu:hover, .aw-human:hover { background: var(--g-control-hover); }
+.btn.ghost { background: transparent; box-shadow: none; }
+.btn.ghost::after { display: none; }
+.btn.ghost:hover { background: var(--g-hover); }
+.btn.primary, .fm-go, .overlay a.go {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -1px 0 rgba(0, 0, 0, 0.16), 0 6px 18px -4px color-mix(in srgb, var(--app) 50%, transparent);
+}
+.seg { background: var(--g-seg); border-color: transparent; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06); }
+.seg button { transition: background-color 150ms ease; }
+.seg button[aria-pressed="true"], .seg button.on, .seg button[aria-selected="true"] { background: var(--g-seg-on); box-shadow: var(--g-inner), 0 1px 4px rgba(0, 0, 0, 0.12); }
+.pill, .badge, .tag { box-shadow: var(--g-pill-hi); }
+.fld input, .fld select, .fld .chk { background: var(--g-input); border-color: var(--g-edge); }
+
+/* appointment strip keeps its status tint over glass */
+.appt { box-shadow: var(--g-inner), 0 0 0 0.5px var(--g-edge), var(--g-shadow); }
+.appt.CONFIRMED { background: linear-gradient(90deg, color-mix(in srgb, var(--ok-bg) 90%, transparent), var(--g-card)); border-color: transparent; }
+.appt.PENDING, .appt.HELD { background: linear-gradient(90deg, color-mix(in srgb, var(--held-bg) 90%, transparent), var(--g-card)); }
+.appt.PENDING { border-color: transparent; }
+.sc.offered { box-shadow: 0 0 0 1.5px var(--app) inset, var(--g-shadow); }
+
+/* data stays solid */
+.lg-board { background: var(--g-solid); }
+.lg-dock, .lg-hours .corner { background: var(--surface); }
+.step .si { background: var(--g-solid); }
+
+/* welcome banner: keeps its colour, gains a glass sheen and glass controls */
+.pt-banner { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.2), 0 18px 40px -12px color-mix(in srgb, var(--app) 55%, transparent); }
+.pt-banner::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 40%, transparent 62%);
+}
+.pt-banner .date, .pt-banner .btn:not(.solid), .pt-banner select, .pt-banner .seg {
+  -webkit-backdrop-filter: blur(12px) saturate(160%); backdrop-filter: blur(12px) saturate(160%);
+  background-color: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.30); color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.pt-banner .btn:not(.solid)::after { display: none; }
+.pt-banner .btn:not(.solid):hover { background-color: rgba(255, 255, 255, 0.26); }
+.pt-banner .seg button { color: rgba(255, 255, 255, 0.9); }
+.pt-banner .seg button[aria-pressed="true"], .pt-banner .seg button.on, .pt-banner .seg button[aria-selected="true"] { background: #fff; color: var(--app-2); }
+
+/* assistant */
+.aw-head { background: transparent; border-bottom-color: var(--g-edge); }
+.aw-fab { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -3px 8px rgba(0, 0, 0, 0.2), 0 12px 30px -6px color-mix(in srgb, var(--c-driver) 60%, transparent); }
+.aw-fab::after {
+  content: ""; position: absolute; inset: 3px 9px auto; height: 44%; border-radius: 50% / 60% 60% 40% 40%; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0));
+}
+
+/* popovers, dialogs, toast */
+.pt-pop button:hover, .pt-pop a:hover { background: var(--g-hover); }
+.overlay, .fm-overlay { background: var(--g-scrim); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.toast { background: rgba(15, 23, 42, 0.74); -webkit-backdrop-filter: var(--g-filter); backdrop-filter: var(--g-filter); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), var(--g-shadow-float); }
+
+/* ============================================================ fallbacks and preferences */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .pt-top, .pt-side, .aw, .pt-pop, .fm, .overlay .card, .card, .panel, .kpi { background: var(--surface); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pt-top, .pt-side, .aw, .pt-pop, .fm, .overlay .card, .card, .panel, .kpi, .sc, .dg { background: var(--surface); }
+  * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+@media (prefers-contrast: more) {
+  .pt-top, .pt-side, .aw, .pt-pop, .fm, .overlay .card, .card, .panel, .kpi, .sc, .dg { background: var(--surface); border-color: var(--border-strong); }
+  body::before { opacity: 0.4; }
+}
+@media (forced-colors: active) {
+  body::before, .pt-banner::before, .aw-fab::after, [class]::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pt-tab, .pt-svc, .btn, .seg button, .pt-chip { transition: none; }
+}
+@media (max-width: 760px) {
+  .card, .panel, .kpi { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--g-solid); }
+}
+
+/* ============================================================ motion (with js/glass.js) */
+/* Springs from damped-spring maths (CSS linear()): gentle = response .35s / damping .8,
+   snappy = .45s / .7, bouncy = .5s / .6. Only transform, opacity and colour animate. */
+@property --g-spec { syntax: "<number>"; inherits: true; initial-value: 0; }
+:root {
+  --spring-gentle: linear(0, .065, .208, .376, .537, .676, .788, .871, .93, .969, .993, 1.007, 1.013, 1.015, 1.014, 1.012, 1.01, 1.007, 1.005, 1.003, 1);
+  --spring-snappy: linear(0, .061, .2, .371, .542, .692, .815, .908, .972, 1.013, 1.036, 1.045, 1.045, 1.041, 1.033, 1.025, 1.018, 1.011, 1.006, 1.003, 1, .999, .998, .998, 1);
+  --spring-bouncy: linear(0, .053, .182, .349, .522, .684, .821, .929, 1.007, 1.058, 1.085, 1.095, 1.091, 1.08, 1.065, 1.048, 1.033, 1.019, 1.008, 1, .995, .992, .991, .991, .992, .994, .995, .997, 1);
+  --dur-gentle: 450ms; --dur-snappy: 650ms; --dur-bouncy: 780ms;
+  --g-spec-on: 0.95; --g-sheen: rgba(255, 255, 255, 0.16);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --g-spec-on: 0.55; --g-sheen: rgba(255, 255, 255, 0.06); } }
+:root[data-theme="dark"] { --g-spec-on: 0.55; --g-sheen: rgba(255, 255, 255, 0.06); }
+
+/* 1. segmented controls: a glass thumb slides between options (the buttons sit above it) */
+.seg.g-seg { position: relative; isolation: isolate; }
+.seg.g-seg > button { position: relative; z-index: 1; background: transparent !important; box-shadow: none !important; transition: color 200ms ease, transform var(--dur-gentle) var(--spring-gentle); }
+.g-lens {
+  position: absolute; left: 0; top: 0; z-index: 0; border-radius: var(--r-pill); pointer-events: none; transform-origin: left center;
+  background: var(--g-seg-on); box-shadow: var(--g-inner), 0 0 0 0.5px var(--g-edge), 0 2px 8px rgba(15, 23, 42, 0.14);
+  transition: opacity 150ms ease;
+}
+.pt-banner .g-lens { background: #fff; box-shadow: inset 0 1px 0 #fff, 0 4px 14px rgba(0, 0, 0, 0.18); }
+
+/* 2. navigation (top tabs + sidebar): a capsule marks the current page and glides between pages; a glass
+   hover lens follows the pointer and the item under it swells. Items sit above both lenses. */
+.g-nav { isolation: isolate; }
+.pt-tabs.g-nav { position: relative; padding-block: 8px; margin-block: -8px; }   /* room so lens edges + shadows never clip */
+.g-nav > :is(.pt-tab, .pt-svc, .pt-res) { position: relative; z-index: 1; }
+.g-nav > :is(.pt-tab, .pt-svc, .pt-res):hover { background: transparent; }
+.g-nav > :is(.pt-tab, .pt-svc, .pt-res)[aria-current="page"] { background: transparent; box-shadow: none; transition: color 220ms ease; }
+.g-nav > .pt-svc[aria-current="page"]::after { display: none; }
+.g-nav-lens, .g-nav-hover { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; transform-origin: left center; }
+.g-nav-hover { transform-origin: center center; }
+/* current page */
+.g-tabs > .g-nav-lens {
+  border-radius: var(--r-pill); background: var(--app);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.40), inset 0 -1px 0 rgba(0, 0, 0, 0.14), 0 6px 16px -6px color-mix(in srgb, var(--app) 60%, transparent);
+}
+.g-tabs.g-moving > .pt-tab[aria-current="page"], .g-tabs.g-moving > .pt-tab[aria-current="page"] .ok { color: var(--text-2); }
+.g-side > .g-nav-lens {
+  border-radius: var(--r-md); background: var(--g-active-row);
+  box-shadow: var(--g-inner), inset 0 0 0 1px color-mix(in srgb, var(--app) 22%, transparent), 0 6px 18px -8px color-mix(in srgb, var(--app) 45%, transparent);
+}
+/* hover lens: thick glass, bright at the top, shaded at the bottom edge like a curved lens */
+.g-nav-hover {
+  border-radius: var(--r-pill); opacity: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.80), rgba(255, 255, 255, 0.36));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -2px 3px rgba(15, 23, 42, 0.06), inset 0 0 0 1px rgba(255, 255, 255, 0.5),
+    0 0 0 0.5px var(--g-edge), 0 4px 12px -4px rgba(15, 23, 42, 0.18);
+}
+.g-side > .g-nav-hover { border-radius: var(--r-md); }
+.g-nav-hover.on { opacity: 1; }
+:root[data-theme="dark"] .g-nav-hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.05)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -2px 3px rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.05), 0 4px 12px -4px rgba(0, 0, 0, 0.6); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .g-nav-hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.05)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -2px 3px rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.05), 0 4px 12px -4px rgba(0, 0, 0, 0.6); } }
+/* the item under the lens swells (Apple's glass magnifies what is beneath it) */
+.g-tabs > .pt-tab.g-mag { transform: scale(1.06); color: var(--text); }
+/* sidebar: service rows stay put (so neighbours never overlap); their icon + text swell inside the lens.
+   Resource links are short single lines with room around them, so the whole link swells. */
+.g-side > .pt-svc > * { transform-origin: left center; transition: transform var(--dur-gentle) var(--spring-gentle); }
+.g-side > .pt-svc.g-mag > .pt-ic { transform: scale(1.1); }
+.g-side > .pt-svc.g-mag > :not(.pt-ic) { transform: translateX(3px) scale(1.035); }
+.g-side > .pt-res { transform-origin: left center; }
+.g-side > .pt-res.g-mag { color: var(--text); transform: translateX(3px) scale(1.05); }
+
+/* every other button: no extra layer, the button itself swells smoothly (one soft spring, no wobble),
+   and its glass brightens; the specular rim (section 4) follows the pointer across it. */
+@media (hover: hover) and (pointer: fine) {
+  .btn:not([disabled]):hover, .pt-chip:hover, .pt-menu:hover, .overlay a.go:hover { transform: scale(1.05); }
+  .seg button:not([disabled]):hover { transform: scale(1.06); }
+  .fm-go:not([disabled]):hover, .aw-human:not(:disabled):hover, .pt-pop button:hover, .pt-pop a:hover { transform: scale(1.025); }
+  .aw-fab:hover { transform: scale(1.08); }
+  .sc:hover { transform: scale(1.012); }
+}
+/* segmented controls: the same hover lens as the tabs, behind the options */
+.g-seg-hover {
+  position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; opacity: 0; border-radius: var(--r-pill); transform-origin: center center;
+  background: rgba(255, 255, 255, 0.45); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 0 0 0.5px var(--g-edge);
+}
+.g-seg-hover.on { opacity: 1; }
+.pt-banner .g-seg-hover { background: rgba(255, 255, 255, 0.18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+:root[data-theme="dark"] .g-seg-hover { background: rgba(255, 255, 255, 0.10); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .g-seg-hover { background: rgba(255, 255, 255, 0.10); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18); } }
+
+/* 3. press: light blooms from the touch point, then a small jelly squeeze springs back */
+:where(.pt-tab, .pt-res, .seg button, .aw-fab, .fm-go, .pt-pop button, .pt-pop a) { position: relative; }
+.btn, .pt-tab, .pt-svc, .pt-res, .seg button, .pt-chip, .pt-menu, .aw-human, .fm-go, .sc, .pt-pop button, .pt-pop a, .overlay a.go {
+  transition: background-color 200ms ease, color 200ms ease, box-shadow 250ms ease, transform var(--dur-gentle) var(--spring-gentle), --g-spec 220ms ease;
+}
+.aw-fab { transition: transform var(--dur-gentle) var(--spring-gentle); }
+.btn::before, .pt-tab::before, .pt-svc::before, .pt-res::before, .seg button::before, .aw-fab::before, .pt-chip::before, .pt-menu::before, .aw-human::before, .fm-go::before, .sc::before, .pt-pop button::before, .pt-pop a::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(140px circle at var(--px, 50%) var(--py, 50%), rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.12) 45%, transparent 70%);
+  transition: opacity 420ms ease-out;
+}
+.g-press::before { opacity: 1; transition-duration: 80ms; }
+/* !important: you are always hovering while you press, and the press squeeze must win over the hover swell */
+.g-press { transform: scale(0.96) !important; transition-duration: 150ms, 200ms, 110ms, 220ms; transition-timing-function: ease, ease, ease-out, ease; }
+.aw-fab.g-press { transform: scale(0.9) !important; transition: transform 110ms ease-out; }
+.sc.g-press { transform: scale(0.985) !important; }
+.g-side > .g-press { transform: scale(0.98) !important; }
+
+/* 4. specular: the rim brightens where the pointer is, with a faint sheen under it */
+.g-hot { --g-spec: var(--g-spec-on); }
+.card, .panel, .kpi, .dg, .aw, .pt-pop, .fm, .seg { transition: --g-spec 220ms ease; }
+.pt-top::after, .pt-side::after { --g-spec: 0; }
+.aw::after, .pt-pop::after, .fm::after, .overlay .card::after, .card::after, .panel::after, .kpi::after, .sc::after, .dg::after,
+.btn:not(.primary):not(.solid)::after, .pt-chip::after, .pt-menu::after, .aw-human::after {
+  background: radial-gradient(180px circle at var(--hx, 30%) var(--hy, 0%), rgba(255, 255, 255, var(--g-spec)), transparent 70%), var(--g-rim);
+}
+.card.g-hot, .panel.g-hot, .kpi.g-hot, .dg.g-hot {
+  background-image: radial-gradient(420px circle at var(--hx, 50%) var(--hy, 0%), var(--g-sheen), transparent 65%);
+}
+
+/* 5. glass materialises: panels and menus scale up from 94% on a gentle spring and fade in */
+@keyframes g-materialize { from { opacity: 0; scale: 0.94; translate: 0 8px; } }
+.aw { animation: g-materialize var(--dur-gentle) var(--spring-gentle); transform-origin: bottom right; }
+.pt-pop { animation: g-materialize 380ms var(--spring-gentle); transform-origin: top right; }
+.fm, .overlay .card { animation: g-materialize var(--dur-gentle) var(--spring-gentle); }
+.toast { animation: g-materialize 380ms var(--spring-gentle); }
+.overlay, .fm-overlay { animation: g-fade 200ms ease-out; }
+@keyframes g-fade { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --spring-gentle: ease-out; --spring-snappy: ease-out; --spring-bouncy: ease-out; --dur-gentle: 160ms; --dur-snappy: 160ms; --dur-bouncy: 160ms; }
+  .g-press, .aw-fab.g-press, .sc.g-press, .g-mag, .g-mag .pt-ic { transform: none !important; }
+  .btn:hover, .pt-chip:hover, .pt-menu:hover, .seg button:hover, .aw-fab:hover, .sc:hover, .fm-go:hover, .aw-human:hover, .pt-pop button:hover, .pt-pop a:hover, .overlay a.go:hover, .g-side .g-mag, .g-side .g-mag > * { transform: none !important; }
+  .aw, .pt-pop, .fm, .overlay .card, .toast { animation: g-fade 160ms ease-out; }
+}
+@media (forced-colors: active) { .g-seg-hover, .g-lens, .g-nav-hover, .g-nav-lens, [class]::before { display: none; } }
+
+/* ============================================================ 6. palette: one brand + a separate status set
+   Brand (2 colours + slate ink): indigo #4F46E5 (fills, active nav, primary buttons, links) and
+   sky #0EA5E9 (wallpaper, logo/banner glow only, never text). Every app uses the same brand colour,
+   so pages are told apart by icon, title and breadcrumb, not by hue.
+   Status (separate, only in pills, badges, dock slots, toasts): green = booked/ok, amber = held,
+   red = urgent/escalated, sky = info. These stay as portal.css's --ok-/--held-/--booked-/--esc- tokens. */
+:root {
+  --brand: #4f46e5; --brand-2: #3730a3; --brand-deep: #1e1b4b; --brand-tint: #eef2ff; --brand-text: #4338ca;
+  --sky: #0ea5e9;
+}
+/* the per-app colours all become the brand. Set on <body> so portal.css's dark :root tints can't win. */
+body {
+  --c-driver: var(--brand); --c-docks: var(--brand); --c-shipments: var(--brand); --c-analytics: var(--brand);
+  --c-timeline: var(--brand); --c-whatif: var(--brand); --c-lab: var(--brand); --c-cases: var(--brand); --c-docs: var(--brand);
+  --c-driver-2: var(--brand-2); --c-docks-2: var(--brand-2); --c-shipments-2: var(--brand-2); --c-analytics-2: var(--brand-2);
+  --c-timeline-2: var(--brand-2); --c-whatif-2: var(--brand-2); --c-lab-2: var(--brand-2); --c-cases-2: var(--brand-2); --c-docs-2: var(--brand-2);
+  --c-driver-tint: var(--brand-tint); --c-docks-tint: var(--brand-tint); --c-shipments-tint: var(--brand-tint); --c-analytics-tint: var(--brand-tint);
+  --c-timeline-tint: var(--brand-tint); --c-whatif-tint: var(--brand-tint); --c-lab-tint: var(--brand-tint); --c-cases-tint: var(--brand-tint); --c-docs-tint: var(--brand-tint);
+}
+:root {
+  --accent: var(--brand-text); --accent-hover: var(--brand-2); --accent-tint: var(--brand-tint); --focus: var(--brand);
+  --info-fg: #0369a1; --info-bg: #e0f2fe; --violet-fg: #0369a1; --violet-bg: #e0f2fe;
+  --g-wall-a: rgba(99, 102, 241, 0.40); --g-wall-b: rgba(14, 165, 233, 0.34);
+  --g-wall-c: rgba(165, 180, 252, 0.45); --g-wall-d: rgba(186, 230, 253, 0.55);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --brand-tint: rgba(129, 140, 248, 0.16); --brand-text: #a5b4fc;
+    --accent: #a5b4fc; --accent-hover: #c7d2fe; --on-accent: #1e1b4b; --focus: #818cf8;
+    --info-fg: #38bdf8; --info-bg: #0c2a3f; --violet-fg: #38bdf8; --violet-bg: #0c2a3f;
+    --g-wall-a: rgba(79, 70, 229, 0.62); --g-wall-b: rgba(14, 165, 233, 0.42);
+    --g-wall-c: rgba(49, 46, 129, 0.60); --g-wall-d: rgba(12, 74, 110, 0.45);
+  }
+}
+:root[data-theme="dark"] {
+  --brand-tint: rgba(129, 140, 248, 0.16); --brand-text: #a5b4fc;
+  --accent: #a5b4fc; --accent-hover: #c7d2fe; --on-accent: #1e1b4b; --focus: #818cf8;
+  --info-fg: #38bdf8; --info-bg: #0c2a3f; --violet-fg: #38bdf8; --violet-bg: #0c2a3f;
+  --g-wall-a: rgba(79, 70, 229, 0.62); --g-wall-b: rgba(14, 165, 233, 0.42);
+  --g-wall-c: rgba(49, 46, 129, 0.60); --g-wall-d: rgba(12, 74, 110, 0.45);
+}
+/* tinted text (tags, trip icons) reads in the lighter brand step so it passes on dark tints */
+.tag, .trip .ti.app { color: var(--brand-text); }
+
+/* brand marks */
+.pt-logo, .pt-av { background: linear-gradient(135deg, var(--brand) 0%, #6366f1 55%, var(--sky) 100%); box-shadow: 0 4px 12px rgba(79, 70, 229, 0.30); }
+.aw-fab { background: linear-gradient(135deg, var(--brand) 0%, #6366f1 60%, var(--sky) 100%); }
+.aw-fab { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -3px 8px rgba(0, 0, 0, 0.2), 0 12px 30px -6px rgba(79, 70, 229, 0.55); }
+.pt-promo svg { color: #a5b4fc; }
+
+/* one banner for every page: indigo into deep indigo, a faint sky glow top-right; white text stays on indigo */
+.pt-banner {
+  background:
+    radial-gradient(70% 120% at 100% 0%, rgba(14, 165, 233, 0.35) 0%, transparent 60%),
+    linear-gradient(105deg, var(--brand) 0%, var(--brand-2) 60%, var(--brand-deep) 100%);
+}
+
+/* sidebar icon tiles: neutral glass with slate glyphs; only the current page's tile is brand-filled */
+.pt-ic {
+  background: var(--g-control); color: var(--text-2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 1px rgba(15, 23, 42, 0.07), 0 2px 6px -2px rgba(15, 23, 42, 0.12);
+}
+.pt-svc[aria-current="page"] .pt-ic {
+  background: var(--brand); color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.40), inset 0 -2px 4px rgba(0, 0, 0, 0.14), 0 4px 10px -2px rgba(79, 70, 229, 0.45);
+}
+.g-side > .pt-svc.g-mag:not([aria-current="page"]) .pt-ic { color: var(--brand-text); }
+.overlay a.go { background: var(--brand); color: #fff; }
+
+/* ============================================================ 7. crystal clear glass (no frosting)
+   Zero blur anywhere. Glass is a near-transparent sheet whose shape is drawn by light: a bright rim
+   (the ::after ring above), a top highlight, a soft inner glow along the edges and a faint shaded bottom,
+   like a thick clear lens. The wallpaper shows through unchanged.
+   Legibility: layers that float OVER other content (sticky top bar, menus, dialogs, assistant, toasts,
+   the mobile drawer) get a plain clear tint instead of blur, so text under them never mixes with theirs. */
+:root {
+  --g-filter: none; --g-filter-card: none;
+  --g-chrome: rgba(255, 255, 255, 0.10);
+  --g-card: rgba(255, 255, 255, 0.16);
+  --g-control: rgba(255, 255, 255, 0.22);
+  --g-control-hover: rgba(255, 255, 255, 0.40);
+  --g-input: rgba(255, 255, 255, 0.34);
+  --g-seg: rgba(15, 23, 42, 0.05);
+  --g-float: rgba(248, 250, 255, 0.86);
+  --g-top: rgba(244, 247, 253, 0.88);
+  --g-crystal: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    inset 0 14px 22px -16px rgba(255, 255, 255, 0.9), inset 0 -12px 20px -16px rgba(15, 23, 42, 0.10);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --g-filter: none; --g-filter-card: none;
+    --g-chrome: rgba(255, 255, 255, 0.02);
+    --g-card: rgba(255, 255, 255, 0.035);
+    --g-control: rgba(255, 255, 255, 0.06);
+    --g-control-hover: rgba(255, 255, 255, 0.13);
+    --g-input: rgba(255, 255, 255, 0.05);
+    --g-float: rgba(14, 18, 30, 0.88);
+    --g-top: rgba(9, 12, 22, 0.88);
+    --g-crystal: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+      inset 0 14px 22px -16px rgba(255, 255, 255, 0.16), inset 0 -12px 20px -16px rgba(0, 0, 0, 0.5);
+  }
+}
+:root[data-theme="dark"] {
+  --g-filter: none; --g-filter-card: none;
+  --g-chrome: rgba(255, 255, 255, 0.02);
+  --g-card: rgba(255, 255, 255, 0.035);
+  --g-control: rgba(255, 255, 255, 0.06);
+  --g-control-hover: rgba(255, 255, 255, 0.13);
+  --g-input: rgba(255, 255, 255, 0.05);
+  --g-float: rgba(14, 18, 30, 0.88);
+  --g-top: rgba(9, 12, 22, 0.88);
+  --g-crystal: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    inset 0 14px 22px -16px rgba(255, 255, 255, 0.16), inset 0 -12px 20px -16px rgba(0, 0, 0, 0.5);
+}
+/* no blur, anywhere */
+.pt-top, .pt-side, .aw, .pt-pop, .fm, .overlay .card, .card, .panel, .kpi, .toast, .overlay, .fm-overlay,
+.pt-banner .date, .pt-banner .btn:not(.solid), .pt-banner select, .pt-banner .seg {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+/* clear sheets drawn by light */
+.card, .panel, .kpi, .sc, .dg { box-shadow: var(--g-crystal), var(--g-shadow); }
+.pt-side { box-shadow: var(--g-crystal); }
+/* floating layers: clear tint, no blur */
+.pt-top { background: var(--g-top); }
+.pt-pop, .fm, .overlay .card, .aw { background: var(--g-float); }
+.toast { background: rgba(15, 23, 42, 0.90); }
+@media (max-width: 900px) { .pt-side { background: var(--g-float); } }
+
+/* ============================================================ 8. smooth page changes
+   Moving between pages cross-fades instead of flashing white (cross-document View Transitions:
+   Chrome/Edge 126+, Safari 18.2+; other browsers just navigate as before). The top bar and sidebar are
+   the same on every page, so they stay put and only their capsule glides (glass.js); the content fades. */
+@view-transition { navigation: auto; }
+.pt-top { view-transition-name: g-top; }
+.pt-side { view-transition-name: g-side; }
+::view-transition-old(g-top), ::view-transition-old(g-side) { display: none; }
+::view-transition-new(g-top), ::view-transition-new(g-side) { animation: none; }
+::view-transition-old(root) { animation: 220ms ease-out both g-vt-out; }
+::view-transition-new(root) { animation: 320ms cubic-bezier(.2, .8, .2, 1) 40ms both g-vt-in; }
+@keyframes g-vt-out { to { opacity: 0; } }
+@keyframes g-vt-in { from { opacity: 0; translate: 0 6px; } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+@media (max-width: 900px) { .pt-side { view-transition-name: none; } }

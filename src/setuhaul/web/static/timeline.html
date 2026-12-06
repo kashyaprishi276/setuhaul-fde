@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/portal.css">
+<link rel="stylesheet" href="/static/glass.css">
 <style>
   /* Page layout only: every colour, size and radius is a portal.css token. */
   .find { display: flex; gap: var(--s2); flex-wrap: wrap; }
@@ -83,6 +84,7 @@
   <p class="sources" id="sources">Sources: <code>loop.turn_trace</code> (idempotency <code>msg:*</code>), <code>chat_messages</code>, <code>holds</code>, <code>slot_claims</code>, <code>appointments</code>, <code>handoffs</code>, <code>shipment_events</code> (a shipment planned on the portal). Read-only: <code>GET /api/timeline</code>.</p>
 </main>
 <script src="/static/js/shell.js"></script>
+<script src="/static/js/glass.js" defer></script>
 <script src="/static/js/timeline.js"></script>
 </body>
 </html>

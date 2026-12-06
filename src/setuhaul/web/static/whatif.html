@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/portal.css">
+<link rel="stylesheet" href="/static/glass.css">
 <style>
   /* Page layout only: every colour, size and radius is a portal.css token. */
   .controls { padding: 20px 24px; display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: var(--s3) var(--s5); align-items: center; }
@@ -95,6 +96,7 @@
   <p class="sources">Source: <code>GET /api/feasibility?shipment_id=…&amp;eta=HH:MM</code> runs <code>domain/feasibility.evaluate_options</code> unchanged, with only the ETA replaced. Reason names are the code's <code>Reason</code> values. Read-only.</p>
 </main>
 <script src="/static/js/shell.js"></script>
+<script src="/static/js/glass.js" defer></script>
 <script src="/static/js/whatif.js"></script>
 </body>
 </html>

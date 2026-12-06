@@ -6,6 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/portal.css">
+<link rel="stylesheet" href="/static/glass.css">
 <style>
   .dmain { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s5); align-items: start; }
   .side { display: flex; flex-direction: column; gap: var(--s4); }
@@ -64,6 +65,7 @@
 <div class="overlay" id="auth" hidden role="dialog" aria-modal="true" aria-labelledby="authh"><div class="card"><h2 id="authh">Demo pass expired</h2><p>The server asked for the passcode again (401). Nothing was changed. The board stops updating until you sign in.</p><a class="go" href="/login?expired=1">Enter passcode</a></div></div>
 <div class="sr" role="status" aria-live="polite" id="live"></div>
 <script src="/static/js/shell.js"></script>
+<script src="/static/js/glass.js" defer></script>
 <script src="/static/js/core.js"></script>
 <script src="/static/js/board.js"></script>
 <script src="/static/js/lens.js"></script>
