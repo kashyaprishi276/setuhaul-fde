@@ -1,0 +1,13 @@
+<section id="lesson" class="alt">
+<p class="eyebrow">Found in the live demo · Dec 2026 · decision D27</p>
+<h2>“I might be late” got a person, not slots.</h2>
+<table style="font-size:26px">
+<tr><th style="width:42%">What went wrong</th><th style="width:58%">What code does now</th></tr>
+<tr><td>The model declared “no slot” without searching: the AI deciding capacity</td><td>The model may escalate only for a driver request, a safety issue or contradictory records. Code refuses any other reason and logs it</td></tr>
+<tr><td>An escalated chat never came back to the agent</td><td>New details reopen it when code says so. An untaken no-slot case is closed by the agent, audited; a case a person took stays theirs</td></tr>
+<tr><td>Three vague answers sent a known shipment to a person</td><td>Code searches from the backend ETA and says the slots are based on the planned arrival</td></tr>
+</table>
+<p class="lede">The capacity layer was right all along. The bug was one place where the model, not code, decided.</p>
+<p class="foot">tests/conversation/test_loop_handback.py (written failing first) · 1135 tests · SHP1015 still escalates</p>
+<aside>Tell this as the lesson, not a confession. Rule 1 says code decides capacity; we found one path where the model could still say “no slot” on its own, and closed it. Each fix was test-first, on the real seed: DRV013 vague three times gets real slots from ETA008; DRV015’s reefer case still escalates as PERISHABLE_URGENT and stays with a person after a new time. Rule 6 still holds: only cases a new time can change go back to the agent. Known limit: in system time no slots are left after about 21:00 IST, so evening chats still escalate, correctly.</aside>
+</section>

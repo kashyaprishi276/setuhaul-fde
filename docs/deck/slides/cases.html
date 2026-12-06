@@ -7,6 +7,7 @@
 <p class="small"><b>Take.</b> One guarded update. A second reviewer gets “Already taken”.</p>
 <p class="small"><b>Book.</b> The driver flow’s own hold and confirm, re-checked at commit, saved as a coordinator booking.</p>
 <p class="small"><b>Approve.</b> A slot that starts after 21:00 or ends after close needs the manager’s tick and reason, at hold and again at commit. An infeasible slot is never booked.</p>
+<p class="small"><b>Hand back.</b> The driver sends a new time and nobody has taken the case: code closes it, audited, and the agent offers slots again (D27). A case a person took stays theirs.</p>
 <p class="small"><b>Tell.</b> The driver sees a code-built confirmation. Every action is idempotent, audited and on the Timeline.</p>
 </div>
 </div>

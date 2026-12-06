@@ -18,10 +18,10 @@
 <li>Feasibility: dock, weight, outages, hours</li>
 <li>Holds and bookings: one guarded transaction</li>
 <li>Reply check: times and docks from code</li>
-<li>Hand-off to a person who exists</li>
+<li>Hand-offs: code starts them and sends them to a person who exists</li>
 </ul>
 </div>
 </div>
-<p class="foot">Python 3.12 · SQLite · FastAPI · Claude via OpenRouter (D13) · decisions D1, D7, D8</p>
-<aside>The worst the model can do is word a reply badly. If it states a time or dock code didn’t supply, the reply check rejects it, re-words once, then falls back to a fixed template. If it asks for a tool its state doesn’t allow, code refuses and logs it.</aside>
+<p class="foot">Python 3.12 · SQLite · FastAPI · Claude via OpenRouter (D13) · decisions D1, D7, D8, D27</p>
+<aside>The worst the model can do is word a reply badly. If it states a time or dock code didn’t supply, the reply check rejects it, re-words once, then falls back to a fixed template. If it asks for a tool its state doesn’t allow, code refuses and logs it. Since D27 the model may escalate only for a driver request, a safety issue or contradictory records; “no slot” is code’s finding, never the model’s.</aside>
 </section>

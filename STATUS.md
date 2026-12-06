@@ -175,7 +175,7 @@ All six hand-ins are done (table below). Decision register D0–D18.
 | 3 | Working prototype | 🔒 Live site down since the Fly trial ended (found 2026-12-02; needs a card on Aakash's account). Built and deployed with the D17 UI and D18 voice (mic tap or hold since 2026-11-29); live smoke tests passed 2026-11-24 | `src/setuhaul/`, https://setuhaul-fde-demo.fly.dev |
 | 4 | Scenario run | ✅ Offline 6/6; live model run 2 4/6 on outcomes, 0 safety failures | `eval/results/metrics.json`, `eval/results/demo-run{1,2}/` |
 | 5 | Integrity proof | ✅ 335 concurrent runs across 5 race types, 0 conflicts | `make integrity` → [eval/results/integrity.json](eval/results/integrity.json) |
-| 6 | Client readout | ✅ Every number from `eval/results` (98.9% via `make rescore`), voice added. Deck: 15 slides, rounds 3–6 added 2026-11-29 | [docs/client-readout.md](docs/client-readout.md), [docs/deck/](docs/deck/README.md) |
+| 6 | Client readout | ✅ Every number from `eval/results` (98.9% via `make rescore`), voice added. Deck: 16 slides (D27 lesson slide, D28 Docks, 2026-12-06), also as PowerPoint | [docs/client-readout.md](docs/client-readout.md), [docs/deck/](docs/deck/README.md), [setuhaul-mentor-deck.pptx](docs/deck/setuhaul-mentor-deck.pptx) |
 
 Legend: ✅ done · 🟡 in progress · ⬜ not started · 🔒 blocked
 
@@ -246,6 +246,13 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 ```
 
 ## Session log
+
+### 2026-12-06 · Claude (Rishi's shift) · deck: D27 + D28, PowerPoint export
+- Slides artifact (public) updated: new slide 14 `lesson` (“I might be late” got a person: 3 causes, 3 fixes, D27);
+  `portal` Docks row Jaipur + Gurugram (D28), notes 1135 tests; `decides` and `architecture` say code starts hand-offs;
+  `cases` adds “Hand back”; `demo` notes the vague-message answer. Repo copy in `docs/deck/` refreshed.
+- `docs/deck/setuhaul-mentor-deck.pptx`: 16 editable slides with notes, built by `docs/deck/export/build-pptx.js`;
+  validated, checked slide by slide in a Keynote render. The cover still says 28 Nov 2026: change it if the date moved.
 
 ### 2026-12-06 · Claude (Rishi's shift) · D28: Docks facility switcher (Jaipur / Gurugram)
 - Tests first (3 failing), then `web/board.py` (`facilities` in `/api/board`) and `static/docks.html` (banner
