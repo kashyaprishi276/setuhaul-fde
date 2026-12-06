@@ -10,10 +10,10 @@ The shared progress log for this repo. Read it before you start, and update it b
 ## 🔴 NEWEST (Rishi, 2026-12-06 later): Docks page covers Gurugram too (D28), merged; not deployed
 `/docks` now has a **Jaipur / Gurugram switcher** in the banner (`/docks?facility=FAC-GGN-01`). Before this it only
 ever showed Jaipur. Each facility gets its own board, KPI tiles and Needs attention. `/api/board` now also returns
-`facilities`. Read-only change; capacity code untouched. 1135 tests, lint clean. **Not live** until the D27 deploy
-(see below) goes out: it ships with it.
+`facilities`. Read-only change; capacity code untouched. 1135 tests, lint clean. **Not live yet:** the site runs
+D27 (Aakash deployed `4a24bf3` at 12:00 IST); Rishi deploys D28 from `main` with a new deploy token.
 
-## 🔁 Earlier (Rishi, 2026-12-06): "I might be late" no longer hands off (D27), merged; deploy blocked on Fly
+## 🔁 Earlier (Rishi, 2026-12-06): "I might be late" no longer hands off (D27), merged; **deployed by Aakash 12:00 IST**
 **Bug (live demo):** a vague delay ("I might be late") got "a person has your case" instead of slots. The capacity
 layer was fine (options for every inbound Jaipur shipment in the day except SHP1015, which is meant to escalate).
 Three causes in `agent/loop.py`, each fixed test-first (`tests/conversation/test_loop_handback.py`):
@@ -193,7 +193,7 @@ Claude orchestrates, running parallel agents in git worktrees, one per track.
 
 ## Next up
 
-**First:** Aakash deploys `main` (D27 + D28) with exactly 1 machine, or sends a fresh deploy token (the old one is rejected); then the five live checks in the 2026-12-06 session log entry.
+**First:** deploy `main` for D28 (D27 is live since 12:00 IST, deployed by Aakash) with exactly 1 machine; then the five D27 live checks in the 2026-12-06 session log entry and the D28 check.
 
 Sat 28 Nov: code freeze 15:00, final checks, live smoke tests, warm-up, demo. Then revoke the token and change the passcode.
 The exact order is in the hand-off at the top.
