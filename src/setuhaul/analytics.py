@@ -117,11 +117,14 @@ QUERIES: dict[str, str] = {
         ORDER BY urgency = 'URGENT' DESC, created_at""",
     # Human review (D26): every hand-off with its outcome, minutes from hand-off to the first
     # take on /cases and to its resolution (raw; rounded in Python before any comparison).
+    # D27: the agent's own take (actor 'setuhaul-agent' = domain/review.AGENT_ACTOR) is never a
+    # person's pickup; cases it closed are split off in Python by resolved_by.
     "review_cases": """
-        SELECT h.handoff_id, h.urgency, r.outcome,
+        SELECT h.handoff_id, h.urgency, r.outcome, r.resolved_by,
                (SELECT (MIN(julianday(a.created_at)) - julianday(h.created_at)) * 1440
                   FROM case_actions a
-                 WHERE a.handoff_id = h.handoff_id AND a.action = 'TAKE') AS pickup_raw,
+                 WHERE a.handoff_id = h.handoff_id AND a.action = 'TAKE'
+                   AND a.actor <> 'setuhaul-agent') AS pickup_raw,
                (julianday(r.resolved_at) - julianday(h.created_at)) * 1440 AS resolve_raw
         FROM handoffs h
         LEFT JOIN case_resolutions r ON r.handoff_id = h.handoff_id
@@ -435,6 +438,9 @@ def overview(
 
     # Human review on /cases (D26): open and resolved cases, minutes to pick up and to resolve.
     review = _rows(conn, "review_cases")
+    # D27: cases the agent closed itself (the driver sent new details) are not human reviews.
+    agent_closed = [c for c in review if c["resolved_by"] == review_domain.AGENT_ACTOR]
+    review = [c for c in review if c["resolved_by"] != review_domain.AGENT_ACTOR]
     resolved = [c for c in review if c["outcome"] is not None]
     pickups = [round_minutes(c["pickup_raw"]) for c in review if c["pickup_raw"] is not None]
     resolves = [round_minutes(c["resolve_raw"]) for c in resolved]
@@ -540,6 +546,14 @@ def overview(
             ALL,
             denominator=len(review),
             definition="Hand-offs a reviewer resolved on /cases with an outcome (case_resolutions)",
+        ),
+        "review_agent_closed": _live(
+            "Cases the agent took back",
+            len(agent_closed),
+            "analytics.review_cases",
+            ALL,
+            definition="Untaken hand-offs the agent closed itself because the driver sent new "
+            "details (D27: resolved_by setuhaul-agent). Not counted as human reviews.",
         ),
         "review_pickup_min": _live(
             "Median minutes to pick up",

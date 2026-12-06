@@ -159,3 +159,27 @@ def estimate_eta(
         now,
         settings,
     )
+
+
+def backend_estimate(
+    ctx: ShipmentContext,
+    facts: DriverFacts | None,
+    latest_update: EtaUpdateView | None,
+    now: datetime,
+    settings: Settings,
+) -> EtaEstimate:
+    """The ETA code searches from when the driver will not give a time (D27, question limit):
+    the same order as `estimate_eta` (a time the driver did state, else the latest ETA update,
+    else the plan), never earlier than now, and always LOW confidence with the LOW buffer."""
+    e = estimate_eta(ctx, facts, latest_update, now, settings)
+    if e.source is EtaSource.GATE_IN:
+        return e
+    earliest = max(e.earliest, now)
+    return e.model_copy(
+        update={
+            "earliest": earliest,
+            "latest": max(e.latest, earliest + _buffer(Confidence.LOW, settings)),
+            "confidence": Confidence.LOW,
+            "basis": e.basis + "; the driver gave no arrival time, so LOW",
+        }
+    )

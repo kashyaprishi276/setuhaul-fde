@@ -208,3 +208,45 @@ def test_median_minutes():
 )
 def test_case_status(taken_by, resolved, status):
     assert review.case_status(taken_by, resolved) == status
+
+
+# --------------------------------------------------------------------------- hand-back (D27)
+
+
+@pytest.mark.parametrize("outcome", ["DRIVER_WILL_CALL", "NO_SLOT_TODAY", "OTHER", "BOOKED"])
+def test_resolved_case_returns_the_thread_to_the_agent(outcome):
+    # Any reason, any reviewer: once a person resolved it (except a cancelled load), it is over.
+    d = review.handback("PERISHABLE_URGENT", "CON003", outcome)
+    assert d.verdict == "RETURN" and outcome in d.why
+
+
+def test_cancelled_load_stays_closed():
+    assert review.handback("NO_FEASIBLE_SLOT", "CON003", "CANCELLED_LOAD").verdict == "STAY"
+
+
+@pytest.mark.parametrize("reason", ["NO_FEASIBLE_SLOT", "SHIPMENT_UNRESOLVED", "LLM_FAILURE"])
+def test_untaken_case_a_new_time_can_change_is_closed_by_the_agent(reason):
+    d = review.handback(reason, None, None)
+    assert d.verdict == "AGENT_CLOSE" and reason in d.why
+
+
+@pytest.mark.parametrize("reason", ["NO_FEASIBLE_SLOT", "SHIPMENT_UNRESOLVED", "LLM_FAILURE"])
+def test_case_a_person_has_taken_stays_with_them(reason):
+    d = review.handback(reason, "CON003", None)
+    assert d.verdict == "STAY" and "person" in d.why
+
+
+@pytest.mark.parametrize(
+    "reason",
+    ["SAFETY", "DRIVER_REQUEST", "NEEDS_APPROVAL", "PERISHABLE_URGENT", "CONTRADICTORY_DATA"],
+)
+def test_reasons_a_new_time_cannot_change_stay_with_a_person(reason):
+    assert review.handback(reason, None, None).verdict == "STAY"
+
+
+def test_no_case_on_record_stays():
+    assert review.handback(None, None, None).verdict == "STAY"
+
+
+def test_agent_identity_is_not_a_reviewer_id():
+    assert review.AGENT_ACTOR not in {"DESK"} and not review.AGENT_ACTOR.startswith("CON")

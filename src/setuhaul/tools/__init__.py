@@ -94,6 +94,9 @@ class SearchInput(_In):
     facts: DriverFacts | None = None
     latest_finish: datetime | None = None
     earliest_wanted: datetime | None = None
+    # D27: code searches at the question limit without a time from the driver: the backend ETA
+    # (latest update or plan), never earlier than now, LOW confidence (eta.backend_estimate).
+    backend_eta: bool = False
 
 
 class SearchOutput(_In):
@@ -239,7 +242,8 @@ def search_options(ctx: ToolContext, inp: SearchInput, *, key: str) -> SearchOut
         now = ctx.clock.now()
         sc = _context(ctx, inp.shipment_id)
         update = repo.latest_eta_update(ctx.conn, sc.shipment_id)
-        est = eta.estimate_eta(sc, inp.facts, update, now, ctx.settings)
+        estimate = eta.backend_estimate if inp.backend_eta else eta.estimate_eta
+        est = estimate(sc, inp.facts, update, now, ctx.settings)
         snap = repo.load_facility_snapshot(ctx.conn, sc.facility_id, now)
         evaluated = feasibility.evaluate_options(
             sc, est, snap, now, ctx.settings, latest_finish=inp.latest_finish
