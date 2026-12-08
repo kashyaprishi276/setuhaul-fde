@@ -2,12 +2,26 @@
 
 The shared progress log for this repo. Read it before you start, and update it before you push.
 
-**Last updated:** 2026-12-06 by Rishi
-**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (private) · **Branch:** `main` · **Tests:** `make test` → 1144 passed · `make integrity` → 335 races, 0 conflicts · `make scenarios` → 6/6 · **Lint:** run `make lint` before pushing
+**Last updated:** 2026-12-08 by Rishi
+**Repo:** https://github.com/kashyaprishi276/setuhaul-fde (public) · **Branch:** `main` · **Tests:** `make test` → 1144 passed · `make integrity` → 335 races, 0 conflicts · `make scenarios` → 6/6 · **Lint:** run `make lint` before pushing
 
 ---
 
-## 🔴 HAND-OFF TO AAKASH (Rishi, 2026-12-06 night): please deploy `main` (D28 + D29)
+## 🔴 HAND-OFF (Rishi, 2026-12-08): public demo on Render (D31); Fly still needs a deploy
+**Public, no passcode:** https://setuhaul-fde-rrfh.onrender.com runs `main` at `afe9727` (D28 + D29 + D30), set up
+by Rishi in his Render account (Docker, Singapore, one instance). It uses the **FDE team's OpenRouter key**, and it's
+linked from a LinkedIn post. Live checks passed (see D31). **The Fly site is unchanged:** it still runs D27 with the
+passcode, for mentors.
+**Aakash, please:**
+1. **Revoke the Fly token Rishi was given on 2026-12-08.** It was pasted into a chat. It is an organisation token for
+   your *personal* org, which has no apps (`fly apps list` → none), so it can't deploy `setuhaul-fde-demo` anyway.
+2. To update Fly, deploy `main` from the account that owns `setuhaul-fde-demo` (steps in the D28 + D29 hand-off
+   below), or send a token from that account: `fly tokens create deploy -a setuhaul-fde-demo`.
+**Watch:** spend on the public site is bounded only by the FDE key's credit (the 30-message cap is per cookie). If the key
+stops working, the chat hands drivers to a person; the Lab and the read-only pages keep working. A chat turn takes
+~24 s on Opus through OpenRouter.
+
+## 🔁 Earlier (Rishi, 2026-12-06 night): please deploy `main` (D28 + D29) to Fly — still open
 The live site runs D27 (`4a24bf3`, your 12:00 IST deploy). `main` at `5868d76` adds D28 (Docks: Jaipur / Gurugram
 switcher) and D29 (Plan new shipment books a dock by code). Both are merged and green: 1144 tests, lint clean, scenarios
 6/6, integrity 335 / 0. Rishi can't deploy because the repo deploy token (`var/fly-token`) is dead. Steps, logged in as you:
@@ -194,9 +208,9 @@ All six hand-ins are done (table below). Decision register D0–D18.
 |---|---|---|---|
 | 1a | Data audit | ✅ Done | [audit/findings.md](audit/findings.md): 30 findings (A01–A30), 13 clean checks (C01–C13), ladder L1–L7 |
 | 1b | Problem Definition Sheet | ✅ Done | [docs/problem-definition.md](docs/problem-definition.md), plus [discovery-script.md](docs/discovery-script.md) and [mentor-qa.md](docs/mentor-qa.md) |
-| 2 | Decision register | ✅ D0–D29 with evidence (D27 hand-offs started by code; D28 Docks facility switcher; D29 planned shipments booked by code) | [docs/decision-register.md](docs/decision-register.md) |
+| 2 | Decision register | ✅ D0–D31 with evidence (D27 hand-offs started by code; D28 Docks facility switcher; D29 planned shipments booked by code; D30 Liquid Glass look; D31 public demo on Render) | [docs/decision-register.md](docs/decision-register.md) |
 | — | State model doc | ✅ Done | [docs/state-model.md](docs/state-model.md): claims, holds, thread states, what the driver sees |
-| 3 | Working prototype | 🔒 Live site down since the Fly trial ended (found 2026-12-02; needs a card on Aakash's account). Built and deployed with the D17 UI and D18 voice (mic tap or hold since 2026-11-29); live smoke tests passed 2026-11-24 | `src/setuhaul/`, https://setuhaul-fde-demo.fly.dev |
+| 3 | Working prototype | ✅ Public on Render with no passcode (D31, `afe9727`, checks passed 2026-12-08). Fly (passcode, mentors) is up on D27; D28–D30 not deployed there yet | `src/setuhaul/`, https://setuhaul-fde-rrfh.onrender.com, https://setuhaul-fde-demo.fly.dev |
 | 4 | Scenario run | ✅ Offline 6/6; live model run 2 4/6 on outcomes, 0 safety failures | `eval/results/metrics.json`, `eval/results/demo-run{1,2}/` |
 | 5 | Integrity proof | ✅ 335 concurrent runs across 5 race types, 0 conflicts | `make integrity` → [eval/results/integrity.json](eval/results/integrity.json) |
 | 6 | Client readout | ✅ Every number from `eval/results` (98.9% via `make rescore`), voice added. Deck: 16 slides (D27 lesson, D28 Docks, D29 portal row, dated 6 Dec 2026), also as PowerPoint | [docs/client-readout.md](docs/client-readout.md), [docs/deck/](docs/deck/README.md), [setuhaul-mentor-deck.pptx](docs/deck/setuhaul-mentor-deck.pptx) |
@@ -270,6 +284,15 @@ feasible only if  unload starts <= first slot start + no-show grace (RULE002: 30
 ```
 
 ## Session log
+
+### 2026-12-08 · Claude (Rishi's shift) · LinkedIn video + public demo on Render (D31)
+- LinkedIn video (77 s, 4:5, captions + an original synthesised track) and post text, kept outside the repo. The demo footage:
+  a Lab race recorded on a local server (snapshot clock, 0 paid calls) and the 2026-11-26 real-model race screenshots.
+- Fly: the token Rishi was given is an org token for Aakash's personal org, which can't see `setuhaul-fde-demo`;
+  nothing was deployed or changed there. Ask Aakash to revoke it (it was pasted into a chat).
+- Render: public copy with no passcode, D31. Pre-flight on `afe9727`: `make test` 1144 passed, lint clean. Live checks:
+  every page 200 with no login, Lab 50 → 1 booked / 49 refused / 0 conflicts, one chat message (2–3 paid calls on the
+  FDE key, ~24 s). No code change.
 
 ### 2026-12-06 · Claude (Aakash's shift) · Liquid Glass look + one brand palette (D30)
 Presentation only: `static/glass.css` + `static/js/glass.js`, linked from the nine portal pages (not login or
